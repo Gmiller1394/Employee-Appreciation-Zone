@@ -264,6 +264,16 @@ function applyOp(s, op) {
       if (s.pulls.length > 1000) s.pulls = s.pulls.slice(-1000);
       break;
     }
+    case "moveEmployee": {
+      // Drag-and-drop on the Star Board: move one card in front of another (or to the end).
+      var from = -1, to = -1, k;
+      for (k = 0; k < s.employees.length; k++) if (s.employees[k].id === op.id) from = k;
+      if (from < 0 || op.before === op.id) break;
+      var moved = s.employees.splice(from, 1)[0];
+      for (k = 0; k < s.employees.length; k++) if (s.employees[k].id === op.before) to = k;
+      if (to < 0) s.employees.push(moved); else s.employees.splice(to, 0, moved);
+      break;
+    }
     case "deletePull":
       s.pulls = s.pulls.filter(function (x) { return x.id !== op.id; });
       break;
