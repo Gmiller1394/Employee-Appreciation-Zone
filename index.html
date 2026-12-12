@@ -469,6 +469,53 @@
   .rw-row input.rw-icon { width: 64px; text-align: center; font-size: 20px; }
   .rw-preview { background: #fff59d; padding: 10px 14px; margin-top: 10px; font-weight: bold; box-shadow: var(--shadow); transform: rotate(-.5deg); }
   .reward .pack-btns .btn { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* ---------- Punch-clock animation (clock in / clock out) ---------- */
+  #punchFx { position: fixed; inset: 0; z-index: 130; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: rgba(30, 22, 14, .72); opacity: 0; transition: opacity .25s; pointer-events: none; }
+  #punchFx.show { opacity: 1; pointer-events: auto; }
+  #punchFx[hidden] { display: none; }
+  .pc-stage { position: relative; width: 260px; height: 330px; margin-top: 130px; }
+  @media (max-height: 560px) { .pc-stage { transform: scale(.8); margin-top: 90px; } }
+  .pc-card { position: absolute; left: 50%; top: 0; width: 150px; height: 200px; margin-left: -75px; background: #fdf6dc; border-radius: 3px;
+    box-shadow: 0 4px 10px rgba(0,0,0,.35); font-family: "Courier New", monospace; color: #3a2a1a; padding: 10px 10px 0; z-index: 1;
+    background-image: repeating-linear-gradient(180deg, transparent 0 27px, rgba(43,108,176,.35) 27px 28px); background-position: 0 58px; background-repeat: no-repeat; background-size: 100% 140px;
+    transform: translateY(-150px); }
+  .pc-card .h { font-weight: bold; font-size: 13px; text-align: center; letter-spacing: 2px; border-bottom: 2px solid #c62828; padding-bottom: 3px; }
+  .pc-card .nm { font-size: 12px; text-align: center; margin: 4px 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pc-card .row { display: flex; justify-content: space-between; font-size: 12px; height: 28px; align-items: center; position: relative; }
+  .pc-stamp { position: absolute; right: -4px; top: 2px; color: #c62828; font-weight: bold; font-size: 15px; border: 2px solid #c62828; border-radius: 3px;
+    padding: 0 4px; transform: rotate(-8deg) scale(2.2); opacity: 0; background: rgba(253,246,220,.6); white-space: nowrap; }
+  .pc-machine { position: absolute; left: 0; right: 0; top: 120px; height: 200px; border-radius: 14px 14px 8px 8px; z-index: 2;
+    background: linear-gradient(180deg, #9aa3ad, #5d6670 55%, #48515b); box-shadow: inset 0 2px 0 rgba(255,255,255,.4), 0 10px 25px rgba(0,0,0,.5); }
+  .pc-slot { position: absolute; left: 50%; top: 10px; width: 170px; height: 10px; margin-left: -85px; background: #1a1d21; border-radius: 5px; box-shadow: inset 0 3px 4px #000; }
+  .pc-face { position: absolute; left: 50%; top: 42px; width: 120px; height: 120px; margin-left: -60px; border-radius: 50%; background: #fffdf3;
+    border: 6px solid #2f353c; box-shadow: inset 0 3px 8px rgba(0,0,0,.25); display: flex; align-items: center; justify-content: center; }
+  .pc-face .hand { position: absolute; left: 50%; bottom: 50%; width: 4px; margin-left: -2px; background: #222; border-radius: 2px; transform-origin: 50% 100%; }
+  .pc-face .hand.m { height: 44px; }
+  .pc-face .hand.h { height: 30px; width: 5px; margin-left: -2.5px; }
+  .pc-face .dot { width: 10px; height: 10px; border-radius: 50%; background: #c62828; z-index: 1; }
+  .pc-digital { position: absolute; left: 50%; bottom: 14px; margin-left: -50px; width: 100px; text-align: center; background: #102010; color: #6bff8f;
+    font-family: "Courier New", monospace; font-weight: bold; font-size: 15px; border-radius: 4px; padding: 2px 0; text-shadow: 0 0 6px #6bff8f; }
+  .pc-boom { position: absolute; left: 50%; top: 92px; transform: translateX(-50%) scale(.2) rotate(-6deg); font-family: Impact, "Arial Black", sans-serif;
+    font-size: 34px; color: #ffd93d; text-shadow: 3px 3px 0 #c62828, -2px -2px 0 #2b2118; opacity: 0; z-index: 3; white-space: nowrap; }
+  .pc-msg { margin-top: 18px; color: #fffdf4; font-family: Impact, "Arial Black", sans-serif; font-size: 26px; letter-spacing: 1px; opacity: 0; text-align: center;
+    text-shadow: 0 2px 4px rgba(0,0,0,.5); }
+  #punchFx.run .pc-card { animation: pc-card 2.3s cubic-bezier(.45,.05,.35,1) forwards; }
+  #punchFx.run .pc-machine { animation: pc-chunk 2.3s linear forwards; }
+  #punchFx.run .pc-boom { animation: pc-boom 2.3s ease-out forwards; }
+  #punchFx.run .pc-stamp { animation: pc-stamp 2.3s ease-out forwards; }
+  #punchFx.run .pc-msg { animation: pc-msg 2.3s ease-out forwards; }
+  #punchFx.run .pc-digital { animation: pc-flash 2.3s steps(1) forwards; }
+  @keyframes pc-card { 0% { transform: translateY(-260px); opacity: 0; } 10% { transform: translateY(-150px); opacity: 1; }
+    30% { transform: translateY(-150px); } 42% { transform: translateY(18px); } 56% { transform: translateY(18px); }
+    74% { transform: translateY(-165px) rotate(-2deg); } 100% { transform: translateY(-165px) rotate(-2deg); } }
+  @keyframes pc-chunk { 0%, 42% { transform: none; } 44% { transform: translateY(5px) scale(1.02, .97); } 47% { transform: translate(-4px, -2px) rotate(-1deg); }
+    50% { transform: translate(4px, 1px) rotate(1deg); } 53%, 100% { transform: none; } }
+  @keyframes pc-boom { 0%, 42% { opacity: 0; transform: translateX(-50%) scale(.2) rotate(-6deg); } 47% { opacity: 1; transform: translateX(-50%) scale(1.15) rotate(-6deg); }
+    62% { opacity: 1; transform: translateX(-50%) scale(1) rotate(-6deg); } 72%, 100% { opacity: 0; transform: translateX(-50%) scale(1.3) rotate(-6deg); } }
+  @keyframes pc-stamp { 0%, 70% { opacity: 0; transform: rotate(-8deg) scale(2.2); } 78% { opacity: 1; transform: rotate(-8deg) scale(.95); } 100% { opacity: 1; transform: rotate(-8deg) scale(1); } }
+  @keyframes pc-msg { 0%, 72% { opacity: 0; transform: translateY(8px); } 82%, 100% { opacity: 1; transform: none; } }
+  @keyframes pc-flash { 0%, 43% { color: #6bff8f; } 44% { color: #fff; } 50%, 100% { color: #6bff8f; } }
   #toast {
     position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(120px);
     background: var(--ink); color: var(--paper); padding: 12px 20px; border-radius: 6px;
@@ -487,6 +534,25 @@
 </head>
 <body>
 
+<div id="punchFx" hidden aria-hidden="true">
+  <div class="pc-stage">
+    <div class="pc-card">
+      <div class="h">TIME CARD</div>
+      <div class="nm" id="pcName"></div>
+      <div class="row"><span>IN</span><span class="pc-stamp" id="pcStampIn"></span></div>
+      <div class="row"><span>OUT</span><span class="pc-stamp" id="pcStampOut"></span></div>
+      <div class="row"><span></span></div>
+      <div class="row"><span></span></div>
+    </div>
+    <div class="pc-machine">
+      <div class="pc-slot"></div>
+      <div class="pc-face"><span class="hand h" id="pcHour"></span><span class="hand m" id="pcMin"></span><span class="dot"></span></div>
+      <div class="pc-digital" id="pcDigital"></div>
+    </div>
+    <div class="pc-boom">KA-CHUNK!</div>
+  </div>
+  <div class="pc-msg" id="pcMsg"></div>
+</div>
 <!-- LOGIN -->
 <div class="splash" id="splash" hidden>
   <div class="timecard">
@@ -1240,6 +1306,31 @@
     }
   }
 
+  // ---------- Punch-clock animation ----------
+  function punchClock(dir, name) {
+    return new Promise(resolve => {
+      if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return resolve();
+      const fx = $("#punchFx"), now = new Date();
+      const time = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      $("#pcName").textContent = name || "";
+      $("#pcDigital").textContent = time;
+      $("#pcStampIn").textContent = dir === "in" ? time : "";
+      $("#pcStampOut").textContent = dir === "out" ? time : "";
+      $("#pcStampIn").style.display = dir === "in" ? "" : "none";
+      $("#pcStampOut").style.display = dir === "out" ? "" : "none";
+      $("#pcHour").style.transform = `rotate(${(now.getHours() % 12) * 30 + now.getMinutes() / 2}deg)`;
+      $("#pcMin").style.transform = `rotate(${now.getMinutes() * 6}deg)`;
+      $("#pcMsg").textContent = dir === "in" ? `Clocked in. Welcome, ${name}!` : `Clocked out. See ya, ${name}!`;
+      fx.hidden = false;
+      fx.classList.remove("run", "show");
+      void fx.offsetWidth; // restart the animation
+      fx.classList.add("show", "run");
+      setTimeout(() => { fx.classList.remove("show"); }, 2700);
+      setTimeout(() => { fx.hidden = true; fx.classList.remove("run"); resolve(); }, 3000);
+      fx.onclick = () => { fx.classList.remove("show"); setTimeout(() => { fx.hidden = true; resolve(); }, 250); }; // click to skip
+    });
+  }
+
   // ---------- Login card ----------
   function showLogin(msg) {
     $("#splash").hidden = false;
@@ -1282,7 +1373,7 @@
         hideSplash();
         applyReply(res);
         setStatus("synced");
-        if (!res.me.mustChange) { toast(`👋 Welcome back, ${res.me.name}!`); confetti(["⭐", "👋"]); }
+        punchClock("in", res.me.name).then(() => { if (!res.me.mustChange) confetti(["⭐", "👋"]); });
       }
     } catch (e) {
       err.textContent = "Can't reach the server. Check your connection and try again.";
@@ -1327,7 +1418,7 @@
   }
   $("#logoutBtn").addEventListener("click", () => {
     if (token) api({ type: "logout" }).catch(() => {});
-    toast("👋 Clocked out");
+    punchClock("out", me ? me.name : "");
     signedOut("You clocked out. See you next time!");
   });
   $("#changePinBtn").addEventListener("click", () => { if (me && me.id !== "admin") showPinForm(false); else toast("The admin password is changed in Script Properties (ADMIN_PASSCODE)."); });
