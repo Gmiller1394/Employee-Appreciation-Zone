@@ -182,6 +182,7 @@
   .doubles .dbl { display: block; }
   .tag { font-size: 11px; font-weight: bold; padding: 1px 6px; border-radius: 10px; background: #e3ecf7; color: var(--plat-dark); margin-right: 4px; vertical-align: 1px; }
   .tag.s { background: #fff0c4; color: var(--gold-dark); }
+  .side-score { width: 100%; margin-top: 6px; text-align: center; font-size: 22px !important; font-weight: bold; font-family: Impact, "Arial Black", sans-serif; }
   .score-row { display: flex; gap: 10px; margin-top: 12px; align-items: end; flex-wrap: wrap; }
   .score-row input { width: 80px; }
   .log { list-style: none; padding: 0; margin: 0; max-height: 360px; overflow: auto; }
@@ -191,6 +192,76 @@
   .feed li { display: block; }
   .empty-state { text-align: center; color: var(--muted); padding: 30px; font-style: italic; }
 
+  /* ---------- Stats ---------- */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 14px; margin-bottom: 22px; }
+  .tile { background: var(--paper); box-shadow: var(--shadow); padding: 12px 14px; border-radius: 3px; }
+  .tile:nth-child(odd) { transform: rotate(-.6deg); }
+  .tile:nth-child(even) { transform: rotate(.5deg); }
+  .tile .v { font-family: Impact, "Arial Black", sans-serif; font-size: 32px; line-height: 1.1; }
+  .tile .k { font-size: 13px; color: var(--muted); font-weight: bold; }
+  .tile .s { font-size: 11px; color: var(--muted); font-style: italic; }
+  .awards { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 16px; }
+  .award { background: #fff8e1; border: 2px dashed #e8cf86; border-radius: 6px; padding: 12px 14px; text-align: center; }
+  .award.vacant { background: #f5f0e6; border-color: #d8cdb6; opacity: .8; }
+  .award .em { font-size: 34px; }
+  .award .t { font-weight: bold; font-family: Georgia, serif; font-size: 16px; margin: 2px 0 6px; }
+  .award .who { font-family: Impact, "Arial Black", sans-serif; font-size: 22px; color: var(--red); letter-spacing: .5px; }
+  .award .d { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .bars { display: grid; gap: 8px; }
+  .bar-row { display: grid; grid-template-columns: 120px 1fr; gap: 10px; align-items: center; font-size: 14px; }
+  .bar-row .nm { font-weight: bold; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar-track { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .bar { height: 18px; background: var(--gold); border-radius: 0 4px 4px 0; min-width: 2px; transition: width .4s; }
+  .bar-row:hover .bar { background: var(--gold-dark); }
+  .bar-val { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .note { font-size: 12px; color: var(--muted); font-style: italic; margin-top: 10px; }
+  .h2h-pick { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }
+  .h2h-pick select { width: 100%; }
+  .h2h-out { text-align: center; margin-top: 14px; min-height: 90px; }
+  .h2h-out .score { font-family: Impact, "Arial Black", sans-serif; font-size: 44px; }
+  .h2h-out .verdict { font-style: italic; color: var(--muted); }
+  .fun { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 22px; }
+  .fun .card { text-align: center; }
+  .big-result { font-family: Impact, "Arial Black", sans-serif; font-size: 30px; color: var(--red); min-height: 44px; margin: 10px 0; }
+  .big-result.spinning { color: var(--muted); }
+  .fortune { background: #fff; border: 1px solid #eadfc6; padding: 12px; font-style: italic; min-height: 64px; margin: 10px 0; display: flex; align-items: center; justify-content: center; }
+  .section-title { font-family: Georgia, serif; color: #3b2a17; margin: 26px 0 12px; font-size: 22px; text-shadow: 0 1px 0 rgba(255,255,255,.4); }
+  /* ---------- Card pulls & Magic ---------- */
+  .reward .pack-btns { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; }
+  .reward .pack-btns .btn { margin-top: 6px; padding: 6px 8px; }
+  .btn.mtg { background: #5b3a8c; }
+  .results { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-top: 12px; max-height: 520px; overflow: auto; }
+  .result { border: none; background: none; padding: 0; cursor: pointer; text-align: center; font: inherit; font-size: 11px; color: var(--ink); }
+  .result img { width: 100%; border-radius: 5px; display: block; box-shadow: 0 2px 4px rgba(0,0,0,.2); transition: transform .12s; aspect-ratio: 63 / 88; object-fit: cover; background: #eee3c9; }
+  .result:hover img, .result.sel img { transform: translateY(-3px) scale(1.03); }
+  .result.sel img { outline: 3px solid var(--red); }
+  .result span { display: block; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pick { display: grid; grid-template-columns: 180px 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 560px) { .pick { grid-template-columns: 1fr; } }
+  .pick img { width: 100%; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,.25); }
+  .pick h3 { margin: 0 0 4px; font-family: Georgia, serif; }
+  .pick dl { margin: 8px 0 12px; font-size: 14px; display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; }
+  .pick dt { color: var(--muted); font-weight: bold; }
+  .pick dd { margin: 0; }
+  .wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px; }
+  .pulled { position: relative; text-align: center; font-size: 12px; }
+  .pulled:nth-child(3n) { transform: rotate(-1.5deg); }
+  .pulled:nth-child(3n+1) { transform: rotate(1deg); }
+  .pulled a img { width: 100%; border-radius: 7px; box-shadow: 0 4px 10px rgba(0,0,0,.3); display: block; aspect-ratio: 63 / 88; object-fit: cover; background: #eee3c9; }
+  .pulled .cap { background: var(--paper); margin-top: 6px; padding: 5px 6px; border-radius: 3px; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+  .pulled .cap b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pulled .price { position: absolute; top: 6px; right: -6px; background: var(--green); color: #fff; font-weight: bold; padding: 2px 7px; border-radius: 10px; font-size: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+  .pulled .del { position: absolute; top: 2px; left: 2px; background: rgba(255,255,255,.9); border-radius: 50%; width: 24px; height: 24px; padding: 0; opacity: 0; transition: opacity .15s; }
+  .pulled:hover .del, .pulled .del:focus { opacity: 1; }
+  .wall-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .mtg-row { display: grid; grid-template-columns: 1.1fr 1.3fr 44px; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .mtg-row select, .mtg-row input[type=text] { width: 100%; }
+  .mtg-row label { font-size: 12px; font-weight: bold; color: var(--muted); white-space: nowrap; display: flex; align-items: center; gap: 3px; cursor: pointer; }
+  .mtg-team { display: flex; justify-content: space-between; align-items: center; margin: 10px 0 4px; padding-top: 6px; border-top: 2px dotted #e2d4b4; }
+  .mtg-team label { font-size: 13px; font-weight: bold; cursor: pointer; display: flex; gap: 4px; align-items: center; }
+  .mtg-head { display: grid; grid-template-columns: 1.1fr 1.3fr 44px; gap: 6px; font-size: 12px; font-weight: bold; color: var(--muted); margin-bottom: 4px; }
+  .credit { font-size: 11px; color: var(--muted); }
+  .credit a { color: inherit; }
   #toast {
     position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(120px);
     background: var(--ink); color: var(--paper); padding: 12px 20px; border-radius: 6px;
@@ -217,13 +288,16 @@
   </div>
   <div class="rates">
     <div class="rate">⭐⭐⭐ 3 Gold Stars = 🍺 1 Light Beer</div>
-    <div class="rate">💠 1 Platinum Star = 🃏 1 Pokémon Booster Pack</div>
+    <div class="rate">💠 1 Platinum Star = 🃏 1 Pokémon or 🧙 Magic Booster Pack</div>
     <div class="rate">🔁 10 Gold Stars → 💠 1 Platinum Star</div>
     <div class="rate">🏓 Ping Pong glory = priceless</div>
   </div>
   <nav class="tabs">
     <button data-tab="stars" class="active">⭐ Star Board</button>
     <button data-tab="pong">🏓 Ping Pong</button>
+    <button data-tab="mtg">🧙 Magic</button>
+    <button data-tab="pulls">🎴 Card Pulls</button>
+    <button data-tab="stats">📊 Stats</button>
     <button data-tab="feed">📜 Hall of Records</button>
   </nav>
 </header>
@@ -268,18 +342,19 @@
           </div>
           <div class="vs">
             <div>
-              <label for="winner" id="wLabel">Winner</label><select id="winner"></select>
+              <label for="winner" id="wLabel">Player 1</label><select id="winner"></select>
               <select id="winner2" class="dbl" style="margin-top:6px"></select>
+              <input type="text" id="ws" class="side-score" inputmode="numeric" maxlength="2" placeholder="Score" aria-label="Player 1 score">
             </div>
             <div class="x">VS</div>
             <div>
-              <label for="loser" id="lLabel">Loser</label><select id="loser"></select>
+              <label for="loser" id="lLabel">Player 2</label><select id="loser"></select>
               <select id="loser2" class="dbl" style="margin-top:6px"></select>
+              <input type="text" id="ls" class="side-score" inputmode="numeric" maxlength="2" placeholder="Score" aria-label="Player 2 score">
             </div>
           </div>
-          <div class="score-row">
-            <div><label class="label" for="ws" style="font-size:13px">Winner score</label><br><input type="text" id="ws" inputmode="numeric" placeholder="21"></div>
-            <div><label class="label" for="ls" style="font-size:13px">Loser score</label><br><input type="text" id="ls" inputmode="numeric" placeholder="17"></div>
+          <div class="score-row" style="justify-content:flex-end">
+            <span class="note" style="margin:0 auto 0 0">Higher score wins. Ties aren't allowed.</span>
             <button class="btn red" id="recordMatch">Record Result</button>
           </div>
         </div>
@@ -287,6 +362,143 @@
           <h2>Recent Matches</h2>
           <ul class="log" id="matchLog"></ul>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAGIC -->
+  <section class="panel" id="panel-mtg">
+    <div class="two-col">
+      <div class="card">
+        <h2>🧙 Planeswalker Rankings</h2>
+        <table>
+          <thead><tr><th>#</th><th>Player</th><th class="num">Games</th><th class="num">Wins</th><th class="num">Win %</th><th>Go-to deck</th></tr></thead>
+          <tbody id="mtgBoard"></tbody>
+        </table>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:22px">
+          <h2>📜 Record a Game</h2>
+          <div class="seg" id="mtgFormatSeg">
+            <button data-format="1v1" class="active">⚔️ 1v1</button>
+            <button data-format="1v1v1">🔺 1v1v1</button>
+            <button data-format="1v1v1v1">✖️ 1v1v1v1</button>
+            <button data-format="2v2">👥 2v2</button>
+          </div>
+          <div class="mtg-head"><span>Player</span><span>Deck / commander (optional)</span><span id="mtgHeadWon">Won?</span></div>
+          <div id="mtgRows"></div>
+          <div class="score-row">
+            <div style="flex:1; min-width:180px">
+              <label class="label" for="mtgHow" style="font-size:13px">How did they win?</label><br>
+              <select id="mtgHow" style="width:100%">
+                <option value="">— optional —</option>
+                <option>⚔️ Combat damage</option>
+                <option>👑 Commander damage</option>
+                <option>♾️ Infinite combo</option>
+                <option>📚 Milled them out</option>
+                <option>☠️ Poison counters</option>
+                <option>🔥 Burned them out</option>
+                <option>🏳️ Everyone scooped</option>
+                <option>🤷 Nobody remembers</option>
+              </select>
+            </div>
+            <button class="btn mtg" id="mtgRecord">Record Game</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Recent Games</h2>
+          <ul class="log" id="mtgLog"></ul>
+        </div>
+      </div>
+    </div>
+    <h3 class="section-title">✨ Magic Pull Showcase</h3>
+    <div class="card">
+      <div class="wall-bar"><span id="mtgWallSummary"></span><button class="btn ghost" data-goto="pulls">+ Log a Magic pull</button></div>
+      <div class="wall" id="mtgWall"></div>
+    </div>
+  </section>
+
+  <!-- CARD PULLS -->
+  <section class="panel" id="panel-pulls">
+    <div class="two-col">
+      <div class="card">
+        <h2>🔎 Log a Pull</h2>
+        <div class="seg" id="pullGameSeg">
+          <button data-game="pokemon" class="active">⚡ Pokémon</button>
+          <button data-game="mtg">🧙 Magic</button>
+        </div>
+        <div class="toolbar" style="margin:0">
+          <select id="pullWho" aria-label="Who pulled it"></select>
+          <input type="text" id="pullQuery" placeholder="Card name, e.g. Charizard" style="flex:1; min-width:160px">
+          <button class="btn" id="pullSearch">Search</button>
+        </div>
+        <div class="note" id="pullHint"></div>
+        <div class="results" id="pullResults"></div>
+      </div>
+      <div class="card">
+        <h2>🎴 Selected Card</h2>
+        <div id="pullPick"><div class="empty-state">Search for a card, then click it to add it to someone's pulls.</div></div>
+      </div>
+    </div>
+    <h3 class="section-title">🖼️ The Pull Wall</h3>
+    <div class="card">
+      <div class="wall-bar">
+        <div class="seg" id="wallSeg" style="margin:0">
+          <button data-wall="all" class="active">All</button>
+          <button data-wall="pokemon">⚡ Pokémon</button>
+          <button data-wall="mtg">🧙 Magic</button>
+        </div>
+        <select id="wallWho" aria-label="Filter by person"></select>
+        <span id="wallSummary"></span>
+      </div>
+      <div class="wall" id="pullWall"></div>
+      <div class="credit" style="margin-top:14px">Card data and images from <a href="https://scryfall.com" target="_blank" rel="noopener">Scryfall</a> (Magic) and <a href="https://tcgdex.dev" target="_blank" rel="noopener">TCGdex</a> (Pokémon). Prices are market estimates. This page isn't affiliated with Wizards of the Coast or The Pokémon Company.</div>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section class="panel" id="panel-stats">
+    <div class="tiles" id="statTiles"></div>
+
+    <h3 class="section-title">🏅 Official Office Awards <small style="font-size:13px;font-weight:normal">(updated live, legally binding*)</small></h3>
+    <div class="card"><div class="awards" id="awards"></div>
+      <div class="note">*Not legally binding.</div></div>
+
+    <div class="two-col" style="margin-top:22px">
+      <div class="card">
+        <h2>📈 Appreciation Index</h2>
+        <div class="bars" id="starBars"></div>
+        <div class="note">Lifetime points: 1 per gold star, 10 per platinum star, including stars already cashed in for beers and packs.</div>
+      </div>
+      <div class="card">
+        <h2>⚔️ Head-to-Head</h2>
+        <div class="h2h-pick">
+          <select id="h2hA" aria-label="First player"></select>
+          <div class="vs" style="display:block"><span class="x">VS</span></div>
+          <select id="h2hB" aria-label="Second player"></select>
+        </div>
+        <div class="h2h-out" id="h2hOut"></div>
+      </div>
+    </div>
+
+    <h3 class="section-title">🎪 Fun Corner</h3>
+    <div class="fun">
+      <div class="card">
+        <h2>☕ Who's Buying Coffee?</h2>
+        <div class="big-result" id="coffeeOut">?</div>
+        <button class="btn red" id="coffeeBtn">Spin the wheel of fate</button>
+      </div>
+      <div class="card">
+        <h2>🎲 Random Act of Appreciation</h2>
+        <div class="big-result" id="raaName" style="font-size:24px">Who deserves it?</div>
+        <div class="note" id="raaWhy" style="min-height:18px"></div>
+        <button class="btn" id="raaBtn">Pick someone</button>
+        <button class="btn gold" id="raaAward" disabled>Award the ⭐</button>
+      </div>
+      <div class="card">
+        <h2>🥠 Corporate Fortune Cookie</h2>
+        <div class="fortune" id="fortune">Crack one open for wisdom.</div>
+        <button class="btn" id="fortuneBtn">Crack a cookie</button>
       </div>
     </div>
   </section>
@@ -315,7 +527,7 @@
   // =====================================================================
   // GOOGLE SHEETS SYNC: paste your Apps Script Web App URL between the quotes.
   // See README.md for setup. Leave it "" to save in this browser only.
-  const API_URL = "https://script.google.com/macros/s/AKfycbzKYigmLFK23JstM_tVJ-2ThPO4pQ4lQ03yi_x5Y9CmoZQkLkQvwC3IzOUwLnj3-Z-l/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbwO17aV7PJ6Ohp2267PtFVXTsnYbp5v3xHfiBc3rYYhpNTx_UATJeMisAgW9E80NKoD/exec";
   // =====================================================================
 
   const KEY = "employee-appreciation-zone-v1";
@@ -334,12 +546,50 @@
 
   function applyOp(s, op) {
     if (!op || typeof op !== "object") return s;
+    if (!s.pulls) s.pulls = [];
+    if (!s.mtgGames) s.mtgGames = [];
     var str = function (v, n) { return String(v == null ? "" : v).slice(0, n); };
     var num = function (v) { return Math.max(0, Math.floor(Number(v) || 0)); };
     var find = function (id) { return s.employees.find(function (e) { return e.id === id; }); };
     var cleanEmp = function (e) {
       return { id: str(e.id, 20), name: str(e.name, 40), title: str(e.title, 60),
-        gold: num(e.gold), plat: num(e.plat), beersClaimed: num(e.beersClaimed), packsClaimed: num(e.packsClaimed) };
+        gold: num(e.gold), plat: num(e.plat), beersClaimed: num(e.beersClaimed), packsClaimed: num(e.packsClaimed),
+        mtgPacksClaimed: num(e.mtgPacksClaimed) };
+    };
+    var https = function (u) { u = str(u, 500); return /^https:\/\//.test(u) ? u : ""; };
+    var cleanPull = function (p) {
+      p = p || {};
+      var c = { id: str(p.id, 20), t: Number(p.t) || Date.now(), emp: str(p.emp, 20), game: p.game === "mtg" ? "mtg" : "pokemon",
+        cardId: str(p.cardId, 80), name: str(p.name, 80), setName: str(p.setName, 80), rarity: str(p.rarity, 40),
+        image: https(p.image), imageLarge: https(p.imageLarge), url: https(p.url),
+        price: Math.min(1e6, Math.max(0, Math.round((Number(p.price) || 0) * 100) / 100)) };
+      return c.id && c.name && c.image && find(c.emp) ? c : null;
+    };
+    var cleanGame = function (g) {
+      g = g || {};
+      var seats = { "1v1": 2, "1v1v1": 3, "1v1v1v1": 4, "2v2": 4 };
+      var format = String(g.format || "");
+      var players = (Array.isArray(g.players) ? g.players : []).slice(0, 8).map(function (p) {
+        var team = Number(p && p.team);
+        return { id: str(p && p.id, 20), deck: str(p && p.deck, 60), team: team === 1 || team === 2 ? team : 0 };
+      });
+      var ids = players.map(function (p) { return p.id; });
+      // Older games stored a single "winner"; newer ones store "winners" (two people for 2v2).
+      var winners = (Array.isArray(g.winners) ? g.winners : String(g.winner || "").split(",")).map(String).filter(Boolean);
+      var ok = g.id && players.length >= 2 && winners.length >= 1 &&
+        ids.every(function (id, i) { return id && find(id) && ids.indexOf(id) === i; }) &&
+        winners.every(function (id, i) { return ids.indexOf(id) >= 0 && winners.indexOf(id) === i; });
+      if (ok && seats[format]) ok = players.length === seats[format];
+      else if (ok) { format = format === "1v1" ? "1v1" : "pod"; }
+      if (ok && format === "2v2") {
+        var teamOf = function (id) { return players[ids.indexOf(id)].team; };
+        ok = [1, 2].every(function (t) { return players.filter(function (p) { return p.team === t; }).length === 2; }) &&
+          winners.length === 2 && teamOf(winners[0]) === teamOf(winners[1]);
+      } else if (ok) {
+        ok = winners.length === 1;
+        players.forEach(function (p) { p.team = 0; });
+      }
+      return ok ? { id: str(g.id, 20), t: Number(g.t) || Date.now(), format: format, players: players, winners: winners, how: str(g.how, 40) } : null;
     };
     var e;
     switch (op.op) {
@@ -350,6 +600,8 @@
       case "removeEmployee":
         s.employees = s.employees.filter(function (x) { return x.id !== op.id; });
         s.matches = s.matches.filter(function (m) { return m.w.concat(m.l).indexOf(op.id) < 0; });
+        s.pulls = s.pulls.filter(function (p) { return p.emp !== op.id; });
+        s.mtgGames = s.mtgGames.filter(function (g) { return g.players.every(function (p) { return p.id !== op.id; }); });
         break;
       case "adjust":
         e = find(op.id);
@@ -362,7 +614,7 @@
         break;
       case "redeemPack":
         e = find(op.id);
-        if (e && e.plat > 0) { e.plat--; e.packsClaimed++; }
+        if (e && e.plat > 0) { e.plat--; if (op.kind === "mtg") e.mtgPacksClaimed++; else e.packsClaimed++; }
         break;
       case "addMatch": {
         var m = op.match || {};
@@ -382,6 +634,23 @@
         e = find(op.id);
         if (e && e.gold >= GOLD_PER_PLAT) { e.gold -= GOLD_PER_PLAT; e.plat++; }
         break;
+      case "addPull": {
+        var p = cleanPull(op.pull);
+        if (p && !s.pulls.some(function (x) { return x.id === p.id; })) s.pulls.push(p);
+        if (s.pulls.length > 1000) s.pulls = s.pulls.slice(-1000);
+        break;
+      }
+      case "deletePull":
+        s.pulls = s.pulls.filter(function (x) { return x.id !== op.id; });
+        break;
+      case "addMtgGame": {
+        var g = cleanGame(op.game);
+        if (g && !s.mtgGames.some(function (x) { return x.id === g.id; })) s.mtgGames.push(g);
+        break;
+      }
+      case "deleteMtgGame":
+        s.mtgGames = s.mtgGames.filter(function (x) { return x.id !== op.id; });
+        break;
       case "deleteMatch":
         s.matches = s.matches.filter(function (m) { return m.id !== op.id; });
         break;
@@ -391,6 +660,8 @@
           s.employees = n.employees.map(cleanEmp).filter(function (x) { return x.id && x.name; });
           s.matches = (n.matches || []).map(function (x) { return normMatch(Object.assign({}, x)); });
           s.feed = (n.feed || []).slice(0, 200).map(function (f) { return { t: Number(f.t) || Date.now(), msg: str(f.msg, 300) }; });
+          s.pulls = (n.pulls || []).map(cleanPull).filter(Boolean);
+          s.mtgGames = (n.mtgGames || []).map(cleanGame).filter(Boolean);
         }
         break;
       }
@@ -646,10 +917,13 @@
           <div class="reward packs">
             <div class="big">🃏 ${e.plat}</div>
             <small>booster pack${e.plat === 1 ? "" : "s"} owed</small>
-            <button class="btn plat" data-act="pack" ${e.plat ? "" : "disabled"}>Rip one open</button>
+            <div class="pack-btns">
+              <button class="btn plat" data-act="pack" ${e.plat ? "" : "disabled"} title="Redeem for a Pokémon booster pack">⚡ Pokémon</button>
+              <button class="btn mtg" data-act="mtgpack" ${e.plat ? "" : "disabled"} title="Redeem for a Magic booster pack">🧙 Magic</button>
+            </div>
           </div>
         </div>
-        <div class="claimed">Lifetime: ${e.beersClaimed} beer${e.beersClaimed === 1 ? "" : "s"} poured · ${e.packsClaimed} pack${e.packsClaimed === 1 ? "" : "s"} ripped</div>
+        <div class="claimed">Lifetime: ${e.beersClaimed} beer${e.beersClaimed === 1 ? "" : "s"} poured · ${e.packsClaimed} Pokémon + ${e.mtgPacksClaimed} Magic pack${e.packsClaimed + e.mtgPacksClaimed === 1 ? "" : "s"} ripped</div>
       </div>`;
     }).join("");
     if (draft && editingId) {
@@ -721,7 +995,16 @@
         log(`🃏 ${e.name} ripped a booster pack and pulled ${pull}`);
         toast(`🃏 ${e.name} pulled ${pull}`);
         confetti(["🃏", "⚡", "✨"]);
-        commit({ op: "redeemPack", id });
+        commit({ op: "redeemPack", id, kind: "pokemon" });
+      }
+    } else if (act === "mtgpack") {
+      if (e.plat > 0) {
+        const pull = pick(["a mythic rare!", "a foil basic land. Majestic.", "a pile of Limited chaff.", "the bulk rare everyone already has.",
+          "a borderless showcase! Chaos in the office.", "a token. Just a token."]);
+        log(`🧙 ${e.name} cracked a Magic pack and found ${pull}`);
+        toast(`🧙 ${e.name} found ${pull}`);
+        confetti(["🧙", "🐉", "✨"]);
+        commit({ op: "redeemPack", id, kind: "mtg" });
       }
     } else if (act === "edit") {
       editingId = id;
@@ -801,13 +1084,15 @@
     const opts = state.employees.map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join("");
     ["winner", "winner2", "loser", "loser2"].forEach((id, i) => {
       const sel = document.getElementById(id), v = sel.value;
-      const ph = i < 2 ? (i ? "— partner —" : "— pick —") : (i === 3 ? "— partner —" : "— pick —");
+      const ph = i % 2 ? "— partner —" : (mode === "doubles" ? `— team ${i < 2 ? 1 : 2} —` : `— player ${i < 2 ? 1 : 2} —`);
       sel.innerHTML = `<option value="">${ph}</option>` + opts;
       if (byId(v)) sel.value = v;
     });
     $(".vs").classList.toggle("doubles", mode === "doubles");
-    $("#wLabel").textContent = mode === "doubles" ? "Winning team" : "Winner";
-    $("#lLabel").textContent = mode === "doubles" ? "Losing team" : "Loser";
+    $("#wLabel").textContent = mode === "doubles" ? "Team 1" : "Player 1";
+    $("#lLabel").textContent = mode === "doubles" ? "Team 2" : "Player 2";
+    $("#ws").setAttribute("aria-label", mode === "doubles" ? "Team 1 score" : "Player 1 score");
+    $("#ls").setAttribute("aria-label", mode === "doubles" ? "Team 2 score" : "Player 2 score");
     $("#boardWho").textContent = board === "dteams" ? "Team" : "Player";
 
     const stats = pongStats(board).sort((a, b) => {
@@ -852,16 +1137,22 @@
   });
 
   $("#recordMatch").addEventListener("click", () => {
-    let w = [$("#winner").value], l = [$("#loser").value];
-    if (mode === "doubles") { w.push($("#winner2").value); l.push($("#loser2").value); }
-    if ([...w, ...l].some(x => !x)) { toast(mode === "doubles" ? "Pick all four players" : "Pick a winner and a loser"); return; }
-    const all = [...w, ...l];
+    // Side 1 uses the #winner/#ws fields and side 2 the #loser/#ls fields; whoever scored more wins.
+    let a = [$("#winner").value], b = [$("#loser").value];
+    if (mode === "doubles") { a.push($("#winner2").value); b.push($("#loser2").value); }
+    if ([...a, ...b].some(x => !x)) { toast(mode === "doubles" ? "Pick all four players" : "Pick both players"); return; }
+    const all = [...a, ...b];
     if (new Set(all).size !== all.length) {
       toast(mode === "doubles" ? "Each player can only be in one spot. No cloning." : "You can't beat yourself. Well, emotionally maybe.");
       return;
     }
-    const ws = $("#ws").value.trim(), ls = $("#ls").value.trim();
-    const score = ws && ls ? ` ${ws}–${ls}` : "";
+    const sa = $("#ws").value.trim(), sb = $("#ls").value.trim();
+    if (!/^\d{1,2}$/.test(sa) || !/^\d{1,2}$/.test(sb)) { toast("Enter both scores (numbers only)"); return; }
+    if (+sa === +sb) { toast("It's a tie? Ping pong doesn't do ties. Keep playing!"); return; }
+    const aWon = +sa > +sb;
+    const w = aWon ? a : b, l = aWon ? b : a;
+    const ws = String(Math.max(+sa, +sb)), ls = String(Math.min(+sa, +sb));
+    const score = ` ${ws}–${ls}`;
     log(`🏓 ${mode === "doubles" ? "[Doubles] " : ""}${teamName(w)} defeated ${teamName(l)}${score}. ${pick(pongTaunts)}`);
     toast(`🏓 ${teamName(w)} win${w.length > 1 ? "" : "s"}!`);
     confetti(mode === "doubles" ? ["🏓", "🏆", "👯"] : ["🏓", "🏆"]);
@@ -919,16 +1210,566 @@
     ev.target.value = "";
   });
   $("#resetBtn").addEventListener("click", () => {
-    if (!confirm("Start a new season? Everyone keeps their name and title, but ALL stars, beers, booster packs, ping pong matches and history are wiped. This can't be undone.")) return;
-    const employees = state.employees.map(e => ({ id: e.id, name: e.name, title: e.title, gold: 0, plat: 0, beersClaimed: 0, packsClaimed: 0 }));
+    if (!confirm("Start a new season? Everyone keeps their name, title and pulled cards, but ALL stars, beers, booster packs, ping pong and Magic games, and history are wiped. This can't be undone.")) return;
+    const employees = state.employees.map(e => ({ id: e.id, name: e.name, title: e.title, gold: 0, plat: 0, beersClaimed: 0, packsClaimed: 0, mtgPacksClaimed: 0 }));
     const adminKey = askAdmin("start a new season");
     if (adminKey === null) return;
     log("🔄 A new season has begun! All stars and ping pong records were reset.");
-    commit({ op: "replace", state: { employees, matches: [], feed: [] } }, adminKey);
+    commit({ op: "replace", state: { employees, matches: [], feed: [], mtgGames: [], pulls: state.pulls } }, adminKey);
     toast("🔄 New season started");
   });
 
-  function renderAll() { renderEmployees(); renderPong(); renderFeed(); }
+  // ---------- Stats ----------
+  const lifetime = (e) => e.gold + e.beersClaimed * GOLD_PER_BEER + (e.plat + e.packsClaimed + e.mtgPacksClaimed) * GOLD_PER_PLAT;
+
+  function playerRecords() {
+    const r = {};
+    state.employees.forEach(e => r[e.id] = { w: 0, l: 0, streak: 0, type: "" });
+    [...state.matches].sort((a, b) => a.t - b.t).forEach(m => {
+      m.w.forEach(id => { const x = r[id]; if (!x) return; x.w++; x.streak = x.type === "W" ? x.streak + 1 : 1; x.type = "W"; });
+      m.l.forEach(id => { const x = r[id]; if (!x) return; x.l++; x.streak = x.type === "L" ? x.streak + 1 : 1; x.type = "L"; });
+    });
+    return r;
+  }
+
+  // Pick the top employee by a score; ties are listed together. Returns null if nobody scores above `min`.
+  function topBy(score, min = 0) {
+    let best = -Infinity, who = [];
+    state.employees.forEach(e => {
+      const v = score(e);
+      if (v == null) return;
+      if (v > best) { best = v; who = [e]; } else if (v === best) who.push(e);
+    });
+    return best > min ? { who, v: best } : null;
+  }
+  const names = (list) => list.length > 2 ? `${list.slice(0, 2).map(e => e.name).join(", ")} +${list.length - 2}` : list.map(e => e.name).join(" & ");
+  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : /(s|ch)$/.test(w) ? "es" : "s"}`;
+  const money = (n) => "$" + n.toFixed(2);
+
+  function renderStats() {
+    const E = state.employees, rec = playerRecords();
+    const sum = (f) => E.reduce((a, e) => a + f(e), 0);
+    const beersOwed = sum(e => Math.floor(e.gold / GOLD_PER_BEER));
+    const tiles = [
+      ["⭐", sum(e => e.gold), "Gold stars in circulation", "The office's real currency"],
+      ["💠", sum(e => e.plat), "Platinum stars", "Rarer than a working printer"],
+      ["🍺", beersOwed, "Light beers owed", `Liability: ${money(beersOwed * 1.5)}*`],
+      ["🍻", sum(e => e.beersClaimed), "Beers poured (all-time)", "Hydration (sort of)"],
+      ["🃏", sum(e => e.plat), "Booster packs owed", `Liability: ${money(sum(e => e.plat) * 4.99)}*`],
+      ["🎴", sum(e => e.packsClaimed + e.mtgPacksClaimed), "Packs ripped (all-time)", `${sum(e => e.packsClaimed)} Pokémon · ${sum(e => e.mtgPacksClaimed)} Magic`],
+      ["🖼️", state.pulls.length, "Cards on the Pull Wall", `${money(state.pulls.reduce((a, p) => a + p.price, 0))} of cardboard`],
+      ["🧙", state.mtgGames.length, "Magic games played", `${state.mtgGames.filter(g => g.players.length > 2).length} of them multiplayer`],
+      ["🏓", state.matches.length, "Ping pong matches", `${state.matches.filter(m => m.type === "doubles").length} of them doubles`],
+      ["👥", E.length, "Valued team members", "Each one irreplaceable-ish"]
+    ];
+    $("#statTiles").innerHTML = tiles.map(([em, v, k, s]) =>
+      `<div class="tile"><div class="k">${em} ${k}</div><div class="v">${v}</div><div class="s">${esc(s)}</div></div>`).join("") +
+      `<div class="tile"><div class="k">ℹ️ *Liability math</div><div class="s" style="margin-top:6px">$1.50 per light beer, $4.99 per pack. Completely made-up prices.</div></div>`;
+
+    // Awards
+    const weekAgo = Date.now() - 7 * 864e5;
+    const recentPraise = (e) => state.feed.filter(f => f.t >= weekAgo &&
+      (f.msg.startsWith(`⭐ ${e.name} earned`) || f.msg.startsWith(`💠 ${e.name} earned`))).length;
+    const games = (e) => rec[e.id].w + rec[e.id].l;
+
+    const teams = {}, rivals = {};
+    state.matches.forEach(m => {
+      if (m.type === "doubles") {
+        const k = [...m.w].sort().join("+");
+        teams[k] = teams[k] || { ids: m.w, w: 0 };
+        teams[k].w++;
+      } else {
+        const k = [m.w[0], m.l[0]].sort().join("+");
+        rivals[k] = rivals[k] || { ids: [m.w[0], m.l[0]].sort(), n: 0, wins: {} };
+        rivals[k].n++;
+        rivals[k].wins[m.w[0]] = (rivals[k].wins[m.w[0]] || 0) + 1;
+      }
+    });
+    const valid = (ids) => ids.every(byId);
+    const duo = Object.values(teams).filter(t => valid(t.ids)).sort((a, b) => b.w - a.w)[0];
+    const rival = Object.values(rivals).filter(r => valid(r.ids)).sort((a, b) => b.n - a.n)[0];
+
+    const awards = [];
+    const add = (em, title, res, detail) => awards.push({ em, title, res, detail });
+    const eotm = topBy(lifetime);
+    add("🏆", "Employee of the Month", eotm, eotm && `${plural(eotm.v, "lifetime point")}. Parking spot not included.`);
+    const hot = topBy(recentPraise);
+    add("📣", "Most Appreciated This Week", hot, hot && `${plural(hot.v, "star")} in the last 7 days. Suspicious.`);
+    const ride = topBy(e => e.beersClaimed);
+    add("🚕", "Most Likely to Need a Ride Home", ride, ride && `${plural(ride.v, "light beer")} poured. Light, but still.`);
+    const ripper = topBy(e => e.packsClaimed + e.mtgPacksClaimed);
+    add("🃏", "Professional Pack Ripper", ripper, ripper && `${plural(ripper.v, "pack")} opened. Gotta catch 'em all.`);
+    const best = [...state.pulls].filter(p => byId(p.emp)).sort((a, b) => b.price - a.price)[0];
+    add("💎", "Luckiest Pull", best && best.price > 0 ? { who: [byId(best.emp)], v: best.price } : null,
+      best && `${best.name}, worth ${money(best.price)}. Sleeve it. Now.`);
+    const mtgWins = {};
+    state.mtgGames.forEach(g => gameWinners(g).forEach(id => mtgWins[id] = (mtgWins[id] || 0) + 1));
+    const pw = topBy(e => mtgWins[e.id] || 0);
+    add("🐉", "Planeswalker Supreme", pw, pw && `${plural(pw.v, "Magic win")}. Bow before them.`);
+    const dragon = topBy(e => e.gold);
+    add("💰", "Dragon Sitting on a Hoard", dragon, dragon && `${plural(dragon.v, "unspent gold star")}. Spend them, you coward.`);
+    const menace = topBy(e => games(e) >= 3 ? Math.round(rec[e.id].w / games(e) * 100) : null);
+    add("🏓", "Paddle Menace", menace, menace && `${menace.v}% win rate (3+ games). Fear them.`);
+    const fire = topBy(e => rec[e.id].type === "W" ? rec[e.id].streak : null, 1);
+    add("🔥", "Currently On Fire", fire, fire && `${fire.v} wins in a row. Somebody stop them.`);
+    const sponge = topBy(e => rec[e.id].l);
+    add("🧽", "Human Sponge", sponge, sponge && `Absorbed ${plural(sponge.v, "loss")}. Admirable resilience.`);
+    add("👯", "Dynamic Duo", duo && { who: duo.ids.map(byId), v: duo.w }, duo && `${plural(duo.w, "doubles win")} together. Matching shirts pending.`);
+    if (rival) {
+      const [a, b] = rival.ids, wa = rival.wins[a] || 0, wb = rival.wins[b] || 0;
+      add("⚔️", "Fiercest Rivalry", { who: [byId(a), byId(b)], v: rival.n },
+        `${plural(rival.n, "match")}: ${byId(a).name} ${wa}–${wb} ${byId(b).name}. HR is monitoring.`);
+    } else add("⚔️", "Fiercest Rivalry", null);
+    const lowest = E.length ? Math.min(...E.map(lifetime)) : 0;
+    const ghosts = E.filter(e => lifetime(e) === lowest);
+    add("🦗", "Still Waiting for Recognition", E.length > 1 && ghosts.length < E.length ? { who: ghosts, v: lowest } : null,
+      `${plural(lowest, "lifetime point")}. Somebody give them a star.`);
+
+    $("#awards").innerHTML = awards.map(a => a.res ? `
+      <div class="award"><div class="em">${a.em}</div><div class="t">${a.title}</div>
+        <div class="who">${esc(names(a.res.who))}</div><div class="d">${esc(a.detail)}</div></div>` : `
+      <div class="award vacant"><div class="em">${a.em}</div><div class="t">${a.title}</div>
+        <div class="who" style="color:var(--muted)">Vacant</div><div class="d">Position open. Apply within.</div></div>`).join("");
+
+    // Appreciation index bars
+    const ranked = [...E].sort((a, b) => lifetime(b) - lifetime(a));
+    const max = Math.max(1, ...ranked.map(lifetime));
+    $("#starBars").innerHTML = ranked.length ? ranked.map(e => {
+      const v = lifetime(e);
+      const tip = `${e.name}: ${v} points. Now holding ${e.gold} gold, ${e.plat} platinum. Cashed in ${e.beersClaimed} beers, ${e.packsClaimed} packs.`;
+      return `<div class="bar-row" title="${esc(tip)}"><div class="nm">${esc(e.name)}</div>
+        <div class="bar-track"><div class="bar" style="width:${(v / max) * 80}%"></div><span class="bar-val">${v}</span></div></div>`;
+    }).join("") : '<div class="empty-state">No employees yet.</div>';
+
+    // Head-to-head selects (keep selections across refreshes)
+    const opts = E.map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join("");
+    ["h2hA", "h2hB"].forEach((id, i) => {
+      const sel = document.getElementById(id), v = sel.value;
+      sel.innerHTML = `<option value="">— pick ${i ? "another" : "a player"} —</option>` + opts;
+      if (byId(v)) sel.value = v;
+    });
+    renderH2H();
+  }
+
+  function renderH2H() {
+    const a = $("#h2hA").value, b = $("#h2hB").value, out = $("#h2hOut");
+    if (!a || !b) { out.innerHTML = '<div class="verdict">Pick two players to settle the argument.</div>'; return; }
+    if (a === b) { out.innerHTML = '<div class="verdict">That\'s the same person. Their toughest opponent: themselves.</div>'; return; }
+    let wa = 0, wb = 0, together = 0, togetherW = 0;
+    state.matches.forEach(m => {
+      const aw = m.w.includes(a), al = m.l.includes(a), bw = m.w.includes(b), bl = m.l.includes(b);
+      if (aw && bl) wa++;
+      else if (bw && al) wb++;
+      else if ((aw && bw) || (al && bl)) { together++; if (aw) togetherW++; }
+    });
+    const A = byId(a).name, B = byId(b).name, n = wa + wb;
+    let verdict;
+    if (!n) verdict = "They've never faced each other. Cowardice, or mutual respect?";
+    else if (wa === wb) verdict = "Dead even. Only a sudden-death rally can decide this.";
+    else {
+      const [lead, trail] = wa > wb ? [A, B] : [B, A], gap = Math.abs(wa - wb);
+      verdict = gap >= 5 ? `${lead} owns ${trail}. Rent is due on the 1st.`
+        : gap >= 3 ? `${lead} is living rent-free in ${trail}'s head.`
+        : `${lead} has the edge, but ${trail} is plotting.`;
+    }
+    out.innerHTML = `<div class="score">${wa} – ${wb}</div>
+      <div><b>${esc(A)}</b> vs <b>${esc(B)}</b> (${plural(n, "match")} as opponents)</div>
+      <div class="verdict">${esc(verdict)}</div>
+      ${together ? `<div class="note">As doubles partners: ${togetherW}–${together - togetherW}</div>` : ""}`;
+  }
+  $("#h2hA").addEventListener("change", renderH2H);
+  $("#h2hB").addEventListener("change", renderH2H);
+
+  // Fun corner
+  $("#coffeeBtn").addEventListener("click", () => {
+    const E = state.employees;
+    if (!E.length) { toast("Nobody works here yet. Coffee is on the house."); return; }
+    const out = $("#coffeeOut"), btn = $("#coffeeBtn");
+    btn.disabled = true; out.classList.add("spinning");
+    let i = 0, delay = 50;
+    const winner = pick(E);
+    (function tick() {
+      out.textContent = E[i++ % E.length].name;
+      delay *= 1.12;
+      if (delay < 380) setTimeout(tick, delay);
+      else {
+        out.textContent = `☕ ${winner.name}!`;
+        out.classList.remove("spinning"); btn.disabled = false;
+        confetti(["☕", "💸"]);
+        toast(`${winner.name} is buying. The wheel has spoken.`);
+      }
+    })();
+  });
+
+  const raaReasons = [
+    "for existing in a pleasant manner", "for laughing at a joke that wasn't funny", "for not scheduling a meeting today",
+    "for remembering everyone's coffee order", "for silently fixing someone else's typo", "for keeping the plant alive",
+    "for an excellent use of the mute button", "for wearing a fun shirt", "for being the reason the Wi-Fi works",
+    "for refusing to reply-all", "for vibes", "for just generally being a legend"
+  ];
+  let raa = null;
+  $("#raaBtn").addEventListener("click", () => {
+    if (!state.employees.length) { toast("Hire someone first!"); return; }
+    raa = { id: pick(state.employees).id, why: pick(raaReasons) };
+    $("#raaName").textContent = byId(raa.id).name;
+    $("#raaWhy").textContent = raa.why;
+    $("#raaAward").disabled = false;
+  });
+  $("#raaAward").addEventListener("click", () => {
+    const e = raa && byId(raa.id);
+    if (!e) return;
+    log(`🎲 ${e.name} was randomly appreciated ${raa.why}. ⭐`);
+    if ((e.gold + 1) % GOLD_PER_BEER === 0) log(`🍺 ${e.name} unlocked a light beer!`);
+    commit({ op: "adjust", id: e.id, field: "gold", delta: 1 });
+    toast(`⭐ Gold star for ${e.name}!`);
+    confetti(["⭐", "🎲"]);
+    raa = null; $("#raaAward").disabled = true;
+  });
+
+  const fortunes = [
+    "A meeting in your future could have been an email.",
+    "You will find a pen that works. Treasure it.",
+    "The printer senses fear. Approach with confidence.",
+    "Your next ping pong serve will be legal. Probably.",
+    "A light beer is in your future. Three gold stars stand in your way.",
+    "Someone will microwave fish today. Stay strong.",
+    "The holo rare was inside you all along.",
+    "Synergy is coming. Hide.",
+    "You will circle back. You will touch base. You will survive.",
+    "Lucky numbers: 3 (gold stars), 10 (for platinum), 21 (ping pong).",
+    "An unexpected snack will appear in the breakroom. Act fast.",
+    "Your inbox will reach zero. In another lifetime.",
+    "He who reply-alls shall be reply-alled.",
+    "Today is a good day to leave the dishwasher better than you found it."
+  ];
+  let lastFortune = -1;
+  $("#fortuneBtn").addEventListener("click", () => {
+    let i;
+    do { i = Math.floor(Math.random() * fortunes.length); } while (i === lastFortune);
+    lastFortune = i;
+    $("#fortune").textContent = "🥠 " + fortunes[i];
+  });
+
+  // ---------- Card search (Scryfall for Magic, TCGdex for Pokémon; both free, no key) ----------
+  const cap = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
+  const usd = (n) => n ? "$" + Number(n).toFixed(2) : "";
+
+  async function searchCards(game, q) {
+    if (game === "mtg") {
+      const res = await fetch("https://api.scryfall.com/cards/search?unique=prints&order=released&dir=desc&q=" + encodeURIComponent(q),
+        { headers: { Accept: "application/json" } });
+      if (res.status === 404) return [];
+      if (!res.ok) throw new Error("Scryfall " + res.status);
+      const j = await res.json();
+      return (j.data || []).map(c => {
+        const imgs = c.image_uris || (c.card_faces && c.card_faces[0] && c.card_faces[0].image_uris) || {};
+        return { game: "mtg", cardId: c.id, name: c.name, setName: `${c.set_name} #${c.collector_number}`, rarity: cap(c.rarity),
+          image: imgs.small || imgs.normal || "", imageLarge: imgs.normal || imgs.large || imgs.small || "",
+          url: c.scryfall_uri || "", price: parseFloat(c.prices && (c.prices.usd || c.prices.usd_foil)) || 0 };
+      }).filter(c => c.image).slice(0, 40);
+    }
+    const res = await fetch("https://api.tcgdex.net/v2/en/cards?name=" + encodeURIComponent(q));
+    if (!res.ok) throw new Error("TCGdex " + res.status);
+    const list = await res.json();
+    return (Array.isArray(list) ? list : []).filter(c => c.image).reverse().slice(0, 40).map(c => ({
+      game: "pokemon", cardId: c.id, name: c.name, setName: `${c.id.slice(0, c.id.lastIndexOf("-"))} #${c.localId}`, rarity: "",
+      image: c.image + "/low.webp", imageLarge: c.image + "/high.webp",
+      url: "https://www.tcgplayer.com/search/pokemon/product?q=" + encodeURIComponent(c.name), price: 0, needsDetail: true }));
+  }
+
+  // The Pokémon list only has names and pictures; fetch set name, rarity and price for the card that was picked.
+  async function pokemonDetail(card) {
+    try {
+      const r = await fetch("https://api.tcgdex.net/v2/en/cards/" + encodeURIComponent(card.cardId));
+      if (!r.ok) return { ...card, needsDetail: false };
+      const d = await r.json();
+      let price = 0;
+      const tp = (d.pricing && d.pricing.tcgplayer) || {};
+      Object.keys(tp).forEach(k => { const v = tp[k]; if (v && typeof v === "object") price = Math.max(price, Number(v.marketPrice) || 0); });
+      return { ...card, setName: `${(d.set && d.set.name) || card.setName.split(" #")[0]} #${d.localId}`, rarity: d.rarity || "", price, needsDetail: false };
+    } catch (e) { return { ...card, needsDetail: false }; }
+  }
+
+  // ---------- Card Pulls page ----------
+  let pullGame = "pokemon", pullResults = [], pullSel = null, wallFilter = "all";
+
+  function fillPeople(sel, placeholder) {
+    const v = sel.value;
+    sel.innerHTML = `<option value="">${placeholder}</option>` + state.employees.map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join("");
+    if (byId(v)) sel.value = v;
+  }
+
+  function pullCard(p, opts = {}) {
+    const who = byId(p.emp);
+    return `<div class="pulled">
+      ${p.price ? `<span class="price">${usd(p.price)}</span>` : ""}
+      <a href="${esc(p.url || p.imageLarge)}" target="_blank" rel="noopener" title="${esc(`${p.name}\n${p.setName}${p.rarity ? " · " + p.rarity : ""}`)}">
+        <img src="${esc(p.imageLarge || p.image)}" alt="${esc(p.name)}" loading="lazy"></a>
+      <div class="cap"><b>${esc(p.name)}</b>${opts.hideWho ? "" : `${esc(who ? who.name : "?")} · `}${fmt(p.t).split(" ").slice(0, 2).join(" ")}</div>
+      <button class="btn ghost del" data-delpull="${p.id}" title="Remove this pull">✕</button>
+    </div>`;
+  }
+
+  function renderPulls() {
+    fillPeople($("#pullWho"), "— who pulled it? —");
+    fillPeople($("#wallWho"), "Everyone");
+    $("#pullHint").innerHTML = pullGame === "mtg"
+      ? 'Newest printings first. Tip: narrow it down with Scryfall syntax, like <code>sol ring set:cmm</code>.'
+      : "Newest sets first. Partial names work, like <code>pika</code>.";
+    $("#pullQuery").placeholder = pullGame === "mtg" ? "Card name, e.g. Sol Ring" : "Card name, e.g. Charizard";
+    const who = $("#wallWho").value;
+    const list = state.pulls.filter(p => (wallFilter === "all" || p.game === wallFilter) && (!who || p.emp === who))
+      .sort((a, b) => b.t - a.t);
+    const total = list.reduce((a, p) => a + p.price, 0);
+    $("#wallSummary").textContent = list.length ? `${plural(list.length, "card")} · ${usd(total) || "$0.00"} of cardboard` : "";
+    $("#pullWall").innerHTML = list.length ? list.map(p => pullCard(p)).join("")
+      : '<div class="empty-state" style="grid-column:1/-1">No pulls logged yet. Rip a pack and show off!</div>';
+  }
+
+  function renderPullResults() {
+    $("#pullResults").innerHTML = pullResults.map((c, i) => `
+      <button class="result ${pullSel && pullSel.cardId === c.cardId ? "sel" : ""}" data-res="${i}" title="${esc(c.name + " · " + c.setName)}">
+        <img src="${esc(c.image)}" alt="${esc(c.name)}" loading="lazy"><span>${esc(c.setName)}</span></button>`).join("");
+  }
+
+  function renderPick() {
+    const c = pullSel, out = $("#pullPick");
+    if (!c) { out.innerHTML = '<div class="empty-state">Search for a card, then click it to add it to someone\'s pulls.</div>'; return; }
+    out.innerHTML = `<div class="pick">
+      <img src="${esc(c.imageLarge)}" alt="${esc(c.name)}">
+      <div>
+        <h3>${esc(c.name)}</h3>
+        <dl>
+          <dt>Game</dt><dd>${c.game === "mtg" ? "🧙 Magic: The Gathering" : "⚡ Pokémon"}</dd>
+          <dt>Set</dt><dd>${esc(c.setName)}</dd>
+          ${c.rarity ? `<dt>Rarity</dt><dd>${esc(c.rarity)}</dd>` : ""}
+          <dt>Value</dt><dd>${c.needsDetail ? "Looking up…" : (usd(c.price) || "Unknown")}</dd>
+        </dl>
+        <button class="btn green" id="pullAdd">+ Add to pulls</button>
+        ${c.url ? `<a class="btn ghost" href="${esc(c.url)}" target="_blank" rel="noopener">View card ↗</a>` : ""}
+      </div></div>`;
+  }
+
+  async function doPullSearch() {
+    const q = $("#pullQuery").value.trim();
+    if (!q) { $("#pullQuery").focus(); return; }
+    const btn = $("#pullSearch");
+    btn.disabled = true; btn.textContent = "Searching…";
+    try {
+      pullResults = await searchCards(pullGame, q);
+      if (!pullResults.length) toast(`No ${pullGame === "mtg" ? "Magic" : "Pokémon"} cards found for "${q}"`);
+    } catch (e) {
+      pullResults = [];
+      toast("Card search isn't responding right now. Try again in a minute.");
+    }
+    btn.disabled = false; btn.textContent = "Search";
+    renderPullResults();
+  }
+  $("#pullSearch").addEventListener("click", doPullSearch);
+  $("#pullQuery").addEventListener("keydown", e => { if (e.key === "Enter") doPullSearch(); });
+
+  $("#pullResults").addEventListener("click", async (ev) => {
+    const b = ev.target.closest("[data-res]");
+    if (!b) return;
+    pullSel = pullResults[+b.dataset.res];
+    renderPullResults(); renderPick();
+    if (pullSel.needsDetail) {
+      const want = pullSel.cardId, full = await pokemonDetail(pullSel);
+      if (pullSel && pullSel.cardId === want) { pullSel = full; renderPick(); }
+    }
+  });
+
+  $("#pullPick").addEventListener("click", (ev) => {
+    if (!ev.target.closest("#pullAdd") || !pullSel) return;
+    const emp = byId($("#pullWho").value);
+    if (!emp) { toast("Who pulled it? Pick a person first."); $("#pullWho").focus(); return; }
+    const c = pullSel;
+    const brag = c.price >= 20 ? pick(["Absolute heater!", "Frame it immediately.", "Don't let it near the coffee."])
+      : c.price >= 5 ? pick(["Not bad at all.", "Respectable pull.", "Sleeve that one."])
+      : pick(["It's the thought that counts.", "Into the bulk box it goes.", "Still better than a meeting."]);
+    log(`🎴 ${emp.name} pulled ${c.name} (${c.setName})${c.price ? ` worth ${usd(c.price)}` : ""}. ${brag}`);
+    commit({ op: "addPull", pull: { id: uid(), t: Date.now(), emp: emp.id, game: c.game, cardId: c.cardId, name: c.name,
+      setName: c.setName, rarity: c.rarity, image: c.image, imageLarge: c.imageLarge, url: c.url, price: c.price } });
+    toast(`🎴 Added ${c.name} to ${emp.name}'s pulls`);
+    confetti(c.game === "mtg" ? ["🧙", "✨", "🎴"] : ["⚡", "✨", "🎴"]);
+    pullSel = null; renderPullResults(); renderPick();
+  });
+
+  function deletePullFrom(ev) {
+    const b = ev.target.closest("[data-delpull]");
+    if (!b) return;
+    ev.preventDefault();
+    const p = state.pulls.find(x => x.id === b.dataset.delpull);
+    if (!p || !confirm(`Remove ${p.name} from the pull wall?`)) return;
+    commit({ op: "deletePull", id: p.id });
+  }
+  $("#pullWall").addEventListener("click", deletePullFrom);
+  $("#mtgWall").addEventListener("click", deletePullFrom);
+
+  $("#pullGameSeg").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-game]"); if (!b) return;
+    pullGame = b.dataset.game; pullResults = []; pullSel = null;
+    $("#pullGameSeg").querySelectorAll("button").forEach(x => x.classList.toggle("active", x === b));
+    renderPullResults(); renderPick(); renderPulls();
+  });
+  $("#wallSeg").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-wall]"); if (!b) return;
+    wallFilter = b.dataset.wall;
+    $("#wallSeg").querySelectorAll("button").forEach(x => x.classList.toggle("active", x === b));
+    renderPulls();
+  });
+  $("#wallWho").addEventListener("change", renderPulls);
+
+  // ---------- Magic page ----------
+  let mtgFormat = "1v1";
+  let mtgRows = [{ id: "", deck: "" }, { id: "", deck: "" }];
+  let mtgWinner = -1;
+  const mtgTaunts = [
+    "The stack has resolved.", "Good game, said nobody at the table.", "Someone is already blaming mana screw.",
+    "Shuffle up, there's always the next game.", "The archenemy has been defeated.", "Tap, untap, celebrate."
+  ];
+
+  const MTG_FORMATS = {
+    "1v1": { seats: 2, label: "1v1" },
+    "1v1v1": { seats: 3, label: "1v1v1" },
+    "1v1v1v1": { seats: 4, label: "1v1v1v1" },
+    "2v2": { seats: 4, label: "2v2", teams: true }
+  };
+  const fmtLabel = (g) => MTG_FORMATS[g.format] ? MTG_FORMATS[g.format].label : `${g.players.length}P pod`;
+  const gameWinners = (g) => g.winners || [];
+
+  // mtgWinner: the winning seat index in free-for-all formats, or the winning team (1 or 2) in 2v2.
+  function renderMtgRows() {
+    const opts = state.employees.map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join("");
+    const teams = MTG_FORMATS[mtgFormat].teams;
+    const row = (r, i) => `
+      <div class="mtg-row" data-row="${i}">
+        <select data-f="id" aria-label="Player ${i + 1}"><option value="">— player ${i + 1} —</option>${opts}</select>
+        <input type="text" data-f="deck" maxlength="60" placeholder="e.g. ${["Atraxa", "Mono-red burn", "Elves", "Krenko"][i % 4]}" value="${esc(r.deck)}">
+        ${teams ? "<span></span>" : `<label><input type="radio" name="mtgWinner" value="${i}" ${mtgWinner === i ? "checked" : ""}> 🏆</label>`}
+      </div>`;
+    const teamHead = (t) => `
+      <div class="mtg-team">
+        <b>Team ${t}</b>
+        <label><input type="radio" name="mtgWinner" value="${t}" ${mtgWinner === t ? "checked" : ""}> 🏆 Team ${t} won</label>
+      </div>`;
+    $("#mtgRows").innerHTML = teams
+      ? teamHead(1) + row(mtgRows[0], 0) + row(mtgRows[1], 1) + teamHead(2) + row(mtgRows[2], 2) + row(mtgRows[3], 3)
+      : mtgRows.map(row).join("");
+    mtgRows.forEach((r, i) => { const s = $(`#mtgRows [data-row="${i}"] select`); if (s && byId(r.id)) s.value = r.id; });
+    $("#mtgHeadWon").textContent = teams ? "" : "Won?";
+  }
+  // Keep the row inputs in sync without re-rendering while someone types.
+  $("#mtgRows").addEventListener("input", (ev) => {
+    const row = ev.target.closest("[data-row]"); if (!row) return;
+    const f = ev.target.dataset.f;
+    if (f) mtgRows[+row.dataset.row][f] = ev.target.value;
+  });
+  $("#mtgRows").addEventListener("change", (ev) => { if (ev.target.name === "mtgWinner") mtgWinner = +ev.target.value; });
+  $("#mtgFormatSeg").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-format]"); if (!b) return;
+    mtgFormat = b.dataset.format;
+    $("#mtgFormatSeg").querySelectorAll("button").forEach(x => x.classList.toggle("active", x === b));
+    const n = MTG_FORMATS[mtgFormat].seats;
+    while (mtgRows.length < n) mtgRows.push({ id: "", deck: "" });
+    mtgRows = mtgRows.slice(0, n);
+    mtgWinner = -1;
+    renderMtgRows();
+  });
+
+  $("#mtgRecord").addEventListener("click", () => {
+    const F = MTG_FORMATS[mtgFormat];
+    const ids = mtgRows.map(r => r.id);
+    if (ids.some(id => !id)) { toast(`Pick all ${F.seats} players`); return; }
+    if (new Set(ids).size !== ids.length) { toast("Same person in two seats? That's a different game entirely."); return; }
+    if (mtgWinner < 0) { toast(F.teams ? "Which team won? Click a 🏆." : "Who won? Click the 🏆 next to the winner."); return; }
+    const how = $("#mtgHow").value;
+    let winners, losers, deckNote = "";
+    if (F.teams) {
+      const t = mtgWinner === 1 ? [0, 1] : [2, 3];
+      winners = t.map(i => ids[i]);
+      losers = ids.filter(id => !winners.includes(id));
+      const decks = t.map(i => mtgRows[i].deck.trim()).filter(Boolean);
+      if (decks.length) deckNote = ` with ${decks.join(" + ")}`;
+    } else {
+      winners = [ids[mtgWinner]];
+      losers = ids.filter((_, i) => i !== mtgWinner);
+      const d = mtgRows[mtgWinner].deck.trim();
+      if (d) deckNote = ` with ${d}`;
+    }
+    const wn = winners.map(id => byId(id).name).join(" & "), ln = losers.map(id => byId(id).name);
+    const vs = F.teams ? ln.join(" & ") : ln.join(", ");
+    log(`🧙 ${wn} won a ${F.label} vs ${vs}${deckNote}${how ? ` (${how})` : ""}. ${pick(mtgTaunts)}`);
+    commit({ op: "addMtgGame", game: { id: uid(), t: Date.now(), format: mtgFormat,
+      players: mtgRows.map((r, i) => ({ id: r.id, deck: r.deck.trim(), team: F.teams ? (i < 2 ? 1 : 2) : 0 })), winners, how } });
+    toast(`🧙 ${wn} win${winners.length > 1 ? "" : "s"}!`);
+    confetti(["🧙", "🐉", "✨", "🏆"]);
+    mtgWinner = -1; $("#mtgHow").value = "";
+    renderMtgRows();
+  });
+
+  $("#mtgLog").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-delgame]"); if (!b) return;
+    if (!confirm("Delete this Magic game?")) return;
+    commit({ op: "deleteMtgGame", id: b.dataset.delgame });
+  });
+
+  function mtgStats() {
+    const r = {};
+    state.employees.forEach(e => r[e.id] = { e, games: 0, wins: 0, decks: {} });
+    state.mtgGames.forEach(g => g.players.forEach(p => {
+      const x = r[p.id]; if (!x) return;
+      x.games++;
+      if (gameWinners(g).includes(p.id)) x.wins++;
+      if (p.deck) x.decks[p.deck] = (x.decks[p.deck] || 0) + 1;
+    }));
+    return Object.values(r);
+  }
+
+  function renderMtg() {
+    // refresh player dropdowns in place so typed deck names survive
+    const opts = state.employees.map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join("");
+    mtgRows.forEach((row, i) => {
+      const s = $(`#mtgRows [data-row="${i}"] select`);
+      if (!s) return;
+      s.innerHTML = `<option value="">— player ${i + 1} —</option>` + opts;
+      if (byId(row.id)) s.value = row.id; else row.id = "";
+    });
+    const stats = mtgStats().filter(x => x.games).sort((a, b) => b.wins - a.wins || b.wins / b.games - a.wins / a.games);
+    $("#mtgBoard").innerHTML = stats.length ? stats.map((x, i) => {
+      const fav = Object.entries(x.decks).sort((a, b) => b[1] - a[1])[0];
+      return `<tr class="${i === 0 ? "first" : ""}"><td>${["🥇", "🥈", "🥉"][i] || i + 1}</td><td>${esc(x.e.name)}</td>
+        <td class="num">${x.games}</td><td class="num w">${x.wins}</td><td class="num">${Math.round(x.wins / x.games * 100)}%</td>
+        <td>${fav ? esc(fav[0]) : "<span style='color:var(--muted)'>—</span>"}</td></tr>`;
+    }).join("") : '<tr><td colspan="6" class="empty-state">No games yet. Shuffle up and deal!</td></tr>';
+
+    const recent = [...state.mtgGames].sort((a, b) => b.t - a.t).slice(0, 25);
+    $("#mtgLog").innerHTML = recent.length ? recent.map(g => {
+      const W = gameWinners(g), nm = (p) => (byId(p.id) || { name: "?" }).name;
+      const won = g.players.filter(p => W.includes(p.id)), lost = g.players.filter(p => !W.includes(p.id));
+      const winTxt = won.map(p => `<b>${esc(nm(p))}</b>${p.deck ? ` <i>(${esc(p.deck)})</i>` : ""}`).join(" & ");
+      const others = lost.map(nm).join(g.format === "2v2" ? " & " : ", ");
+      const tag = `<span class="tag ${g.format === "1v1" ? "s" : ""}">${esc(fmtLabel(g))}</span>`;
+      return `<li><span>${tag}${winTxt} beat ${esc(others)}${g.how ? ` · ${esc(g.how)}` : ""}</span>
+        <span><time>${fmt(g.t)}</time> <button class="btn ghost" data-delgame="${g.id}" title="Delete game">✕</button></span></li>`;
+    }).join("") : '<li class="empty-state" style="display:block">No games yet.</li>';
+
+    const mp = state.pulls.filter(p => p.game === "mtg").sort((a, b) => b.price - a.price || b.t - a.t);
+    const total = mp.reduce((a, p) => a + p.price, 0);
+    $("#mtgWallSummary").textContent = mp.length ? `${plural(mp.length, "Magic pull")} worth ${usd(total) || "$0.00"}, most valuable first` : "";
+    $("#mtgWall").innerHTML = mp.length ? mp.map(p => pullCard(p)).join("")
+      : '<div class="empty-state" style="grid-column:1/-1">No Magic pulls yet. Redeem a platinum star for a Magic pack!</div>';
+  }
+
+  // Buttons that jump to another tab
+  document.addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-goto]"); if (!b) return;
+    document.querySelector(`nav.tabs button[data-tab="${b.dataset.goto}"]`).click();
+    if (b.dataset.goto === "pulls") $("#pullGameSeg [data-game='mtg']").click();
+  });
+
+  function renderAll() { renderEmployees(); renderPong(); renderMtg(); renderPulls(); renderStats(); renderFeed(); }
+  renderMtgRows();
   renderAll();
   if (API_URL) {
     setStatus("loading");
