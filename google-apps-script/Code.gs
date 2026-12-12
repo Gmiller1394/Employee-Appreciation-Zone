@@ -6,25 +6,34 @@
  *
  * Paste this whole file into Extensions > Apps Script of your Google Sheet.
  * Setup steps are in README.md. Script Properties (Project Settings > Script properties):
- *   PASSCODE        needed to make any change
- *   ADMIN_PASSCODE  also needed to wipe data ("Start new season" and "Import backup")
+ *   ADMIN_PASSCODE  the password for the built-in "admin" login (used to hand out starting PINs)
+ *
+ * Logins: everyone signs in with their name (as shown on the board) and a personal PIN.
+ * PINs are stored only as salted hashes in Script Properties, never in the spreadsheet or the repo.
  */
 
 var SHEETS = {
   Employees: ["id", "name", "title", "gold", "plat", "beersClaimed", "packsClaimed", "mtgPacksClaimed"],
   Matches: ["id", "t", "date", "type", "winners", "losers", "winnerScore", "loserScore", "winnerNames", "loserNames"],
-  Feed: ["t", "date", "message"],
+  Feed: ["t", "date", "message", "by"],
   Pulls: ["id", "t", "date", "emp", "pulledBy", "game", "name", "setName", "rarity", "price", "cardId", "image", "imageLarge", "url"],
-  MtgGames: ["id", "t", "date", "format", "winner", "winnerName", "how", "playerNames", "players"]
+  MtgGames: ["id", "t", "date", "format", "winner", "winnerName", "how", "playerNames", "players"],
+  Games: ["id", "type", "status", "created", "updated", "date", "playerA", "playerB", "names", "winner", "stake", "paid", "state"]
 };
 // Columns stored as plain text so ids, names and scores are never turned into numbers, dates or formulas.
 var TEXT_COLS = {
   Employees: ["id", "name", "title"],
   Matches: ["id", "date", "type", "winners", "losers", "winnerScore", "loserScore", "winnerNames", "loserNames"],
-  Feed: ["date", "message"],
+  Feed: ["date", "message", "by"],
   Pulls: ["id", "date", "emp", "pulledBy", "game", "name", "setName", "rarity", "cardId", "image", "imageLarge", "url"],
-  MtgGames: ["id", "date", "format", "winner", "winnerName", "how", "playerNames", "players"]
+  MtgGames: ["id", "date", "format", "winner", "winnerName", "how", "playerNames", "players"],
+  Games: ["id", "type", "status", "date", "playerA", "playerB", "names", "winner", "stake", "paid", "state"]
 };
+
+var SESSION_DAYS = 30;     // how long "stay logged in" lasts
+var ONLINE_SECONDS = 70;   // someone counts as online if their page checked in this recently
+var MAX_FAILS = 5;         // wrong PINs allowed before that login is paused
+var LOCK_MINUTES = 15;
 
 /** Run this once from the Apps Script editor to create the tabs. */
 function setup() {
@@ -35,35 +44,262 @@ function setup() {
   }
 }
 
+// The board is private: nothing is readable without logging in.
 function doGet() {
-  return json_({ state: loadState_() });
+  return json_({ error: "login" });
 }
 
 function doPost(e) {
   var body;
   try { body = JSON.parse(e.postData.contents); } catch (err) { return json_({ error: "bad request" }); }
-
-  var pass = PropertiesService.getScriptProperties().getProperty("PASSCODE");
-  if (pass && String(body.key || "") !== pass) return json_({ error: "passcode" });
-
-  // Wiping or replacing everything needs the separate admin passcode (asked for every time, never remembered).
-  var admin = PropertiesService.getScriptProperties().getProperty("ADMIN_PASSCODE");
-  if (body.action && body.action.op === "replace" && admin && String(body.adminKey || "") !== admin) {
-    return json_({ error: "admin" });
-  }
-
-  var lock = LockService.getScriptLock();
   try {
-    lock.waitLock(20000); // one change at a time, so simultaneous clicks don't clobber each other
-    var state = loadState_();
-    applyOp(state, body.action);
-    saveState_(state);
-    return json_({ state: state });
+    if (body.type === "login") return json_(login_(body));
+    if (body.type === "logout") { endSession_(body.token); return json_({ ok: true }); }
+
+    var me = session_(body.token);
+    if (!me) return json_({ error: "login" });
+    switch (body.type) {
+      case "sync": return json_(reply_(me, loadState_()));
+      case "setPin": return json_(setPin_(me, body));
+      case "op": return json_(op_(me, body.action));
+      case "admin": return json_(admin_(me, body));
+      case "games": return json_(games_(me, body));
+    }
+    return json_({ error: "bad request" });
   } catch (err) {
     return json_({ error: String(err && err.message || err) });
+  }
+}
+
+// ---------- Changes ----------
+function op_(me, action) {
+  if (me.mustChange) return { error: "mustChange" };
+  if (!action || typeof action !== "object") return { error: "bad request" };
+  if ((action.op === "replace" || action.op === "removeEmployee") && !me.admin) return { error: "forbidden" };
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000); // one change at a time, so simultaneous clicks don't clobber each other
+  try {
+    var state = loadState_();
+    var name = displayName_(me, state);
+    if (!name) return { error: "login" };
+    // The server, not the page, decides who did it.
+    action.logs = (Array.isArray(action.logs) ? action.logs : []).map(function (l) {
+      return { t: l && l.t, msg: l && l.msg, by: name };
+    });
+    var denied = permissionProblem_(me, action, state);
+    if (denied) return { error: "forbidden", message: denied };
+    if (action.op === "addEmployee" || action.op === "editEmployee") {
+      var cur = action.op === "editEmployee" ? state.employees.filter(function (x) { return x.id === action.id; })[0] : null;
+      var nm = action.op === "addEmployee" ? (action.emp || {}).name : action.name;
+      var problem = cur && cleanName(nm) === cleanName(cur.name) ? "" : nameProblem(state.employees, nm, cur ? cur.id : null);
+      if (problem) return { error: "name", message: problem };
+    }
+    applyOp(state, action);
+    saveState_(state);
+    if (action.op === "removeEmployee") PropertiesService.getScriptProperties().deleteProperty("acct_" + action.id);
+    return reply_(me, state);
   } finally {
     lock.releaseLock();
   }
+}
+
+// Who may do what. Admins can do everything except change their own star counts.
+function permissionProblem_(me, action, state) {
+  var self = me.who;
+  switch (action.op) {
+    case "addEmployee":
+      return me.admin ? "" : "Only an admin can hire people.";
+    case "editEmployee":
+      return me.admin || action.id === self ? "" : "You can only edit your own name and title.";
+    case "adjust":
+      return action.id === self ? "You can't add or remove your own stars. Someone else has to do it." : "";
+    case "addPull":
+      return me.admin || (action.pull && action.pull.emp === self) ? "" : "You can only log your own pulls.";
+    case "deletePull": {
+      var p = (state.pulls || []).filter(function (x) { return x.id === action.id; })[0];
+      return !p || me.admin || p.emp === self ? "" : "You can only remove your own pulls.";
+    }
+  }
+  return "";
+}
+
+// ---------- Logins & sessions ----------
+function login_(body) {
+  var name = cleanName(body.name).toLowerCase(), pin = String(body.pin || "");
+  if (!name || !pin) return { error: "badlogin" };
+  var cache = CacheService.getScriptCache(), props = PropertiesService.getScriptProperties();
+  var state = loadState_(), who, acct;
+  if (name === "admin") {
+    who = "admin";
+  } else {
+    var matches = state.employees.filter(function (e) { return cleanName(e.name).toLowerCase() === name; });
+    if (matches.length > 1) return { error: "dupename" };
+    var emp = matches[0];
+    if (!emp) return { error: "badlogin" };
+    who = emp.id;
+  }
+
+  var failKey = "fail_" + who, fails = Number(cache.get(failKey) || 0);
+  if (fails >= MAX_FAILS) return { error: "locked", minutes: LOCK_MINUTES };
+  var ok;
+  if (who === "admin") {
+    var ap = props.getProperty("ADMIN_PASSCODE");
+    ok = !!ap && pin === ap;
+    acct = { admin: true };
+  } else {
+    acct = account_(who);
+    ok = !!(acct && acct.hash) && hash_(acct.salt, pin) === acct.hash;
+  }
+  if (!ok) {
+    cache.put(failKey, String(fails + 1), LOCK_MINUTES * 60);
+    return { error: "badlogin" };
+  }
+  cache.remove(failKey);
+  if (who !== "admin") { acct.lastLogin = Date.now(); saveAccount_(who, acct); }
+
+  cleanupSessions_();
+  var token = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "");
+  var sess = JSON.stringify({ who: who, exp: Date.now() + SESSION_DAYS * 864e5, v: acct.v || 0 });
+  props.setProperty("sess_" + token, sess);
+  cache.put("sess_" + token, sess, 21600);
+  cache.put("seen_" + who, String(Date.now()), ONLINE_SECONDS * 2);
+  var me = { who: who, admin: !!acct.admin, mustChange: !!acct.temp };
+  var out = reply_(me, state);
+  out.token = token;
+  return out;
+}
+
+function session_(token) {
+  token = String(token || "");
+  if (!/^[a-f0-9]{40,80}$/i.test(token)) return null;
+  var cache = CacheService.getScriptCache(), props = PropertiesService.getScriptProperties();
+  var raw = cache.get("sess_" + token) || props.getProperty("sess_" + token);
+  if (!raw) return null;
+  var s = JSON.parse(raw);
+  if (s.exp < Date.now()) { endSession_(token); return null; }
+  var acct = s.who === "admin" ? { admin: true } : account_(s.who);
+  // Removed employees, and anyone whose PIN the admin reset, are signed out everywhere.
+  if (!acct || (s.who !== "admin" && (acct.v || 0) !== (s.v || 0))) { endSession_(token); return null; }
+  cache.put("sess_" + token, raw, 21600);
+  cache.put("seen_" + s.who, String(Date.now()), ONLINE_SECONDS * 2); // "who's online"
+  return { who: s.who, admin: !!acct.admin, mustChange: !!acct.temp };
+}
+
+function endSession_(token) {
+  token = String(token || "");
+  if (!/^[a-f0-9]{40,80}$/i.test(token)) return;
+  PropertiesService.getScriptProperties().deleteProperty("sess_" + token);
+  CacheService.getScriptCache().remove("sess_" + token);
+}
+
+function cleanupSessions_() {
+  var props = PropertiesService.getScriptProperties(), all = props.getProperties(), now = Date.now();
+  Object.keys(all).forEach(function (k) {
+    if (k.indexOf("sess_") !== 0) return;
+    try { if (JSON.parse(all[k]).exp < now) props.deleteProperty(k); } catch (e) { props.deleteProperty(k); }
+  });
+}
+
+function setPin_(me, body) {
+  if (me.who === "admin") return { error: "The admin password is changed in Script Properties (ADMIN_PASSCODE)." };
+  var pin = String(body.pin || "");
+  if (pin.length < 4 || pin.length > 32) return { error: "Your PIN needs 4 to 32 characters." };
+  var acct = account_(me.who) || {};
+  if (!me.mustChange) {
+    var cache = CacheService.getScriptCache(), failKey = "fail_" + me.who, fails = Number(cache.get(failKey) || 0);
+    if (fails >= MAX_FAILS) return { error: "Too many wrong PINs. Try again in " + LOCK_MINUTES + " minutes." };
+    if (hash_(acct.salt, String(body.oldPin || "")) !== acct.hash) {
+      cache.put(failKey, String(fails + 1), LOCK_MINUTES * 60);
+      return { error: "Your current PIN isn't right." };
+    }
+  }
+  acct.salt = Utilities.getUuid();
+  acct.hash = hash_(acct.salt, pin);
+  acct.temp = false;
+  saveAccount_(me.who, acct);
+  return { ok: true };
+}
+
+// ---------- Admin panel ----------
+function admin_(me, body) {
+  if (!me.admin) return { error: "forbidden" };
+  if (me.mustChange) return { error: "mustChange" };
+  var state = loadState_();
+  var emp = state.employees.filter(function (e) { return e.id === body.id; })[0];
+  switch (body.cmd) {
+    case "accounts":
+      break;
+    case "setTempPin": {
+      if (!emp) return { error: "That person isn't on the board." };
+      var pin = String(body.pin || "");
+      if (pin.length < 4 || pin.length > 32) return { error: "Starting PINs need 4 to 32 characters." };
+      var acct = account_(emp.id) || {};
+      acct.salt = Utilities.getUuid();
+      acct.hash = hash_(acct.salt, pin);
+      acct.temp = true;                  // they must pick their own PIN at first login
+      acct.v = (acct.v || 0) + 1;        // signs them out on every device
+      saveAccount_(emp.id, acct);
+      CacheService.getScriptCache().remove("fail_" + emp.id);
+      break;
+    }
+    case "setAdmin": {
+      if (!emp) return { error: "That person isn't on the board." };
+      var a = account_(emp.id) || {};
+      a.admin = !!body.admin;
+      saveAccount_(emp.id, a);
+      break;
+    }
+    default:
+      return { error: "bad request" };
+  }
+  var accounts = state.employees.map(function (e) {
+    var x = account_(e.id) || {};
+    return { id: e.id, status: x.hash ? (x.temp ? "temp" : "active") : "none", admin: !!x.admin, lastLogin: x.lastLogin || 0 };
+  });
+  return { accounts: accounts, online: online_(state) };
+}
+
+// ---------- Helpers ----------
+function reply_(me, state) {
+  var name = displayName_(me, state);
+  if (!name) return { error: "login" };
+  return { state: state, online: online_(state), arcade: arcadeCounts_(me.who, loadGames_()),
+    me: { id: me.who, name: name, admin: me.admin, mustChange: me.mustChange } };
+}
+
+function displayName_(me, state) {
+  if (me.who === "admin") return "Admin";
+  var e = state.employees.filter(function (x) { return x.id === me.who; })[0];
+  return e ? e.name : "";
+}
+
+function online_(state) {
+  var ids = state.employees.map(function (e) { return e.id; }).concat(["admin"]);
+  var seen = CacheService.getScriptCache().getAll(ids.map(function (id) { return "seen_" + id; }));
+  var now = Date.now();
+  return ids.filter(function (id) {
+    var t = Number(seen["seen_" + id] || 0);
+    return t && now - t < ONLINE_SECONDS * 1000;
+  });
+}
+
+function account_(id) {
+  var raw = PropertiesService.getScriptProperties().getProperty("acct_" + id);
+  return raw ? JSON.parse(raw) : null;
+}
+function saveAccount_(id, acct) {
+  PropertiesService.getScriptProperties().setProperty("acct_" + id, JSON.stringify(acct));
+}
+
+// Salted, repeated SHA-256 so a PIN can't be read back out of Script Properties.
+function hash_(salt, pin) {
+  var h = String(salt) + ":" + String(pin);
+  for (var i = 0; i < 300; i++) {
+    h = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, h + salt, Utilities.Charset.UTF_8)
+      .map(function (b) { return ("0" + ((b + 256) % 256).toString(16)).slice(-2); }).join("");
+  }
+  return h;
 }
 
 // ---------- Sheet storage ----------
@@ -109,7 +345,7 @@ function loadState_() {
     return normMatch({ id: String(r.id), t: Number(r.t) || 0, type: String(r.type || ""),
       w: String(r.winners), l: String(r.losers), ws: String(r.winnerScore), ls: String(r.loserScore) });
   });
-  var feed = readSheet_("Feed").map(function (r) { return { t: Number(r.t) || 0, msg: String(r.message) }; });
+  var feed = readSheet_("Feed").map(function (r) { return { t: Number(r.t) || 0, msg: String(r.message), by: String(r.by || "") }; });
   feed.sort(function (a, b) { return b.t - a.t; });
   var pulls = readSheet_("Pulls").map(function (r) {
     return { id: String(r.id), t: Number(r.t) || 0, emp: String(r.emp), game: String(r.game), cardId: String(r.cardId),
@@ -139,7 +375,7 @@ function saveState_(s) {
     return { id: m.id, t: m.t, date: fmt(m.t), type: m.type, winners: m.w.join(","), losers: m.l.join(","),
       winnerScore: m.ws, loserScore: m.ls, winnerNames: names(m.w), loserNames: names(m.l) };
   }));
-  writeSheet_("Feed", s.feed.map(function (f) { return { t: f.t, date: fmt(f.t), message: f.msg }; }));
+  writeSheet_("Feed", s.feed.map(function (f) { return { t: f.t, date: fmt(f.t), message: f.msg, by: f.by || "" }; }));
   writeSheet_("Pulls", (s.pulls || []).map(function (p) {
     return { id: p.id, t: p.t, date: fmt(p.t), emp: p.emp, pulledBy: names([p.emp]), game: p.game, name: p.name, setName: p.setName,
       rarity: p.rarity, price: p.price, cardId: p.cardId, image: p.image, imageLarge: p.imageLarge, url: p.url };
@@ -166,6 +402,19 @@ function normMatch(m) {
   if (!Array.isArray(m.l)) m.l = String(m.l || "").split(",").filter(Boolean);
   if (!m.type) m.type = m.w.length > 1 ? "doubles" : "singles";
   return m;
+}
+
+// Names must be "First Last" or "First L." and unique (ignoring upper/lowercase), since the name is also the login.
+function cleanName(name) { return String(name == null ? "" : name).replace(/\s+/g, " ").trim(); }
+function nameProblem(employees, name, exceptId) {
+  var n = cleanName(name);
+  if (!n) return "Everyone needs a name.";
+  if (n.length > 40) return "That name is too long (40 characters max).";
+  var parts = n.split(" ");
+  if (parts.length < 2 || !/[^\d.,'\u2019-]/.test(parts.slice(1).join(""))) return "Add a last name or last initial, like \u201cDave S.\u201d";
+  var key = n.toLowerCase();
+  var taken = employees.some(function (e) { return e.id !== exceptId && cleanName(e.name).toLowerCase() === key; });
+  return taken ? "There's already a " + n + " on the board. Try a different last name or initial." : "";
 }
 
 function applyOp(s, op) {
@@ -219,7 +468,8 @@ function applyOp(s, op) {
   switch (op.op) {
     case "addEmployee":
       e = op.emp || {};
-      if (e.id && e.name && !find(String(e.id))) s.employees.push(cleanEmp({ id: e.id, name: e.name, title: e.title }));
+      if (e.id && !find(String(e.id)) && !nameProblem(s.employees, e.name))
+        s.employees.push(cleanEmp({ id: e.id, name: cleanName(e.name), title: e.title }));
       break;
     case "removeEmployee":
       s.employees = s.employees.filter(function (x) { return x.id !== op.id; });
@@ -252,7 +502,9 @@ function applyOp(s, op) {
     }
     case "editEmployee":
       e = find(op.id);
-      if (e && String(op.name || "").trim()) { e.name = str(String(op.name).trim(), 40); e.title = str(String(op.title || "").trim(), 60); }
+      if (e && (cleanName(op.name) === cleanName(e.name) || !nameProblem(s.employees, op.name, e.id))) {
+        e.name = str(cleanName(op.name), 40); e.title = str(String(op.title || "").trim(), 60);
+      }
       break;
     case "tradeGold":
       e = find(op.id);
@@ -293,7 +545,7 @@ function applyOp(s, op) {
       if (Array.isArray(n.employees)) {
         s.employees = n.employees.map(cleanEmp).filter(function (x) { return x.id && x.name; });
         s.matches = (n.matches || []).map(function (x) { return normMatch(Object.assign({}, x)); });
-        s.feed = (n.feed || []).slice(0, 200).map(function (f) { return { t: Number(f.t) || Date.now(), msg: str(f.msg, 300) }; });
+        s.feed = (n.feed || []).slice(0, 200).map(function (f) { return { t: Number(f.t) || Date.now(), msg: str(f.msg, 300), by: str(f.by, 40) }; });
         s.pulls = (n.pulls || []).map(cleanPull).filter(Boolean);
         s.mtgGames = (n.mtgGames || []).map(cleanGame).filter(Boolean);
       }
@@ -301,8 +553,312 @@ function applyOp(s, op) {
     }
   }
   (Array.isArray(op.logs) ? op.logs : []).slice(0, 5).forEach(function (f) {
-    s.feed.unshift({ t: Number(f.t) || Date.now(), msg: str(f.msg, 300) });
+    s.feed.unshift({ t: Number(f.t) || Date.now(), msg: str(f.msg, 300), by: str(f.by, 40) });
   });
   s.feed = s.feed.slice(0, 200);
   return s;
+}
+
+// =====================================================================
+// 🎮 Arcade: head-to-head games. The server enforces every rule, so the page can't cheat.
+// =====================================================================
+var GAME_NAMES = { ttt: "Tic-Tac-Toe", c4: "Connect Four", rps: "Rock Paper Scissors", bs: "Battleship" };
+var FLEET = [["Carrier", 5], ["Battleship", 4], ["Cruiser", 3], ["Submarine", 3], ["Destroyer", 2]];
+var MAX_OPEN_GAMES = 8;      // pending + active games per person
+var KEEP_FINISHED = 150;     // finished games kept for rankings
+var PENDING_DAYS = 7;        // unanswered challenges expire
+
+function loadGames_() {
+  return readSheet_("Games").map(function (r) {
+    var st = {};
+    try { st = JSON.parse(String(r.state || "{}")); } catch (e) {}
+    return { id: String(r.id), type: String(r.type), status: String(r.status), created: Number(r.created) || 0,
+      updated: Number(r.updated) || 0, players: [String(r.playerA || ""), String(r.playerB || "")],
+      winner: String(r.winner || ""), stake: String(r.stake) === "true" || r.stake === true, paid: String(r.paid) === "true" || r.paid === true, state: st };
+  });
+}
+
+function saveGames_(games, employees) {
+  var now = Date.now();
+  games.forEach(function (g) {
+    if (g.status === "pending" && now - g.created > PENDING_DAYS * 864e5) { g.status = "expired"; g.updated = now; }
+  });
+  var live = games.filter(function (g) { return g.status === "pending" || g.status === "active"; });
+  var done = games.filter(function (g) { return g.status === "done"; })
+    .sort(function (a, b) { return b.updated - a.updated; }).slice(0, KEEP_FINISHED);
+  var tz = Session.getScriptTimeZone();
+  var name = function (id) {
+    var e = employees.filter(function (x) { return x.id === id; })[0];
+    return id ? (e ? e.name : "?") : "anyone";
+  };
+  writeSheet_("Games", live.concat(done).map(function (g) {
+    return { id: g.id, type: g.type, status: g.status, created: g.created, updated: g.updated,
+      date: Utilities.formatDate(new Date(g.updated), tz, "yyyy-MM-dd HH:mm"),
+      playerA: g.players[0], playerB: g.players[1], names: name(g.players[0]) + " vs " + name(g.players[1]),
+      winner: g.winner, stake: g.stake ? "true" : "false", paid: g.paid ? "true" : "false", state: JSON.stringify(g.state) };
+  }));
+}
+
+function newGameState_(type) {
+  if (type === "ttt") return { board: [0, 0, 0, 0, 0, 0, 0, 0, 0], turn: 0 };
+  if (type === "c4") return { board: new Array(42).fill(0), turn: 0, last: -1 };
+  if (type === "bs") return { phase: "setup", fleets: [null, null], shots: [[], []], results: [[], []], sunk: [[], []], turn: 0, lastShot: null };
+  return { picks: [null, null], score: [0, 0], history: [] }; // rps
+}
+
+// What one player is allowed to see (in Rock Paper Scissors, the opponent's unrevealed pick is hidden).
+function viewGame_(g, viewer) {
+  var c = JSON.parse(JSON.stringify(g));
+  delete c.paid;
+  // Battleship: you see your own fleet, but only the enemy ships you've sunk (until the game ends).
+  if (c.type === "bs" && c.status !== "done") {
+    var mine = c.players.indexOf(viewer), s = c.state;
+    s.ready = [!!s.fleets[0], !!s.fleets[1]];
+    s.fleets = s.fleets.map(function (f, i) {
+      if (i === mine || !f) return i === mine ? f : null;
+      return f.filter(function (sh) { return s.sunk[i].indexOf(sh.name) >= 0; });
+    });
+  }
+  if (c.type === "rps" && c.state.picks) {
+    var me = c.players.indexOf(viewer);
+    c.state.picks = c.state.picks.map(function (p, i) { return i === me ? p : (p ? "hidden" : null); });
+  }
+  return c;
+}
+
+function arcadeCounts_(who, games) {
+  var invites = 0, myTurn = 0;
+  games.forEach(function (g) {
+    var i = g.players.indexOf(who);
+    if (g.status === "pending" && g.players[1] === who) invites++;
+    if (g.status === "active" && i >= 0) {
+      var mine = g.type === "rps" ? !g.state.picks[i]
+        : g.type === "bs" && g.state.phase === "setup" ? !g.state.fleets[i]
+        : g.state.turn === i;
+      if (mine) myTurn++;
+    }
+  });
+  return { invites: invites, myTurn: myTurn };
+}
+
+function games_(me, body) {
+  if (me.mustChange) return { error: "mustChange" };
+  if (me.who === "admin") return { error: "Log in as yourself to play. The admin login can't join games." };
+  var cmd = String(body.cmd || "");
+  if (cmd === "list" || cmd === "get") return arcadeReply_(me, loadGames_(), cmd, body.id);
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var state = loadState_();
+    if (!state.employees.some(function (e) { return e.id === me.who; })) return { error: "login" };
+    var games = loadGames_(), now = Date.now();
+    var g = games.filter(function (x) { return x.id === String(body.id || ""); })[0];
+    var idx = g ? g.players.indexOf(me.who) : -1;
+    switch (cmd) {
+      case "create": {
+        if (!GAME_NAMES[body.game]) return { error: "Unknown game" };
+        var opp = String(body.opponent || "");
+        if (opp === me.who) return { error: "You can't challenge yourself (emotionally, maybe)." };
+        if (opp && !state.employees.some(function (e) { return e.id === opp; })) return { error: "That person isn't on the board." };
+        var mine = games.filter(function (x) { return (x.status === "pending" || x.status === "active") && x.players.indexOf(me.who) >= 0; });
+        if (mine.length >= MAX_OPEN_GAMES) return { error: "You have " + MAX_OPEN_GAMES + " games going already. Finish some first!" };
+        g = { id: Utilities.getUuid().replace(/-/g, "").slice(0, 12), type: body.game, status: "pending", created: now, updated: now,
+          players: [me.who, opp], winner: "", stake: body.stake !== false, paid: false, state: newGameState_(body.game) };
+        games.push(g);
+        break;
+      }
+      case "accept":
+        if (!g || g.status !== "pending") return { error: "That challenge isn't open anymore." };
+        if (g.players[0] === me.who) return { error: "You can't accept your own challenge." };
+        if (g.players[1] && g.players[1] !== me.who) return { error: "That challenge is for someone else." };
+        g.players[1] = me.who;
+        g.status = "active";
+        if (g.type !== "rps") g.state.turn = Math.random() < 0.5 ? 0 : 1; // coin flip for who goes first
+        break;
+      case "decline":
+        if (!g || g.status !== "pending" || idx < 0) return { error: "That challenge isn't open anymore." };
+        g.status = idx === 0 ? "cancelled" : "declined";
+        break;
+      case "move": {
+        if (!g || g.status !== "active" || idx < 0) return { error: "That game isn't in progress." };
+        var res = moveGame_(g, idx, body.move || {});
+        if (res) return res;
+        break;
+      }
+      case "resign":
+        if (!g || g.status !== "active" || idx < 0) return { error: "That game isn't in progress." };
+        finishGame_(g, 1 - idx);
+        g.state.resigned = idx;
+        break;
+      default:
+        return { error: "bad request" };
+    }
+    g.updated = now;
+    if (g.status === "done" && !g.paid) { payOut_(state, g); g.paid = true; saveState_(state); }
+    saveGames_(games, state.employees);
+    return arcadeReply_(me, games, "get", g.id);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function arcadeReply_(me, games, cmd, focusId) {
+  var who = me.who, out = { counts: arcadeCounts_(who, games) };
+  var focus = games.filter(function (g) { return g.id === focusId; })[0];
+  if (focus) out.game = viewGame_(focus, who);
+  if (cmd === "list") {
+    out.games = games.filter(function (g) {
+      return (g.status === "pending" && (g.players.indexOf(who) >= 0 || !g.players[1])) ||
+        (g.status === "active" && g.players.indexOf(who) >= 0);
+    }).map(function (g) { return viewGame_(g, who); });
+    out.results = games.filter(function (g) { return g.status === "done"; }).map(function (g) {
+      return { id: g.id, type: g.type, players: g.players, winner: g.winner, updated: g.updated, stake: g.stake };
+    });
+  }
+  return out;
+}
+
+function finishGame_(g, winnerIdx, line) {
+  g.status = "done";
+  g.winner = winnerIdx < 0 ? "draw" : g.players[winnerIdx];
+  if (line) g.state.line = line;
+}
+
+function moveGame_(g, idx, move) {
+  var s = g.state;
+  if (g.type === "ttt" || g.type === "c4") {
+    if (s.turn !== idx) return { error: "Not your turn" };
+    var cell;
+    if (g.type === "ttt") {
+      cell = Number(move.cell);
+      if (!(cell >= 0 && cell < 9) || cell % 1 || s.board[cell]) return { error: "That square is taken" };
+    } else {
+      var col = Number(move.col);
+      if (!(col >= 0 && col < 7) || col % 1) return { error: "Pick a column" };
+      cell = -1;
+      for (var r = 5; r >= 0; r--) { if (!s.board[r * 7 + col]) { cell = r * 7 + col; break; } }
+      if (cell < 0) return { error: "That column is full" };
+      s.last = cell;
+    }
+    s.board[cell] = idx + 1;
+    var line = g.type === "ttt" ? tttLine_(s.board) : c4Line_(s.board, cell);
+    if (line) finishGame_(g, idx, line);
+    else if (s.board.every(function (v) { return v; })) finishGame_(g, -1);
+    else s.turn = 1 - idx;
+    return null;
+  }
+  if (g.type === "bs") return battleshipMove_(g, idx, move);
+  // Rock Paper Scissors: both pick in secret, then the round is revealed. First to 3 wins.
+  var pick = String(move.pick || "");
+  if (["r", "p", "s"].indexOf(pick) < 0) return { error: "Pick rock, paper or scissors" };
+  if (s.picks[idx]) return { error: "You already picked this round" };
+  s.picks[idx] = pick;
+  if (s.picks[0] && s.picks[1]) {
+    var beats = { r: "s", p: "r", s: "p" }, a = s.picks[0], b = s.picks[1];
+    var w = a === b ? -1 : (beats[a] === b ? 0 : 1);
+    s.history.push([a, b, w]);
+    if (w >= 0) s.score[w]++;
+    s.picks = [null, null];
+    if (w >= 0 && s.score[w] >= 3) finishGame_(g, w);
+    else if (s.history.length >= 25) finishGame_(g, s.score[0] === s.score[1] ? -1 : (s.score[0] > s.score[1] ? 0 : 1));
+  }
+  return null;
+}
+
+function tttLine_(b) {
+  var L = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  for (var i = 0; i < L.length; i++) {
+    var l = L[i];
+    if (b[l[0]] && b[l[0]] === b[l[1]] && b[l[1]] === b[l[2]]) return l;
+  }
+  return null;
+}
+
+function c4Line_(b, cell) {
+  var r0 = Math.floor(cell / 7), c0 = cell % 7, v = b[cell];
+  var dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
+  for (var d = 0; d < dirs.length; d++) {
+    var line = [cell];
+    for (var sgn = -1; sgn <= 1; sgn += 2) {
+      for (var k = 1; k < 4; k++) {
+        var r = r0 + dirs[d][0] * k * sgn, c = c0 + dirs[d][1] * k * sgn;
+        if (r < 0 || r > 5 || c < 0 || c > 6 || b[r * 7 + c] !== v) break;
+        line.push(r * 7 + c);
+      }
+    }
+    if (line.length >= 4) return line;
+  }
+  return null;
+}
+
+// Winner gets a gold star (if the challenge was for one) and everyone hears about it.
+function payOut_(state, g) {
+  var name = function (id) { var e = state.employees.filter(function (x) { return x.id === id; })[0]; return e ? e.name : "Someone"; };
+  var game = GAME_NAMES[g.type], a = name(g.players[0]), b = name(g.players[1]), now = Date.now();
+  var logs = [], op = { op: "noop" };
+  if (g.winner === "draw") {
+    logs.push({ t: now, msg: "🎮 " + a + " and " + b + " tied at " + game + ". Nobody wins. Everybody loses." });
+  } else {
+    var w = name(g.winner), l = g.winner === g.players[0] ? b : a;
+    var how = g.state.resigned != null ? " after " + l + " resigned" : "";
+    var e = state.employees.filter(function (x) { return x.id === g.winner; })[0];
+    logs.push({ t: now, msg: "🎮 " + w + " beat " + l + " at " + game + how + (g.stake ? " and won a gold star ⭐!" : "!") });
+    if (g.stake && e) {
+      op = { op: "adjust", id: g.winner, field: "gold", delta: 1 };
+      if ((e.gold + 1) % GOLD_PER_BEER === 0) logs.push({ t: now + 1, msg: "🍺 " + w + " unlocked a light beer!" });
+    }
+  }
+  op.logs = logs.map(function (l) { return { t: l.t, msg: l.msg, by: "🎮 Arcade" }; });
+  applyOp(state, op);
+}
+
+// ---------- Battleship ----------
+// Setup: both players place 5 ships in secret. Then players take turns firing one shot each.
+function battleshipMove_(g, idx, move) {
+  var s = g.state;
+  if (s.phase === "setup") {
+    if (s.fleets[idx]) return { error: "Your fleet is already in position" };
+    var fleet = validFleet_(move.fleet);
+    if (!fleet) return { error: "That fleet placement isn't valid" };
+    s.fleets[idx] = fleet;
+    if (s.fleets[0] && s.fleets[1]) s.phase = "play";
+    return null;
+  }
+  if (s.turn !== idx) return { error: "Not your turn" };
+  var cell = Number(move.cell);
+  if (!(cell >= 0 && cell < 100) || cell % 1) return { error: "Pick a square to fire at" };
+  if (s.shots[idx].indexOf(cell) >= 0) return { error: "You already fired there" };
+  s.shots[idx].push(cell);
+  var target = s.fleets[1 - idx];
+  var ship = target.filter(function (sh) { return sh.cells.indexOf(cell) >= 0; })[0];
+  s.results[idx].push(ship ? "h" : "m");
+  s.lastShot = { by: idx, cell: cell, hit: !!ship, sunk: "" };
+  if (ship && ship.cells.every(function (c) { return s.shots[idx].indexOf(c) >= 0; })) {
+    s.sunk[1 - idx].push(ship.name);
+    s.lastShot.sunk = ship.name;
+  }
+  if (s.sunk[1 - idx].length === target.length) finishGame_(g, idx);
+  else s.turn = 1 - idx;
+  return null;
+}
+
+function validFleet_(f) {
+  if (!Array.isArray(f) || f.length !== FLEET.length) return null;
+  var used = {}, out = [];
+  for (var i = 0; i < FLEET.length; i++) {
+    var cells = (Array.isArray(f[i]) ? f[i] : []).map(Number).sort(function (a, b) { return a - b; });
+    if (cells.length !== FLEET[i][1]) return null;
+    var row = Math.floor(cells[0] / 10);
+    var across = cells.every(function (c, k) { return c === cells[0] + k && Math.floor(c / 10) === row; });
+    var down = cells.every(function (c, k) { return c === cells[0] + 10 * k; });
+    if (!across && !down) return null;
+    for (var k = 0; k < cells.length; k++) {
+      var c = cells[k];
+      if (!(c >= 0 && c < 100) || c % 1 || used[c]) return null;
+      used[c] = true;
+    }
+    out.push({ name: FLEET[i][0], size: FLEET[i][1], cells: cells });
+  }
+  return out;
 }

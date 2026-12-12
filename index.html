@@ -267,6 +267,120 @@
   .mtg-head { display: grid; grid-template-columns: 1.1fr 1.3fr 44px; gap: 6px; font-size: 12px; font-weight: bold; color: var(--muted); margin-bottom: 4px; }
   .credit { font-size: 11px; color: var(--muted); }
   .credit a { color: inherit; }
+  /* ---------- Login ---------- */
+  .splash { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px;
+    background-color: var(--cork);
+    background-image: radial-gradient(rgba(0,0,0,.08) 1px, transparent 1.5px), radial-gradient(rgba(255,255,255,.12) 1px, transparent 1.5px);
+    background-size: 7px 7px, 11px 11px; background-position: 0 0, 3px 4px; overflow: auto; }
+  .splash[hidden], .modal[hidden], .userbar[hidden] { display: none; }
+  .timecard { background: var(--paper); box-shadow: var(--shadow); width: min(420px, 100%); padding: 26px 28px 24px; position: relative;
+    transform: rotate(-1deg); border-top: 10px solid var(--red); }
+  .timecard .pin { top: -16px; }
+  .timecard h1 { font-family: Impact, "Arial Black", sans-serif; color: var(--red); text-shadow: 2px 2px 0 var(--gold); margin: 0; font-size: 30px; letter-spacing: 1px; text-align: center; }
+  .timecard .sub { text-align: center; color: var(--muted); font-style: italic; margin: 4px 0 18px; }
+  .timecard label { display: block; font-weight: bold; font-size: 13px; margin: 12px 0 4px; }
+  .timecard input { width: 100%; font-size: 17px; }
+  .timecard .btn { width: 100%; margin-top: 18px; font-size: 18px; padding: 12px; }
+  .timecard .err { color: var(--red); font-weight: bold; font-size: 14px; min-height: 20px; margin-top: 10px; text-align: center; }
+  .timecard .hint { font-size: 12px; color: var(--muted); text-align: center; margin-top: 14px; }
+  .punch { font-family: "Courier New", monospace; font-size: 12px; color: var(--muted); text-align: center; border-top: 1px dashed #d8c9a8; margin-top: 16px; padding-top: 8px; }
+  .userbar { max-width: 1150px; margin: 14px auto 0; padding: 0 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+  .userbar .who, .userbar .online { background: var(--paper); box-shadow: var(--shadow); padding: 7px 12px; border-radius: 3px; font-size: 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; background: #eef7ef; border-radius: 12px; padding: 2px 9px; font-weight: bold; font-size: 13px; }
+  .chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 2px rgba(47,158,91,.25); }
+  .chip.me { background: #fff4c2; }
+  .admin-only { display: none !important; }
+  body.is-admin .toolbar.admin-only { display: flex !important; }
+  body.is-admin .admin-only { display: inline-flex !important; }
+  body.is-admin button.admin-only { display: inline-block !important; }
+  .modal { position: fixed; inset: 0; z-index: 90; background: rgba(43,33,24,.55); display: flex; align-items: flex-start; justify-content: center; padding: 50px 16px; overflow: auto; }
+  .modal .card { width: min(780px, 100%); }
+  .modal .close { position: absolute; top: 8px; right: 10px; }
+  .status-none { color: var(--red); font-weight: bold; }
+  .status-temp { color: var(--gold-dark); font-weight: bold; }
+  .status-active { color: var(--green); font-weight: bold; }
+  .feed .by { color: var(--muted); font-size: 12px; font-style: italic; }
+  /* ---------- Games ---------- */
+  #arcadeOn[hidden], #arcadeOff[hidden] { display: none; }
+  .badge { display: inline-block; min-width: 20px; padding: 1px 6px; border-radius: 10px; background: var(--red); color: #fff; font-size: 12px; margin-left: 4px; }
+  .badge[hidden] { display: none; }
+  .game-picks { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+  .game-pick { font: inherit; border: 2px solid #e5d7b9; background: #fff; border-radius: 6px; padding: 10px 6px; cursor: pointer; text-align: center; color: var(--ink); }
+  .game-pick .gi { font-size: 26px; display: block; }
+  .game-pick b { display: block; font-size: 14px; margin-top: 2px; }
+  .game-pick small { color: var(--muted); font-size: 11px; }
+  .game-pick.active { border-color: var(--red); background: #fff4f1; box-shadow: 0 2px 0 var(--red); }
+  .ch-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .ch-row select { flex: 1; min-width: 150px; }
+  .ch-row label { font-size: 14px; font-weight: bold; display: flex; gap: 5px; align-items: center; cursor: pointer; }
+  .glist { list-style: none; padding: 0; margin: 0; }
+  .glist li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 6px; border-bottom: 1px dashed #e5d7b9; font-size: 14px; }
+  .glist li.open { cursor: pointer; }
+  .glist li.open:hover, .glist li.viewing { background: #fff4c2; }
+  .glist .acts { display: flex; gap: 4px; flex-shrink: 0; }
+  .glist .btn { padding: 5px 10px; font-size: 13px; }
+  .turn-yes { color: var(--green); font-weight: bold; }
+  .turn-no { color: var(--muted); }
+  .game-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .game-head h2 { margin: 0; }
+  .vsline { font-size: 16px; margin: 10px 0 4px; text-align: center; }
+  .gstatus { text-align: center; font-family: Impact, "Arial Black", sans-serif; font-size: 24px; letter-spacing: .5px; margin: 6px 0 14px; min-height: 30px; }
+  .gstatus.mine { color: var(--green); }
+  .gstatus.wait { color: var(--muted); }
+  .gstatus.won { color: var(--red); }
+  .ttt { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: min(330px, 100%); margin: 0 auto; }
+  .ttt button { aspect-ratio: 1; font-size: 46px; border: none; border-radius: 8px; background: #fff; box-shadow: inset 0 0 0 2px #e5d7b9; cursor: pointer; }
+  .ttt button:disabled { cursor: default; }
+  .ttt button:not(:disabled):hover { background: #fff4c2; }
+  .ttt button.win { background: #d7f0d9; box-shadow: inset 0 0 0 3px var(--green); }
+  .c4 { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; background: #2d6cdf; padding: 8px; border-radius: 10px; width: min(460px, 100%); margin: 0 auto;
+    box-shadow: inset 0 -4px 0 rgba(0,0,0,.25), 0 4px 10px rgba(0,0,0,.25); }
+  .c4 button { display: grid; grid-template-rows: repeat(6, 1fr); gap: 4px; border: none; background: none; padding: 2px; border-radius: 6px; cursor: pointer; }
+  .c4 button:disabled { cursor: default; }
+  .c4 button:not(:disabled):hover { background: rgba(255,255,255,.18); }
+  .c4 .slot { aspect-ratio: 1; border-radius: 50%; background: var(--paper); box-shadow: inset 0 3px 4px rgba(0,0,0,.3); }
+  .c4 .slot.p1 { background: radial-gradient(circle at 35% 35%, #ff8a8a, #d63a3a 65%); }
+  .c4 .slot.p2 { background: radial-gradient(circle at 35% 35%, #ffe680, #f0b400 65%); }
+  .c4 .slot.last { box-shadow: 0 0 0 3px #fff, inset 0 3px 4px rgba(0,0,0,.3); }
+  .c4 .slot.win { box-shadow: 0 0 0 4px #2fe07a; }
+  .rps-score { text-align: center; font-family: Impact, "Arial Black", sans-serif; font-size: 40px; margin: 4px 0; }
+  .rps-picks { display: flex; gap: 12px; justify-content: center; margin: 10px 0; }
+  .rps-picks button { font-size: 46px; width: 92px; height: 92px; border-radius: 50%; border: none; background: #fff; box-shadow: inset 0 0 0 3px #e5d7b9, 0 3px 0 rgba(0,0,0,.15); cursor: pointer; }
+  .rps-picks button:not(:disabled):hover { transform: translateY(-3px); }
+  .rps-picks button:disabled { opacity: .45; cursor: default; }
+  .rps-picks button.chosen { opacity: 1; box-shadow: inset 0 0 0 4px var(--green), 0 3px 0 rgba(0,0,0,.15); }
+  .rps-hist { list-style: none; padding: 0; margin: 12px auto 0; max-width: 360px; font-size: 14px; }
+  .rps-hist li { display: flex; justify-content: space-between; padding: 4px 6px; border-bottom: 1px dashed #e5d7b9; }
+  .game-btns { display: flex; gap: 8px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+  .bs-wrap { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+  .bs-side { display: flex; flex-direction: column; gap: 6px; min-width: 150px; }
+  .bs-fleet { list-style: none; padding: 0; margin: 0 0 6px; font-size: 14px; }
+  .bs-fleet li { padding: 3px 0; color: var(--muted); }
+  .bs-fleet li.now { color: var(--ink); font-weight: bold; }
+  .bs-fleet li.done { color: var(--green); }
+  .bs-grid { display: grid; grid-template-columns: 18px repeat(10, 1fr); gap: 2px; width: min(330px, 86vw); background: #1d5fa8; padding: 6px; border-radius: 8px;
+    box-shadow: inset 0 -3px 0 rgba(0,0,0,.25), 0 3px 8px rgba(0,0,0,.2); }
+  .bs-grid.small { width: min(250px, 70vw); }
+  .bs-grid > button, .bs-grid > span { aspect-ratio: 1; border: none; border-radius: 3px; background: #4a90d9; padding: 0; font-size: 13px; line-height: 1;
+    display: flex; align-items: center; justify-content: center; color: #fff; }
+  .bs-grid .lbl { background: transparent; aspect-ratio: auto; color: #cfe3ff; font-size: 10px; font-weight: bold; }
+  .bs-grid.small > span { font-size: 10px; }
+  .bs-grid button:disabled { cursor: default; }
+  .bs-grid.firing button:not(:disabled), .bs-grid.placing button:not(:disabled) { cursor: crosshair; }
+  .bs-grid.firing button:not(:disabled):hover { background: #ffd34d; }
+  .bs-grid .ship { background: #7d8b99; }
+  .bs-grid .sunk { background: #3b2a2a; }
+  .bs-grid .hit { background: #e8563f; }
+  .bs-grid .sunk.hit { background: #5a1f1f; }
+  .bs-grid .miss { background: #8fbfef; color: #1d5fa8; font-size: 18px; }
+  .bs-grid .aim { background: #ffd34d; }
+  .bs-grid .pv { background: #6fd18c; }
+  .bs-grid .pv-bad { background: #e8563f; }
+  .bs-grid .last { box-shadow: 0 0 0 2px #fff; }
+  .bs-boards { display: flex; gap: 18px; justify-content: center; align-items: flex-start; flex-wrap: wrap; }
+  .bs-title { font-weight: bold; font-family: Georgia, serif; margin-bottom: 6px; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .bs-title small { font-family: inherit; font-weight: normal; color: var(--muted); font-size: 12px; }
+  .bs-news { text-align: center; font-weight: bold; min-height: 22px; margin-bottom: 10px; }
   #toast {
     position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(120px);
     background: var(--ink); color: var(--paper); padding: 12px 20px; border-radius: 6px;
@@ -285,6 +399,55 @@
 </head>
 <body>
 
+<!-- LOGIN -->
+<div class="splash" id="splash" hidden>
+  <div class="timecard">
+    <span class="pin"></span>
+    <form id="loginForm" autocomplete="on">
+      <h1>⭐ CLOCK IN ⭐</h1>
+      <div class="sub">Employee Appreciation Zone · Authorized appreciators only</div>
+      <label for="loginName">Your name (as it appears on the board)</label>
+      <input type="text" id="loginName" autocomplete="username" maxlength="40" placeholder="e.g. Dave S." required>
+      <label for="loginPin">PIN</label>
+      <input type="password" id="loginPin" autocomplete="current-password" maxlength="32" required>
+      <button class="btn red" type="submit" id="loginBtn">Clock in</button>
+      <div class="err" id="loginErr" role="alert"></div>
+      <div class="hint">First time? Ask the admin for your starting PIN.<br>You'll pick your own right after.</div>
+      <div class="punch" id="punchClock"></div>
+    </form>
+    <form id="pinForm" hidden>
+      <h1>🔑 PICK A PIN</h1>
+      <div class="sub" id="pinSub">Choose your own PIN. Keep it secret, keep it safe.</div>
+      <div id="oldPinWrap">
+        <label for="oldPin">Current PIN</label>
+        <input type="password" id="oldPin" autocomplete="current-password" maxlength="32">
+      </div>
+      <label for="newPin">New PIN (4 or more characters)</label>
+      <input type="password" id="newPin" autocomplete="new-password" maxlength="32" required>
+      <label for="newPin2">Type it again</label>
+      <input type="password" id="newPin2" autocomplete="new-password" maxlength="32" required>
+      <button class="btn green" type="submit" id="pinBtn">Save my PIN</button>
+      <button class="btn ghost" type="button" id="pinCancel" style="width:100%; margin-top:6px">Cancel</button>
+      <div class="err" id="pinErr" role="alert"></div>
+      <div class="hint">Please don't reuse a real password from anywhere else.</div>
+    </form>
+  </div>
+</div>
+
+<div class="modal" id="adminPanel" hidden>
+  <div class="card" style="position:relative">
+    <button class="btn ghost close" id="adminClose" title="Close">✕</button>
+    <h2>🛡️ Admin Panel</h2>
+    <p class="note" style="margin-top:0">Give each person a starting PIN and tell them privately. They pick their own PIN the first time they log in.
+      Setting a new starting PIN also signs that person out everywhere, which is how you handle a forgotten PIN.</p>
+    <table>
+      <thead><tr><th>Person</th><th>Login</th><th>Last login</th><th>Admin</th><th></th></tr></thead>
+      <tbody id="acctRows"><tr><td colspan="5" class="empty-state">Loading…</td></tr></tbody>
+    </table>
+    <p class="note">The built-in <b>admin</b> login (password = ADMIN_PASSCODE in Script Properties) always works, even if every other admin is removed.</p>
+  </div>
+</div>
+
 <header>
   <div class="banner">
     <span class="pin"></span>
@@ -297,11 +460,19 @@
     <div class="rate">🔁 10 Gold Stars → 💠 1 Platinum Star</div>
     <div class="rate">🏓 Ping Pong glory = priceless</div>
   </div>
+  <div class="userbar" id="userbar" hidden>
+    <div class="online"><b id="onlineCount">🟢 online</b> <span id="onlineList"></span></div>
+    <div class="who">👋 <b id="meName"></b>
+      <button class="btn ghost admin-only" id="adminBtn">🛡️ Admin</button>
+      <button class="btn ghost" id="changePinBtn">🔑 Change PIN</button>
+      <button class="btn ghost" id="logoutBtn">Clock out</button></div>
+  </div>
   <nav class="tabs">
     <button data-tab="stars" class="active">⭐ Star Board</button>
     <button data-tab="pong">🏓 Ping Pong</button>
     <button data-tab="mtg">🧙 Magic</button>
     <button data-tab="pulls">🎴 Card Pulls</button>
+    <button data-tab="games">🎮 Games<span class="badge" id="gamesBadge" hidden></span></button>
     <button data-tab="stats">📊 Stats</button>
     <button data-tab="feed">📜 Hall of Records</button>
   </nav>
@@ -310,8 +481,8 @@
 <main>
   <!-- STAR BOARD -->
   <section class="panel active" id="panel-stars">
-    <div class="card toolbar">
-      <input type="text" id="newName" placeholder="Employee name" maxlength="40">
+    <div class="card toolbar admin-only" id="hireBar">
+      <input type="text" id="newName" placeholder="Name + last initial, e.g. Dave S." maxlength="40">
       <input type="text" id="newTitle" placeholder="Official title (e.g. Keeper of the Stapler)" maxlength="60" style="flex:1; min-width:200px">
       <button class="btn green" id="addEmp">+ Hire Employee</button>
     </div>
@@ -456,6 +627,43 @@
     </div>
   </section>
 
+  <!-- GAMES -->
+  <section class="panel" id="panel-games">
+    <div class="card empty-state" id="arcadeOff" hidden></div>
+    <div class="two-col" id="arcadeOn">
+      <div class="card" id="gameView"></div>
+      <div>
+        <div class="card" style="margin-bottom:22px">
+          <h2>⚔️ Challenge Someone</h2>
+          <div class="game-picks" id="gamePicks">
+            <button class="game-pick" data-game="ttt"><span class="gi">❌⭕</span><b>Tic-Tac-Toe</b><small>Three in a row</small></button>
+            <button class="game-pick active" data-game="c4"><span class="gi">🔴🟡</span><b>Connect Four</b><small>Gravity applies</small></button>
+            <button class="game-pick" data-game="bs"><span class="gi">🚢💥</span><b>Battleship</b><small>Hide your fleet, sink theirs</small></button>
+            <button class="game-pick" data-game="rps"><span class="gi">✊✋✌️</span><b>Rock Paper Scissors</b><small>Secret picks, first to 3</small></button>
+          </div>
+          <div class="ch-row">
+            <select id="chOpp" aria-label="Who to challenge"></select>
+            <label><input type="checkbox" id="chStake" checked> Winner gets ⭐</label>
+            <button class="btn red" id="chSend">Send challenge</button>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:22px">
+          <h2>📬 Your Games</h2>
+          <ul class="glist" id="myGames"></ul>
+        </div>
+        <div class="card">
+          <h2>🏆 Arcade Rankings</h2>
+          <table>
+            <thead><tr><th>#</th><th>Player</th><th class="num">W</th><th class="num">L</th><th class="num">Tie</th></tr></thead>
+            <tbody id="arcadeBoard"></tbody>
+          </table>
+          <h3 style="font-family:Georgia,serif; margin:16px 0 6px">Recent results</h3>
+          <ul class="log" id="arcadeResults"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- STATS -->
   <section class="panel" id="panel-stats">
     <div class="tiles" id="statTiles"></div>
@@ -515,8 +723,8 @@
 <footer>
   <span id="syncStatus"></span> ·
   <button class="btn ghost" id="exportBtn">Export backup</button>
-  <button class="btn ghost" id="importBtn">Import backup</button>
-  <button class="btn ghost" id="resetBtn">Start new season (reset scores)</button>
+  <button class="btn ghost admin-only" id="importBtn">Import backup</button>
+  <button class="btn ghost admin-only" id="resetBtn">Start new season (reset scores)</button>
   <input type="file" id="importFile" accept="application/json" hidden>
 </footer>
 
@@ -527,7 +735,7 @@
   // =====================================================================
   // GOOGLE SHEETS SYNC: paste your Apps Script Web App URL between the quotes.
   // See README.md for setup. Leave it "" to save in this browser only.
-  const API_URL = "https://script.google.com/macros/s/AKfycbxOIpg2VBxW8dB1l1LM1xZYqToRDWGJM68t7qNuj9rlO7AopW_AGgmG7NznCe3p4F1_/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbw5g2x_wM8wgoBzRSnLWyd8Zn71bDqxZLYalNCws3ZY9BUKaz1oiSbdGFwURjX-S53Z/exec";
   // =====================================================================
 
   const KEY = "employee-appreciation-zone-v1";
@@ -542,6 +750,19 @@
     if (!Array.isArray(m.l)) m.l = String(m.l || "").split(",").filter(Boolean);
     if (!m.type) m.type = m.w.length > 1 ? "doubles" : "singles";
     return m;
+  }
+
+  // Names must be "First Last" or "First L." and unique (ignoring upper/lowercase), since the name is also the login.
+  function cleanName(name) { return String(name == null ? "" : name).replace(/\s+/g, " ").trim(); }
+  function nameProblem(employees, name, exceptId) {
+    var n = cleanName(name);
+    if (!n) return "Everyone needs a name.";
+    if (n.length > 40) return "That name is too long (40 characters max).";
+    var parts = n.split(" ");
+    if (parts.length < 2 || !/[^\d.,'\u2019-]/.test(parts.slice(1).join(""))) return "Add a last name or last initial, like \u201cDave S.\u201d";
+    var key = n.toLowerCase();
+    var taken = employees.some(function (e) { return e.id !== exceptId && cleanName(e.name).toLowerCase() === key; });
+    return taken ? "There's already a " + n + " on the board. Try a different last name or initial." : "";
   }
 
   function applyOp(s, op) {
@@ -595,7 +816,8 @@
     switch (op.op) {
       case "addEmployee":
         e = op.emp || {};
-        if (e.id && e.name && !find(String(e.id))) s.employees.push(cleanEmp({ id: e.id, name: e.name, title: e.title }));
+        if (e.id && !find(String(e.id)) && !nameProblem(s.employees, e.name))
+          s.employees.push(cleanEmp({ id: e.id, name: cleanName(e.name), title: e.title }));
         break;
       case "removeEmployee":
         s.employees = s.employees.filter(function (x) { return x.id !== op.id; });
@@ -628,7 +850,9 @@
       }
       case "editEmployee":
         e = find(op.id);
-        if (e && String(op.name || "").trim()) { e.name = str(String(op.name).trim(), 40); e.title = str(String(op.title || "").trim(), 60); }
+        if (e && (cleanName(op.name) === cleanName(e.name) || !nameProblem(s.employees, op.name, e.id))) {
+          e.name = str(cleanName(op.name), 40); e.title = str(String(op.title || "").trim(), 60);
+        }
         break;
       case "tradeGold":
         e = find(op.id);
@@ -669,7 +893,7 @@
         if (Array.isArray(n.employees)) {
           s.employees = n.employees.map(cleanEmp).filter(function (x) { return x.id && x.name; });
           s.matches = (n.matches || []).map(function (x) { return normMatch(Object.assign({}, x)); });
-          s.feed = (n.feed || []).slice(0, 200).map(function (f) { return { t: Number(f.t) || Date.now(), msg: str(f.msg, 300) }; });
+          s.feed = (n.feed || []).slice(0, 200).map(function (f) { return { t: Number(f.t) || Date.now(), msg: str(f.msg, 300), by: str(f.by, 40) }; });
           s.pulls = (n.pulls || []).map(cleanPull).filter(Boolean);
           s.mtgGames = (n.mtgGames || []).map(cleanGame).filter(Boolean);
         }
@@ -677,7 +901,7 @@
       }
     }
     (Array.isArray(op.logs) ? op.logs : []).slice(0, 5).forEach(function (f) {
-      s.feed.unshift({ t: Number(f.t) || Date.now(), msg: str(f.msg, 300) });
+      s.feed.unshift({ t: Number(f.t) || Date.now(), msg: str(f.msg, 300), by: str(f.by, 40) });
     });
     s.feed = s.feed.slice(0, 200);
     return s;
@@ -744,25 +968,24 @@
   function log(msg) { pendingLogs.push({ t: Date.now(), msg }); }
 
   // Apply a change on screen right away, then send it to Google Sheets (if connected).
-  function commit(op, adminKey) {
+  function commit(op) {
     op.logs = pendingLogs; pendingLogs = [];
     applyOp(state, op);
     saveLocal();
     renderAll();
-    if (API_URL) send(op, adminKey);
+    if (API_URL) {
+      (op.logs || []).forEach(l => l.by = me ? me.name : "");
+      send(op);
+    }
   }
 
-  // Wiping data needs the separate admin passcode. It's asked for every time and never saved.
-  function askAdmin(what) {
-    if (!API_URL) return "";
-    const k = prompt(`Admin passcode required to ${what}:`);
-    if (!k) { pendingLogs = []; toast("Cancelled, nothing changed"); return null; }
-    return k.trim();
-  }
-
-  // ---------- Google Sheets sync ----------
+  // ---------- Google Sheets sync & logins ----------
   let pending = 0;
   let queue = Promise.resolve();
+  let token = (() => { try { return localStorage.getItem(KEY + "-token") || ""; } catch (e) { return ""; } })();
+  let me = null;          // { id, name, admin, mustChange } once logged in
+  let online = [];        // ids of people with the page open right now
+  try { localStorage.removeItem(KEY + "-passcode"); } catch (e) {} // left over from the old shared passcode
   const STATUS = {
     local: "💾 Saved in this browser only",
     loading: "⏳ Loading from Google Sheets…",
@@ -773,14 +996,12 @@
   function setStatus(k) { $("#syncStatus").textContent = STATUS[k]; }
 
   async function api(body) {
-    const res = body
-      ? await fetch(API_URL, { method: "POST", body: JSON.stringify(body) }) // plain text body: no CORS preflight
-      : await fetch(API_URL + (API_URL.includes("?") ? "&" : "?") + "t=" + Date.now());
+    // plain text body: no CORS preflight
+    const res = await fetch(API_URL, { method: "POST", body: JSON.stringify({ ...body, token }) });
     if (!res.ok) throw new Error("HTTP " + res.status);
     return res.json();
   }
-  function getKey() { try { return localStorage.getItem(KEY + "-passcode") || ""; } catch (e) { return ""; } }
-  function setKey(k) { try { k ? localStorage.setItem(KEY + "-passcode", k) : localStorage.removeItem(KEY + "-passcode"); } catch (e) {} }
+  function saveToken(t) { token = t || ""; try { t ? localStorage.setItem(KEY + "-token", t) : localStorage.removeItem(KEY + "-token"); } catch (e) {} }
 
   function adopt(remote) {
     const next = normState(remote);
@@ -788,45 +1009,199 @@
     state = next; saveLocal(); renderAll();
   }
 
-  function send(op, adminKey) {
+  // Every answer from the server carries the board, who I am, and who's online.
+  function applyReply(res) {
+    if (res.me) { me = res.me; document.body.classList.toggle("is-admin", !!me.admin); }
+    if (res.online) online = res.online;
+    if (res.arcade) setCounts(res.arcade);
+    renderUserbar();
+    if (res.state && !pending) adopt(res.state);
+    if (me && me.mustChange) showPinForm(true);
+  }
+
+  // Signed out (or session expired): forget everything this browser cached and show the login card.
+  function signedOut(msg) {
+    saveToken(""); me = null; online = [];
+    arcade = { games: [], results: [], counts: { invites: 0, myTurn: 0 } }; viewGame = null; lastCounts = null;
+    $("#gamesBadge").hidden = true;
+    document.body.classList.remove("is-admin");
+    try { localStorage.removeItem(CACHE_KEY); } catch (e) {}
+    state = normState(null); renderAll(); renderUserbar();
+    showLogin(msg);
+  }
+
+  function send(op) {
     pending++;
     setStatus("syncing");
     queue = queue.then(async () => {
-      let failed = false;
+      let failed = false, res;
       try {
-        let res = await api({ key: getKey(), adminKey, action: op });
-        while (res.error === "passcode") {
-          setKey("");
-          const k = prompt("Enter the office passcode to make changes:");
-          if (!k) throw new Error("cancelled");
-          setKey(k.trim());
-          res = await api({ key: getKey(), adminKey, action: op });
-          if (res.error === "passcode") toast("Wrong passcode, try again");
-        }
-        if (res.error) throw new Error(res.error);
-        if (pending === 1) adopt(res.state);
+        res = await api({ type: "op", action: op });
+        if (res.error) { const er = new Error(res.error); er.detail = res.message; throw er; }
       } catch (err) {
         failed = true;
-        toast(err.message === "cancelled" ? "No passcode, so that change wasn't saved"
-          : err.message === "admin" ? "Wrong admin passcode, nothing was changed"
-          : "Couldn't save to Google Sheets, change undone");
+        const m = err.message;
+        if (m === "login") { pending--; signedOut("Your login expired. Please clock in again."); return; }
+        if (m === "mustChange") showPinForm(true);
+        toast(m === "name" ? err.detail : m === "forbidden" ? (err.detail || "Only an admin can do that") : m === "mustChange" ? "Pick your own PIN first" : "Couldn't save to Google Sheets, change undone");
       } finally {
         pending--;
       }
       if (failed) await refresh(true);
-      else if (!pending) setStatus("synced");
+      else { if (!pending) { applyReply(res); setStatus("synced"); } }
     });
   }
 
   async function refresh(force) {
-    if (!API_URL || (pending && !force)) return;
+    if (!API_URL || !token || (pending && !force)) return;
     try {
-      const res = await api();
-      if (!pending) { adopt(res.state); setStatus("synced"); }
+      const res = await api({ type: "sync" });
+      if (res.error === "login") return signedOut("Your login expired. Please clock in again.");
+      if (res.error) throw new Error(res.error);
+      if (!pending) { applyReply(res); setStatus("synced"); }
     } catch (e) {
       setStatus("error");
     }
   }
+
+  // ---------- Login card ----------
+  function showLogin(msg) {
+    $("#splash").hidden = false;
+    $("#loginForm").hidden = false; $("#pinForm").hidden = true;
+    $("#loginErr").textContent = msg || "";
+    $("#loginPin").value = "";
+    const now = new Date();
+    $("#punchClock").textContent = `TIME CARD · ${now.toLocaleDateString()} · ${now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
+    setTimeout(() => ($("#loginName").value ? $("#loginPin") : $("#loginName")).focus(), 50);
+  }
+  function hideSplash() { $("#splash").hidden = true; }
+
+  let pinForced = false;
+  function showPinForm(forced) {
+    pinForced = forced;
+    $("#splash").hidden = false;
+    $("#loginForm").hidden = true; $("#pinForm").hidden = false;
+    $("#oldPinWrap").hidden = forced;
+    $("#pinCancel").hidden = forced;
+    $("#pinSub").textContent = forced ? `Welcome, ${me ? me.name : "friend"}! You're on a starting PIN, so pick your own now.` : "Change your PIN.";
+    ["#oldPin", "#newPin", "#newPin2"].forEach(s => $(s).value = "");
+    $("#pinErr").textContent = "";
+    setTimeout(() => $(forced ? "#newPin" : "#oldPin").focus(), 50);
+  }
+
+  $("#loginForm").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const name = $("#loginName").value.trim(), pin = $("#loginPin").value;
+    if (!name || !pin) return;
+    const btn = $("#loginBtn"), err = $("#loginErr");
+    btn.disabled = true; btn.textContent = "Clocking in…"; err.textContent = "";
+    try {
+      const res = await api({ type: "login", name, pin });
+      if (res.error === "badlogin") err.textContent = "Wrong name or PIN. New here? Ask the admin for your starting PIN.";
+      else if (res.error === "dupename") err.textContent = "Two people on the board share that name. Ask the admin to rename one of you.";
+      else if (res.error === "locked") err.textContent = `Too many wrong tries. That login is paused for ${res.minutes} minutes.`;
+      else if (res.error) err.textContent = "Something went wrong: " + res.error;
+      else {
+        saveToken(res.token);
+        hideSplash();
+        applyReply(res);
+        setStatus("synced");
+        if (!res.me.mustChange) { toast(`👋 Welcome back, ${res.me.name}!`); confetti(["⭐", "👋"]); }
+      }
+    } catch (e) {
+      err.textContent = "Can't reach the server. Check your connection and try again.";
+    }
+    btn.disabled = false; btn.textContent = "Clock in";
+  });
+
+  $("#pinForm").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const pin = $("#newPin").value, pin2 = $("#newPin2").value, err = $("#pinErr");
+    if (pin.length < 4) { err.textContent = "Use at least 4 characters."; return; }
+    if (pin !== pin2) { err.textContent = "Those two don't match."; return; }
+    const btn = $("#pinBtn"); btn.disabled = true;
+    try {
+      const res = await api({ type: "setPin", pin, oldPin: $("#oldPin").value });
+      if (res.error === "login") { btn.disabled = false; return signedOut("Please clock in again."); }
+      if (res.error) err.textContent = res.error;
+      else {
+        if (me) me.mustChange = false;
+        hideSplash();
+        toast(pinForced ? `🔑 PIN saved. Welcome, ${me ? me.name : ""}!` : "🔑 PIN changed");
+        if (pinForced) confetti(["⭐", "🔑", "🎉"]);
+        refresh(true);
+      }
+    } catch (e) { err.textContent = "Can't reach the server. Try again."; }
+    btn.disabled = false;
+  });
+  $("#pinCancel").addEventListener("click", () => { if (!pinForced) hideSplash(); });
+
+  // ---------- Who's here ----------
+  function renderUserbar() {
+    const bar = $("#userbar");
+    if (!API_URL || !me) { bar.hidden = true; return; }
+    bar.hidden = false;
+    const nameOf = (id) => id === "admin" ? "Admin" : (byId(id) || {}).name;
+    const people = online.map(id => ({ id, name: nameOf(id) })).filter(p => p.name)
+      .sort((a, b) => (b.id === me.id) - (a.id === me.id) || a.name.localeCompare(b.name));
+    $("#onlineList").innerHTML = people.map(p => `<span class="chip ${p.id === me.id ? "me" : ""}">${esc(p.name)}${p.id === me.id ? " (you)" : ""}</span>`).join("")
+      || '<span class="note" style="margin:0">Just you</span>';
+    $("#onlineCount").textContent = `🟢 ${people.length} online`;
+    $("#meName").textContent = me.name;
+  }
+  $("#logoutBtn").addEventListener("click", () => {
+    if (token) api({ type: "logout" }).catch(() => {});
+    toast("👋 Clocked out");
+    signedOut("You clocked out. See you next time!");
+  });
+  $("#changePinBtn").addEventListener("click", () => { if (me && me.id !== "admin") showPinForm(false); else toast("The admin password is changed in Script Properties (ADMIN_PASSCODE)."); });
+
+  // ---------- Admin panel ----------
+  let accounts = [];
+  async function adminCall(body) {
+    const res = await api({ type: "admin", ...body });
+    if (res.error === "login") { signedOut("Please clock in again."); return null; }
+    if (res.error) { toast(res.error === "forbidden" ? "Admins only" : res.error); return null; }
+    accounts = res.accounts || [];
+    if (res.online) { online = res.online; renderUserbar(); }
+    renderAccounts();
+    return res;
+  }
+  function renderAccounts() {
+    const label = { none: "No PIN yet", temp: "Starting PIN given", active: "Active" };
+    $("#acctRows").innerHTML = accounts.length ? accounts.map(a => {
+      const e = byId(a.id); if (!e) return "";
+      return `<tr>
+        <td><b>${esc(e.name)}</b>${online.includes(a.id) ? ' <span class="chip">online</span>' : ""}
+          ${nameProblem(state.employees, e.name, e.id) ? `<div class="status-none" style="font-size:12px">⚠️ ${esc(nameProblem(state.employees, e.name, e.id))}</div>` : ""}</td>
+        <td class="status-${a.status}">${label[a.status]}</td>
+        <td>${a.lastLogin ? fmt(a.lastLogin) : "—"}</td>
+        <td><label style="cursor:pointer"><input type="checkbox" data-admin="${a.id}" ${a.admin ? "checked" : ""}> admin</label></td>
+        <td><button class="btn gold" data-temppin="${a.id}" style="padding:6px 10px; font-size:13px">${a.status === "none" ? "Give starting PIN" : "Reset PIN"}</button></td>
+      </tr>`;
+    }).join("") : '<tr><td colspan="5" class="empty-state">Add people on the Star Board first.</td></tr>';
+  }
+  $("#adminBtn").addEventListener("click", () => {
+    $("#adminPanel").hidden = false;
+    $("#acctRows").innerHTML = '<tr><td colspan="5" class="empty-state">Loading…</td></tr>';
+    adminCall({ cmd: "accounts" });
+  });
+  $("#adminClose").addEventListener("click", () => { $("#adminPanel").hidden = true; });
+  $("#adminPanel").addEventListener("click", (ev) => { if (ev.target.id === "adminPanel") $("#adminPanel").hidden = true; });
+  $("#acctRows").addEventListener("click", async (ev) => {
+    const b = ev.target.closest("[data-temppin]"); if (!b) return;
+    const e = byId(b.dataset.temppin); if (!e) return;
+    const suggestion = String(Math.floor(100000 + Math.random() * 900000));
+    const pin = prompt(`Starting PIN for ${e.name}.\nTell them privately; they'll pick their own when they log in.\n(This also signs them out everywhere.)`, suggestion);
+    if (pin == null) return;
+    if (pin.trim().length < 4) { toast("Starting PINs need at least 4 characters"); return; }
+    if (await adminCall({ cmd: "setTempPin", id: e.id, pin: pin.trim() })) toast(`🔑 ${e.name}'s starting PIN is set`);
+  });
+  $("#acctRows").addEventListener("change", async (ev) => {
+    const c = ev.target.closest("[data-admin]"); if (!c) return;
+    const e = byId(c.dataset.admin);
+    if (await adminCall({ cmd: "setAdmin", id: c.dataset.admin, admin: c.checked })) toast(`${e ? e.name : "They"} ${c.checked ? "is now an admin 🛡️" : "is no longer an admin"}`);
+  });
 
   function toast(msg) {
     const t = $("#toast");
@@ -886,16 +1261,16 @@
           </div>
         </div>` : `
         <h3>${esc(e.name)} <span class="acts">
-          <button class="btn ghost" data-act="edit" title="Edit name and title">✏️</button>
-          <button class="btn ghost" data-act="remove" title="Remove employee">✕</button></span></h3>
+          ${canEditPerson(e.id) ? '<button class="btn ghost" data-act="edit" title="Edit name and title">✏️</button>' : ""}
+          <button class="btn ghost admin-only" data-act="remove" title="Remove employee">✕</button></span></h3>
         <div class="title">${esc(e.title || "Valued Team Member")}</div>`}
 
         <div class="row">
           <span class="label">Gold Stars</span>
           <div class="counter">
-            <button class="btn mini" data-act="gold-">−</button>
+            <button class="btn mini" data-act="gold-" ${isSelf(e.id) ? 'disabled title="You can\'t change your own stars"' : ""}>−</button>
             <span class="n">${e.gold}</span>
-            <button class="btn gold mini" data-act="gold+">+⭐</button>
+            <button class="btn gold mini" data-act="gold+" ${isSelf(e.id) ? 'disabled title="You can\'t change your own stars"' : ""}>+⭐</button>
           </div>
         </div>
         <div class="stars">${starRow(e.gold, "g", "★")}</div>
@@ -907,9 +1282,9 @@
         <div class="row" style="margin-top:14px">
           <span class="label">Platinum Stars</span>
           <div class="counter">
-            <button class="btn mini" data-act="plat-">−</button>
+            <button class="btn mini" data-act="plat-" ${isSelf(e.id) ? 'disabled title="You can\'t change your own stars"' : ""}>−</button>
             <span class="n">${e.plat}</span>
-            <button class="btn plat mini" data-act="plat+">+💠</button>
+            <button class="btn plat mini" data-act="plat+" ${isSelf(e.id) ? 'disabled title="You can\'t change your own stars"' : ""}>+💠</button>
           </div>
         </div>
         <div class="stars">${starRow(e.plat, "p", "✦")}</div>
@@ -943,6 +1318,11 @@
   }
 
   // ---------- Drag cards by their red pin ----------
+  // What the logged-in person may do (browser-only mode has no logins, so everything is allowed there).
+  const isSelf = (id) => !!(API_URL && me && me.id === id);
+  const canEditPerson = (id) => !API_URL || !!(me && (me.admin || me.id === id));
+  const canManagePull = (p) => !API_URL || !!(me && (me.admin || me.id === p.emp));
+
   let cardDrag = null;
   $("#empGrid").addEventListener("pointerdown", (ev) => {
     const pin = ev.target.closest(".emp > .pin");
@@ -992,9 +1372,10 @@
   document.addEventListener("pointercancel", endDrag);
 
   function saveEdit(e, form) {
-    const name = form.querySelector(".edit-name").value.trim();
+    const name = cleanName(form.querySelector(".edit-name").value);
     const title = form.querySelector(".edit-title").value.trim();
-    if (!name) { form.querySelector(".edit-name").focus(); toast("Everyone needs a name"); return; }
+    const problem = name === cleanName(e.name) ? "" : nameProblem(state.employees, name, e.id);
+    if (problem) { form.querySelector(".edit-name").focus(); toast(problem); return; }
     editingId = null;
     if (name === e.name && title === (e.title || "")) { renderAll(); return; }
     if (name !== e.name) log(`📛 ${e.name} is now known as ${name}.`);
@@ -1020,6 +1401,8 @@
     const act = btn.dataset.act;
     const id = e.id;
 
+    if (/^(gold|plat)[+-]$/.test(act) && isSelf(id)) { toast("You can't add or remove your own stars. Someone else has to do it."); return; }
+    if (act === "edit" && !canEditPerson(id)) { toast("You can only edit your own name and title."); return; }
     if (act === "gold+") {
       log(`⭐ ${e.name} earned a gold star ${pick(goldQuips)}.`);
       if ((e.gold + 1) % GOLD_PER_BEER === 0) {
@@ -1086,8 +1469,9 @@
   });
 
   function addEmployee() {
-    const name = $("#newName").value.trim();
-    if (!name) { $("#newName").focus(); return; }
+    const name = cleanName($("#newName").value);
+    const problem = nameProblem(state.employees, name);
+    if (problem) { toast(problem); $("#newName").focus(); return; }
     const title = $("#newTitle").value.trim();
     log(`👋 Welcome aboard, ${name}!`);
     commit({ op: "addEmployee", emp: { id: uid(), name, title } });
@@ -1229,7 +1613,7 @@
   }
   function renderFeed() {
     $("#feed").innerHTML = state.feed.length
-      ? state.feed.map(f => `<li><time>${fmt(f.t)}</time><br>${esc(f.msg)}</li>`).join("")
+      ? state.feed.map(f => `<li><time>${fmt(f.t)}</time><br>${esc(f.msg)}${f.by ? ` <span class="by">· by ${esc(f.by)}</span>` : ""}</li>`).join("")
       : '<li class="empty-state">Nothing has happened yet. Go appreciate someone.</li>';
   }
 
@@ -1237,6 +1621,7 @@
   document.querySelectorAll("nav.tabs button").forEach(b => b.addEventListener("click", () => {
     document.querySelectorAll("nav.tabs button").forEach(x => x.classList.toggle("active", x === b));
     document.querySelectorAll("section.panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + b.dataset.tab));
+    if (b.dataset.tab === "games") { renderArcade(); arcadeCall({ cmd: "list" }); }
   }));
 
   // ---------- Backup ----------
@@ -1255,10 +1640,9 @@
     try {
       const data = JSON.parse(await f.text());
       if (!Array.isArray(data.employees)) throw new Error();
-      const adminKey = askAdmin("restore a backup (this replaces everything)");
-      if (adminKey === null) { ev.target.value = ""; return; }
+      if (!confirm("Restore this backup? It replaces EVERYTHING on the board.")) { ev.target.value = ""; return; }
       log("📥 A backup was restored.");
-      commit({ op: "replace", state: data }, adminKey);
+      commit({ op: "replace", state: data });
       toast("Backup restored");
     } catch (e) { toast("That file doesn't look like a backup"); }
     ev.target.value = "";
@@ -1266,10 +1650,8 @@
   $("#resetBtn").addEventListener("click", () => {
     if (!confirm("Start a new season? Everyone keeps their name, title and pulled cards, but ALL stars, beers, booster packs, ping pong and Magic games, and history are wiped. This can't be undone.")) return;
     const employees = state.employees.map(e => ({ id: e.id, name: e.name, title: e.title, gold: 0, plat: 0, beersClaimed: 0, packsClaimed: 0, mtgPacksClaimed: 0 }));
-    const adminKey = askAdmin("start a new season");
-    if (adminKey === null) return;
     log("🔄 A new season has begun! All stars and ping pong records were reset.");
-    commit({ op: "replace", state: { employees, matches: [], feed: [], mtgGames: [], pulls: state.pulls } }, adminKey);
+    commit({ op: "replace", state: { employees, matches: [], feed: [], mtgGames: [], pulls: state.pulls } });
     toast("🔄 New season started");
   });
 
@@ -1464,7 +1846,9 @@
   let raa = null;
   $("#raaBtn").addEventListener("click", () => {
     if (!state.employees.length) { toast("Hire someone first!"); return; }
-    raa = { id: pick(state.employees).id, why: pick(raaReasons) };
+    const others = state.employees.filter(e => !isSelf(e.id));
+    if (!others.length) { toast("There's nobody else to appreciate yet!"); return; }
+    raa = { id: pick(others).id, why: pick(raaReasons) };
     $("#raaName").textContent = byId(raa.id).name;
     $("#raaWhy").textContent = raa.why;
     $("#raaAward").disabled = false;
@@ -1560,12 +1944,21 @@
       <a href="${esc(p.url || p.imageLarge)}" target="_blank" rel="noopener" title="${esc(`${p.name}\n${p.setName}${p.rarity ? " · " + p.rarity : ""}`)}">
         <img src="${esc(p.imageLarge || p.image)}" alt="${esc(p.name)}" loading="lazy"></a>
       <div class="cap"><b>${esc(p.name)}</b>${opts.hideWho ? "" : `${esc(who ? who.name : "?")} · `}${fmt(p.t).split(" ").slice(0, 2).join(" ")}</div>
-      <button class="btn ghost del" data-delpull="${p.id}" title="Remove this pull">✕</button>
+      ${canManagePull(p) ? `<button class="btn ghost del" data-delpull="${p.id}" title="Remove this pull">✕</button>` : ""}
     </div>`;
   }
 
   function renderPulls() {
     fillPeople($("#pullWho"), "— who pulled it? —");
+    const pw = $("#pullWho");
+    if (API_URL && me && !me.admin) {
+      // regular employees log only their own pulls
+      pw.innerHTML = byId(me.id) ? `<option value="${me.id}">🎴 Pulled by you (${esc(me.name)})</option>` : "";
+      pw.disabled = true;
+    } else {
+      pw.disabled = false;
+      if (!pw.value && me && byId(me.id)) pw.value = me.id;
+    }
     fillPeople($("#wallWho"), "Everyone");
     $("#pullHint").innerHTML = pullGame === "mtg"
       ? 'Newest printings first. Tip: narrow it down with Scryfall syntax, like <code>sol ring set:cmm</code>.'
@@ -1822,16 +2215,408 @@
     if (b.dataset.goto === "pulls") $("#pullGameSeg [data-game='mtg']").click();
   });
 
-  function renderAll() { renderEmployees(); renderPong(); renderMtg(); renderPulls(); renderStats(); renderFeed(); }
+  // ---------- 🎮 Games (the server checks every move) ----------
+  const GAME_INFO = {
+    ttt: { name: "Tic-Tac-Toe", icon: "❌⭕", marks: ["❌", "⭕"] },
+    c4: { name: "Connect Four", icon: "🔴🟡", marks: ["🔴", "🟡"] },
+    rps: { name: "Rock Paper Scissors", icon: "✊✋✌️", marks: ["", ""] },
+    bs: { name: "Battleship", icon: "🚢💥", marks: ["", ""] }
+  };
+  const RPS = { r: "✊", p: "✋", s: "✌️" };
+  let arcade = { games: [], results: [], counts: { invites: 0, myTurn: 0 } };
+  let gamePick = "c4", viewGame = null, lastCounts = null, gameBusy = false;
+  const pname = (id) => id ? ((byId(id) || {}).name || "?") : "anyone";
+  const gamesTabOpen = () => $("#panel-games").classList.contains("active");
+  const myIdx = (g) => me ? g.players.indexOf(me.id) : -1;
+  const isMyTurn = (g) => {
+    const i = myIdx(g);
+    if (g.status !== "active" || i < 0) return false;
+    if (g.type === "rps") return !g.state.picks[i];
+    if (g.type === "bs" && g.state.phase === "setup") return !g.state.fleets[i];
+    return g.state.turn === i;
+  };
+
+  function setCounts(c) {
+    if (!c) return;
+    if (lastCounts && me) {
+      if (c.invites > lastCounts.invites) toast("📬 You've been challenged! Check 🎮 Games.");
+      else if (c.myTurn > lastCounts.myTurn && !(gamesTabOpen() && viewGame && isMyTurn(viewGame))) toast("🎮 It's your turn in a game!");
+    }
+    lastCounts = c; arcade.counts = c;
+    const n = c.invites + c.myTurn, b = $("#gamesBadge");
+    b.hidden = !n; b.textContent = n;
+  }
+
+  async function arcadeCall(body) {
+    if (!API_URL || !token) return null;
+    let res;
+    try { res = await api({ type: "games", ...body }); } catch (e) { toast("Can't reach the server"); return null; }
+    if (res.error === "login") { signedOut("Please clock in again."); return null; }
+    if (res.error === "mustChange") { showPinForm(true); return null; }
+    if (res.error) { toast(res.error); return null; }
+    setCounts(res.counts);
+    if (res.games) {
+      // Someone accepted a challenge I sent: jump straight into that game.
+      const waiting = arcade.games.filter(g => g.status === "pending" && myIdx(g) === 0).map(g => g.id);
+      const started = res.games.find(g => g.status === "active" && waiting.includes(g.id));
+      arcade.games = res.games;
+      if (started) {
+        toast(`🎮 ${pname(started.players[1])} accepted! ${GAME_INFO[started.type].name} is on.`);
+        if (!viewGame || viewGame.status !== "active") viewGame = started;
+      }
+    }
+    if (res.results) arcade.results = res.results;
+    if (res.game) {
+      const g = res.game, i = arcade.games.findIndex(x => x.id === g.id);
+      if (g.status === "pending" || g.status === "active") { if (i >= 0) arcade.games[i] = g; else arcade.games.push(g); }
+      else if (i >= 0) arcade.games.splice(i, 1);
+      if (g.status === "done" && !arcade.results.some(r => r.id === g.id))
+        arcade.results.push({ id: g.id, type: g.type, players: g.players, winner: g.winner, updated: g.updated, stake: g.stake });
+      if (viewGame && viewGame.id === g.id) {
+        const was = viewGame.status;
+        viewGame = g;
+        if (was === "active" && g.status === "done") gameOver(g);
+      }
+    }
+    renderArcade();
+    return res;
+  }
+
+  function gameOver(g) {
+    if (g.winner === me.id) { toast(`🏆 You win${g.stake ? " a gold star ⭐" : ""}!`); confetti(["🏆", "🎮", "⭐", "🎉"]); }
+    else if (g.winner === "draw") toast("🤝 It's a tie!");
+    else toast(`😵 ${pname(g.winner)} wins this one.`);
+    refresh(true); // pick up the gold star and the Hall of Records entry
+  }
+
+  function renderArcade() {
+    const off = $("#arcadeOff"), on = $("#arcadeOn");
+    const why = !API_URL ? "🎮 Games need the Google Sheets connection, so everyone plays on the same board."
+      : !me ? "" : me.id === "admin" ? "🎮 Log in as yourself to play. The admin login can't join games." : "";
+    off.hidden = !why; on.hidden = !!why; off.textContent = why;
+    if (why || !me) return;
+
+    // challenge form
+    const sel = $("#chOpp"), v = sel.value;
+    sel.innerHTML = '<option value="">📢 Anyone (open challenge)</option>' +
+      state.employees.filter(e => e.id !== me.id).map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join("");
+    if (byId(v)) sel.value = v;
+
+    // your games
+    const rows = [];
+    const sorted = [...arcade.games].sort((a, b) => b.updated - a.updated);
+    sorted.forEach(g => {
+      const info = GAME_INFO[g.type], i = myIdx(g), star = g.stake ? " ⭐" : "";
+      if (g.status === "pending" && g.players[1] === me.id)
+        rows.push(`<li><span>📬 <b>${esc(pname(g.players[0]))}</b> challenged you to ${info.name}${star}</span>
+          <span class="acts"><button class="btn green" data-gacc="${g.id}">Accept</button><button class="btn ghost" data-gdec="${g.id}">Decline</button></span></li>`);
+      else if (g.status === "pending" && i === 0)
+        rows.push(`<li><span>⏳ ${info.name}${star}: waiting for <b>${esc(pname(g.players[1]))}</b></span>
+          <span class="acts"><button class="btn ghost" data-gdec="${g.id}">Cancel</button></span></li>`);
+      else if (g.status === "pending" && !g.players[1])
+        rows.push(`<li><span>📢 <b>${esc(pname(g.players[0]))}</b> wants to play ${info.name}${star} with anyone</span>
+          <span class="acts"><button class="btn green" data-gacc="${g.id}">Play</button></span></li>`);
+      else if (g.status === "active") {
+        const opp = g.players[1 - i], mine = isMyTurn(g);
+        rows.push(`<li class="open ${viewGame && viewGame.id === g.id ? "viewing" : ""}" data-gopen="${g.id}">
+          <span>${info.icon} ${info.name} vs <b>${esc(pname(opp))}</b></span>
+          <span class="${mine ? "turn-yes" : "turn-no"}">${mine ? "Your turn!" : "Their turn"}</span></li>`);
+      }
+    });
+    $("#myGames").innerHTML = rows.join("") || '<li class="empty-state" style="display:block">No games yet. Challenge someone!</li>';
+
+    // rankings & results
+    const rec = {};
+    arcade.results.forEach(r => r.players.forEach(id => {
+      if (!byId(id)) return;
+      const x = rec[id] = rec[id] || { w: 0, l: 0, d: 0 };
+      if (r.winner === "draw") x.d++; else if (r.winner === id) x.w++; else x.l++;
+    }));
+    const ranked = Object.entries(rec).sort((a, b) => b[1].w - a[1].w || a[1].l - b[1].l);
+    $("#arcadeBoard").innerHTML = ranked.length ? ranked.map(([id, x], i) => `<tr class="${i === 0 ? "first" : ""}">
+      <td>${["🥇", "🥈", "🥉"][i] || i + 1}</td><td>${esc(pname(id))}</td><td class="num w">${x.w}</td><td class="num l">${x.l}</td><td class="num">${x.d}</td></tr>`).join("")
+      : '<tr><td colspan="5" class="empty-state">No finished games yet.</td></tr>';
+    $("#arcadeResults").innerHTML = [...arcade.results].sort((a, b) => b.updated - a.updated).slice(0, 8).map(r => {
+      const info = GAME_INFO[r.type], [a, b] = r.players.map(pname);
+      const txt = r.winner === "draw" ? `${esc(a)} and ${esc(b)} tied` : `<b>${esc(pname(r.winner))}</b> beat ${esc(r.winner === r.players[0] ? b : a)}`;
+      return `<li><span>${info.icon} ${txt}${r.stake && r.winner !== "draw" ? " ⭐" : ""}</span><time>${fmt(r.updated)}</time></li>`;
+    }).join("") || '<li class="empty-state" style="display:block">Nothing yet.</li>';
+
+    renderGameView();
+  }
+
+  function renderGameView() {
+    const box = $("#gameView"), g = viewGame;
+    if (!g) {
+      const n = arcade.games.filter(x => x.status === "active" && isMyTurn(x)).length;
+      box.innerHTML = `<h2>🕹️ The Arcade</h2><div class="empty-state">${n ? `It's your turn in ${plural(n, "game")}. Pick one from <b>Your Games</b>.`
+        : "Challenge a coworker, or open a game from <b>Your Games</b>.<br><br>Moves sync in a second or two, so keep this tab open while you play."}</div>`;
+      return;
+    }
+    const info = GAME_INFO[g.type], i = myIdx(g), opp = g.players[1 - i];
+    const tag = (k) => `<b>${esc(pname(g.players[k]))}</b>${g.players[k] === me.id ? " (you)" : ""}${info.marks[k] ? " " + info.marks[k] : ""}`;
+    let status, cls;
+    if (g.status === "done") {
+      cls = "won";
+      status = g.winner === "draw" ? "🤝 It's a tie!" : g.winner === me.id ? `🏆 You win${g.stake ? " a ⭐" : ""}!` : `${esc(pname(g.winner))} wins!`;
+      if (g.state.resigned != null) status += ` <span style="font-size:15px">(${esc(pname(g.players[g.state.resigned]))} resigned)</span>`;
+    } else if (isMyTurn(g)) {
+      cls = "mine";
+      status = g.type === "rps" ? "Make your pick!" : g.type === "bs" ? (g.state.phase === "setup" ? "Place your fleet!" : "Your turn: fire!") : "Your turn!";
+    } else { cls = "wait"; status = `Waiting for ${esc(pname(opp))}…`; }
+
+    let board = "";
+    const canMove = g.status === "active" && isMyTurn(g) && !gameBusy;
+    const line = g.state.line || [];
+    if (g.type === "ttt") {
+      board = `<div class="ttt">${g.state.board.map((v, k) => `<button data-cell="${k}" class="${line.includes(k) ? "win" : ""}"
+        ${!canMove || v ? "disabled" : ""} aria-label="Square ${k + 1}">${v ? info.marks[v - 1] : ""}</button>`).join("")}</div>`;
+    } else if (g.type === "c4") {
+      const cols = [];
+      for (let c = 0; c < 7; c++) {
+        let slots = "";
+        for (let r = 0; r < 6; r++) {
+          const k = r * 7 + c, v = g.state.board[k];
+          slots += `<span class="slot ${v ? "p" + v : ""} ${k === g.state.last ? "last" : ""} ${line.includes(k) ? "win" : ""}"></span>`;
+        }
+        cols.push(`<button data-col="${c}" ${!canMove || g.state.board[c] ? "disabled" : ""} aria-label="Column ${c + 1}">${slots}</button>`);
+      }
+      board = `<div class="c4">${cols.join("")}</div>`;
+    } else if (g.type === "bs") {
+      board = renderBattleship(g, i);
+    } else {
+      const s = g.state, mine = s.picks[i], theirs = s.picks[1 - i];
+      const sub = g.status !== "active" ? "" : mine ? `You picked ${RPS[mine]}. ${theirs ? "" : `Waiting for ${esc(pname(opp))}…`}`
+        : theirs ? `${esc(pname(opp))} has picked. Your move!` : "Both players pick in secret.";
+      board = `<div class="rps-score">${s.score[0]} – ${s.score[1]}</div>
+        <div class="note" style="text-align:center">First to 3 wins${sub ? " · " + sub : ""}</div>
+        <div class="rps-picks">${Object.keys(RPS).map(k => `<button data-pick="${k}" class="${mine === k ? "chosen" : ""}"
+          ${!canMove ? "disabled" : ""} aria-label="${{ r: "Rock", p: "Paper", s: "Scissors" }[k]}">${RPS[k]}</button>`).join("")}</div>
+        <ol class="rps-hist">${s.history.map((h, n) => `<li><span>Round ${n + 1}: ${RPS[h[0]]} vs ${RPS[h[1]]}</span>
+          <b>${h[2] < 0 ? "tie" : esc(pname(g.players[h[2]]))}</b></li>`).reverse().join("")}</ol>`;
+    }
+    box.innerHTML = `<div class="game-head"><h2>${info.icon} ${info.name}</h2>${g.stake ? '<span class="tag s">⭐ on the line</span>' : ""}</div>
+      <div class="vsline">${tag(0)} &nbsp;vs&nbsp; ${tag(1)}</div>
+      <div class="gstatus ${cls}">${status}</div>
+      ${board}
+      <div class="game-btns">
+        ${g.status === "active" ? '<button class="btn ghost" data-gres>🏳️ Resign</button>' : `<button class="btn red" data-grematch>🔁 Rematch</button>`}
+        <button class="btn ghost" data-gclose>Close</button>
+      </div>`;
+  }
+
+  // ---------- Battleship (client side: placing ships and drawing the boards) ----------
+  const FLEET = [["Carrier", 5], ["Battleship", 4], ["Cruiser", 3], ["Submarine", 3], ["Destroyer", 2]];
+  let bsDraft = null; // { gameId, ships: [[cells]...], across: true, hover: -1 }
+
+  function bsShipCells(start, size, across) {
+    const r = Math.floor(start / 10), c = start % 10, out = [];
+    for (let k = 0; k < size; k++) {
+      const rr = across ? r : r + k, cc = across ? c + k : c;
+      if (rr > 9 || cc > 9) return null;
+      out.push(rr * 10 + cc);
+    }
+    return out;
+  }
+  function bsRandomFleet() {
+    for (;;) {
+      const used = new Set(), ships = [];
+      let ok = true;
+      for (const [, size] of FLEET) {
+        let placed = null;
+        for (let t = 0; t < 200 && !placed; t++) {
+          const cells = bsShipCells(Math.floor(Math.random() * 100), size, Math.random() < .5);
+          if (cells && cells.every(c => !used.has(c))) placed = cells;
+        }
+        if (!placed) { ok = false; break; }
+        placed.forEach(c => used.add(c)); ships.push(placed);
+      }
+      if (ok) return ships;
+    }
+  }
+  function bsDraftFor(g) {
+    if (!bsDraft || bsDraft.gameId !== g.id) bsDraft = { gameId: g.id, ships: [], across: true, hover: -1 };
+    return bsDraft;
+  }
+
+  function bsGrid(cells, extra = "") {
+    const cols = "ABCDEFGHIJ";
+    let h = `<div class="bs-grid ${extra}"><span class="lbl"></span>${[...Array(10)].map((_, c) => `<span class="lbl">${c + 1}</span>`).join("")}`;
+    for (let r = 0; r < 10; r++) {
+      h += `<span class="lbl">${cols[r]}</span>`;
+      for (let c = 0; c < 10; c++) h += cells(r * 10 + c);
+    }
+    return h + "</div>";
+  }
+
+  function renderBattleship(g, i) {
+    const s = g.state, opp = 1 - i, done = g.status === "done";
+    // --- setup: place your fleet ---
+    if (s.phase === "setup" && !s.fleets[i] && !done) {
+      const d = bsDraftFor(g), used = new Set(d.ships.flat()), next = FLEET[d.ships.length];
+      const preview = next && d.hover >= 0 ? bsShipCells(d.hover, next[1], d.across) : null;
+      const bad = preview && preview.some(c => used.has(c));
+      const grid = bsGrid(k => {
+        let cls = used.has(k) ? "ship" : "";
+        if (preview && preview.includes(k)) cls += bad ? " pv-bad" : " pv";
+        if (next && d.hover >= 0 && !preview && k === d.hover) cls += " pv-bad";
+        return `<button class="${cls}" data-bsplace="${k}" ${next ? "" : "disabled"}></button>`;
+      }, "placing");
+      const list = FLEET.map(([n, sz], k) => `<li class="${k < d.ships.length ? "done" : k === d.ships.length ? "now" : ""}">${k < d.ships.length ? "✅" : "🚢"} ${n} (${sz})</li>`).join("");
+      return `<div class="note" style="text-align:center">Place your fleet in secret. Click a square to drop the next ship${next ? `: <b>${next[0]}</b> (${next[1]} long, ${d.across ? "across" : "down"})` : ""}.</div>
+        <div class="bs-wrap"><div>${grid}</div>
+          <div class="bs-side"><ul class="bs-fleet">${list}</ul>
+            <button class="btn ghost" data-bsrot>↻ Rotate (R)</button>
+            <button class="btn ghost" data-bsrand>🎲 Random</button>
+            <button class="btn ghost" data-bsclear>Clear</button>
+            <button class="btn green" data-bsready ${d.ships.length === FLEET.length && !gameBusy ? "" : "disabled"}>⚓ Ready!</button></div></div>`;
+    }
+    // --- battle (or waiting for the other fleet) ---
+    const myShips = s.fleets[i] || [], myCells = new Set(myShips.flatMap(sh => sh.cells));
+    const sunkMine = new Set(myShips.filter(sh => s.sunk[i].includes(sh.name)).flatMap(sh => sh.cells));
+    const theirShips = s.fleets[opp] || [], theirSunk = new Set(theirShips.filter(sh => s.sunk[opp].includes(sh.name)).flatMap(sh => sh.cells));
+    const theirCells = new Set(theirShips.flatMap(sh => sh.cells));
+    const myShotRes = new Map(s.shots[i].map((c, k) => [c, s.results[i][k] || "?"]));
+    const theirShots = new Set(s.shots[opp]);
+    const last = s.lastShot;
+    const canFire = s.phase === "play" && !done && s.turn === i && !gameBusy;
+    const enemy = bsGrid(k => {
+      const r = myShotRes.get(k);
+      let cls = theirSunk.has(k) ? "sunk" : theirCells.has(k) ? "ship" : "";
+      let mark = "";
+      if (r === "h") { cls += " hit"; mark = "💥"; } else if (r === "m") { cls += " miss"; mark = "•"; } else if (r === "?") { cls += " aim"; mark = "🎯"; }
+      if (last && last.by === i && last.cell === k) cls += " last";
+      return `<button class="${cls}" data-bsfire="${k}" ${canFire && !r ? "" : "disabled"}>${mark}</button>`;
+    }, canFire ? "firing" : "");
+    const mine = bsGrid(k => {
+      let cls = sunkMine.has(k) ? "sunk" : myCells.has(k) ? "ship" : "", mark = "";
+      if (theirShots.has(k)) { if (myCells.has(k)) { cls += " hit"; mark = "🔥"; } else { cls += " miss"; mark = "•"; } }
+      if (last && last.by === opp && last.cell === k) cls += " last";
+      return `<span class="${cls}">${mark}</span>`;
+    }, "small");
+    let news = "";
+    if (s.phase === "setup") news = s.ready && s.ready[opp] ? "Both fleets are almost ready…" : `Your fleet is in position. Waiting for ${esc(pname(g.players[opp]))} to place theirs…`;
+    else if (last) {
+      const shooter = last.by === i ? "You" : esc(pname(g.players[opp]));
+      news = last.sunk ? `${last.by === i ? "🚢 You sank their" : `☠️ ${shooter} sank your`} ${last.sunk}!`
+        : last.hit ? `💥 ${shooter} hit${last.by === i ? "" : " your ship"}!` : `💦 ${shooter} missed.`;
+    }
+    const left = (n) => `${FLEET.length - s.sunk[n].length} of ${FLEET.length} ships afloat`;
+    return `<div class="bs-news">${news}</div>
+      <div class="bs-boards">
+        <div><div class="bs-title">🎯 Enemy waters <small>${left(opp)}</small></div>${enemy}</div>
+        <div><div class="bs-title">🛳️ Your fleet <small>${left(i)}</small></div>${mine}</div>
+      </div>`;
+  }
+
+  $("#gameView").addEventListener("mouseover", (ev) => {
+    const c = ev.target.closest("[data-bsplace]");
+    if (!c || !bsDraft || +c.dataset.bsplace === bsDraft.hover) return;
+    bsDraft.hover = +c.dataset.bsplace; renderGameView();
+  });
+  $("#gameView").addEventListener("mouseleave", () => { if (bsDraft && bsDraft.hover >= 0) { bsDraft.hover = -1; renderGameView(); } });
+  document.addEventListener("keydown", (ev) => {
+    if ((ev.key === "r" || ev.key === "R") && bsDraft && viewGame && viewGame.type === "bs" && gamesTabOpen()
+        && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { bsDraft.across = !bsDraft.across; renderGameView(); }
+  });
+  function bsClick(t) {
+    const g = viewGame, d = bsDraft;
+    if (t.dataset.bsplace != null && d) {
+      const next = FLEET[d.ships.length]; if (!next) return true;
+      const cells = bsShipCells(+t.dataset.bsplace, next[1], d.across), used = new Set(d.ships.flat());
+      if (!cells || cells.some(c => used.has(c))) { toast("That ship doesn't fit there. Try another spot or rotate (R)."); return true; }
+      d.ships.push(cells); renderGameView(); return true;
+    }
+    if (t.hasAttribute("data-bsrot") && d) { d.across = !d.across; renderGameView(); return true; }
+    if (t.hasAttribute("data-bsrand") && d) { d.ships = bsRandomFleet(); renderGameView(); return true; }
+    if (t.hasAttribute("data-bsclear") && d) { d.ships = []; renderGameView(); return true; }
+    if (t.hasAttribute("data-bsready") && d) { makeMove({ fleet: d.ships }); return true; }
+    if (t.dataset.bsfire != null) { makeMove({ cell: +t.dataset.bsfire }); return true; }
+    return false;
+  }
+
+  async function makeMove(move) {
+    const g = viewGame;
+    if (!g || gameBusy || !isMyTurn(g)) return;
+    const i = myIdx(g);
+    // show the move right away; the server's answer replaces it a moment later
+    if (g.type === "ttt") g.state.board[move.cell] = i + 1;
+    if (g.type === "c4") { for (let r = 5; r >= 0; r--) if (!g.state.board[r * 7 + move.col]) { g.state.board[r * 7 + move.col] = i + 1; g.state.last = r * 7 + move.col; break; } }
+    if (g.type === "rps") g.state.picks[i] = move.pick;
+    if (g.type === "bs" && move.fleet) g.state.fleets[i] = move.fleet.map((cells, k) => ({ name: FLEET[k][0], size: FLEET[k][1], cells }));
+    if (g.type === "bs" && move.cell != null) { g.state.shots[i].push(move.cell); }
+    if (g.type !== "rps" && !(g.type === "bs" && move.fleet)) g.state.turn = 1 - i;
+    gameBusy = true; renderGameView();
+    const res = await arcadeCall({ cmd: "move", id: g.id, move });
+    gameBusy = false;
+    if (!res) arcadeCall({ cmd: "get", id: g.id }); // rejected: reload the real board
+    else renderGameView();
+  }
+
+  $("#gameView").addEventListener("click", (ev) => {
+    const t = ev.target.closest("button"); if (!t || t.disabled) return;
+    if (bsClick(t)) return;
+    if (t.dataset.cell != null) makeMove({ cell: +t.dataset.cell });
+    else if (t.dataset.col != null) makeMove({ col: +t.dataset.col });
+    else if (t.dataset.pick) makeMove({ pick: t.dataset.pick });
+    else if (t.hasAttribute("data-gres")) {
+      if (confirm("Resign this game? Your opponent wins.")) arcadeCall({ cmd: "resign", id: viewGame.id });
+    } else if (t.hasAttribute("data-grematch")) {
+      const g = viewGame, opp = g.players[1 - myIdx(g)];
+      arcadeCall({ cmd: "create", game: g.type, opponent: opp, stake: g.stake }).then(r => r && toast(`🔁 Rematch sent to ${pname(opp)}`));
+    } else if (t.hasAttribute("data-gclose")) { viewGame = null; renderArcade(); }
+  });
+
+  $("#myGames").addEventListener("click", async (ev) => {
+    const acc = ev.target.closest("[data-gacc]"), dec = ev.target.closest("[data-gdec]"), open = ev.target.closest("[data-gopen]");
+    if (acc) {
+      const res = await arcadeCall({ cmd: "accept", id: acc.dataset.gacc });
+      if (res && res.game) { viewGame = res.game; renderArcade(); toast("🎮 Game on!"); }
+    } else if (dec) {
+      const g = arcade.games.find(x => x.id === dec.dataset.gdec);
+      if (g && confirm(myIdx(g) === 0 ? "Cancel this challenge?" : "Decline this challenge?")) arcadeCall({ cmd: "decline", id: g.id });
+    } else if (open) {
+      viewGame = arcade.games.find(x => x.id === open.dataset.gopen) || null;
+      renderArcade();
+      if (viewGame) arcadeCall({ cmd: "get", id: viewGame.id });
+    }
+  });
+
+  $("#gamePicks").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-game]"); if (!b) return;
+    gamePick = b.dataset.game;
+    $("#gamePicks").querySelectorAll("button").forEach(x => x.classList.toggle("active", x === b));
+  });
+  $("#chSend").addEventListener("click", async () => {
+    const opp = $("#chOpp").value, btn = $("#chSend");
+    btn.disabled = true;
+    const res = await arcadeCall({ cmd: "create", game: gamePick, opponent: opp, stake: $("#chStake").checked });
+    btn.disabled = false;
+    if (res) toast(`⚔️ ${GAME_INFO[gamePick].name} challenge sent to ${opp ? pname(opp) : "everyone"}!`);
+  });
+
+  // Fast updates while you're watching a game, slower ones for the game lists.
+  let arcadeTick = 0;
+  setInterval(() => {
+    if (!API_URL || !token || !me || me.id === "admin" || document.hidden || !gamesTabOpen()) return;
+    arcadeTick++;
+    if (viewGame && viewGame.status === "active" && !gameBusy) {
+      // every 2s while waiting on the other player; every 6s on your own turn (catches a resign)
+      if (!isMyTurn(viewGame) || arcadeTick % 3 === 0) arcadeCall({ cmd: "get", id: viewGame.id });
+    } else if (arcadeTick % 2 === 0) arcadeCall({ cmd: "list" });
+  }, 2000);
+
+  function renderAll() { renderEmployees(); renderPong(); renderMtg(); renderPulls(); renderStats(); renderFeed(); if (gamesTabOpen()) renderArcade(); }
   renderMtgRows();
   renderAll();
   if (API_URL) {
-    setStatus("loading");
-    refresh(true);
-    setInterval(() => { if (!document.hidden) refresh(); }, 20000); // pick up other people's changes
+    if (token) { setStatus("loading"); refresh(true); }
+    else signedOut();
+    setInterval(() => { if (!document.hidden) refresh(); }, 20000); // pick up changes + tell others you're here
     document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
   } else {
     setStatus("local");
+    document.body.classList.add("is-admin"); // browser-only mode: no logins, everything unlocked
   }
 })();
 </script>

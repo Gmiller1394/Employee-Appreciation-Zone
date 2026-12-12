@@ -2,33 +2,32 @@
 
 A breakroom corkboard for workplace glory.
 
-- ⭐⭐⭐ **3 gold stars = 🍺 1 light beer**
-- 💠 **1 platinum star = 🃏 1 Pokémon booster pack**
-- 🏓 Ping pong tracker for singles and doubles, with leaderboards for players and teams
+- ⭐⭐⭐ **3 gold stars = 🍺 1 light beer** · 🔁 **10 gold stars = 💠 1 platinum star**
+- 💠 **1 platinum star = 🃏 1 Pokémon or 🧙 Magic booster pack**
+- 🏓 Ping pong tracker (singles and doubles) · 🧙 Magic game tracker (1v1, 1v1v1, 1v1v1v1, 2v2)
+- 🎴 Card pull wall (Pokémon via TCGdex, Magic via Scryfall) · 📊 Stats and joke awards
+- 🔐 Personal logins with a "who's online" list
 
-It's one static page (`index.html`), hosted for free on GitHub Pages. Employees, stars and matches are saved in a free Google Sheet through a small Google Apps Script (`google-apps-script/Code.gs`).
+It's one static page (`index.html`), hosted for free on GitHub Pages. Everything is saved in a free Google Sheet through a small Google Apps Script (`google-apps-script/Code.gs`).
 
 ---
 
 ## 1. Set up the Google Sheet "database" (one time, about 5 minutes)
 
-1. Go to [sheets.new](https://sheets.new) and name the sheet something like **Employee Appreciation Zone DB**.
+1. Go to [sheets.new](https://sheets.new) (or upload `google-apps-script/Employee-Appreciation-Zone-DB.xlsx` and use **File → Save as Google Sheets**).
 2. In the sheet, open **Extensions → Apps Script**.
 3. Delete what's in `Code.gs`, paste in the whole contents of `google-apps-script/Code.gs` from this repo, and click **Save** 💾.
 4. In the function dropdown at the top, pick **`setup`** and click **Run**. Google asks you to authorize it:
    - Choose your account → **Advanced** → **Go to (project name) (unsafe)** → **Allow**.
      (The "unsafe" warning appears because you wrote the script yourself and Google hasn't reviewed it.)
-   - This creates three tabs: **Employees**, **Matches** and **Feed**.
-5. **Set a passcode (recommended).** Click ⚙️ **Project Settings** → **Script Properties** → **Add script property**:
-   - Property: `PASSCODE`
-   - Value: a long passphrase that only the office knows (don't reuse any example you've seen written down, including in this repo)
+5. **Set the admin password.** Click ⚙️ **Project Settings** → **Script Properties** → **Add script property**:
+   - Property: `ADMIN_PASSCODE`
+   - Value: a long passphrase only you know (don't reuse any example written down anywhere, including in this repo)
 
-   Without it, anyone who finds the URL can change the data, and the URL is visible in this public repo.
-
-   Add a second property, `ADMIN_PASSCODE`, with a different passphrase. It's required every time someone clicks **Start new season** or **Import backup**, and browsers never remember it.
+   This is the password for the built-in **admin** login. It never goes in the repo.
 6. Click **Deploy → New deployment** → ⚙️ **Select type → Web app**:
    - Execute as: **Me**
-   - Who has access: **Anyone**
+   - Who has access: **Anyone** (the page needs to reach it; logins control everything else)
    - Click **Deploy** and copy the **Web app URL** (it ends in `/exec`).
 
 ## 2. Connect the page
@@ -39,21 +38,32 @@ Open `index.html`, find this line near the top of the `<script>`, and paste in y
 const API_URL = "https://script.google.com/macros/s/XXXXXXXX/exec";
 ```
 
-Commit and push. The footer of the page should say **☁️ Synced with Google Sheets**. The first time someone makes a change, the page asks for the passcode and remembers it in that browser.
-
-> Moving data you already entered: before adding the URL, click **Export backup** at the bottom of the old page. After connecting, click **Import backup** and pick that file.
+Commit and push.
 
 ## 3. Publish with GitHub Pages
 
 Repo **Settings → Pages → Build and deployment**: Source **Deploy from a branch**, Branch **main** / **(root)**, then **Save**. After a minute the site is live at
 `https://<your-username>.github.io/Employee-Appreciation-Zone/`.
 
+## 4. Give everyone a login
+
+1. Open the site and clock in with name **`admin`** and your `ADMIN_PASSCODE`.
+2. Add everyone on the **Star Board** (their name there is their login name).
+3. Click **🛡️ Admin** at the top. For each person, click **Give starting PIN** and tell them that PIN privately.
+4. Each person clocks in with their name and starting PIN, then picks their own PIN.
+5. Tick **admin** next to your own name so you can do admin things from your personal login too.
+
+**Forgot a PIN?** In the Admin panel, click **Reset PIN** and give them a new starting PIN. It also signs them out everywhere.
+
 ---
 
 ## Good to know
 
+- **Who can see what:** Nothing is visible without logging in. Admins can also remove people, start a new season and import backups.
+- **Where PINs live:** Only as salted hashes in the script's Script Properties, never in the sheet or this repo. Wrong PINs are limited to 5 tries, then that login pauses for 15 minutes. Fine for office fun, but don't reuse a real password as a PIN.
+- **Staying logged in:** A login lasts 30 days on that browser, or until **Clock out**.
+- **Renaming someone** changes their login name too.
 - **Editing by hand:** You can change numbers or names directly in the sheet. The page picks up changes within about 20 seconds. Don't change the `id` columns.
-- **Updating `Code.gs` later:** Paste in the new code, then go to **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy**. The URL stays the same.
-- **Who can see what:** Anyone with the URL can *view* the board, which only holds names, stars and match results. Making *changes* requires the passcode.
-- **Speed:** Changes show on screen instantly and save in the background in about 1–2 seconds. Google's free quotas are far more than an office will use.
-- **No URL set?** The page still works, but data is saved only in each person's own browser.
+- **Updating `Code.gs` later:** Paste in the new code, then go to **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy**. The URL stays the same. Archive any older deployments.
+- **Seeing an old version after an update?** Press **Ctrl + F5** (Mac: **Cmd + Shift + R**). Browsers keep GitHub Pages copies for about 10 minutes.
+- **No URL set?** The page still works with no logins, but data is saved only in that browser.
