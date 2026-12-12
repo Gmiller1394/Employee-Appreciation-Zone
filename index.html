@@ -381,6 +381,94 @@
   .bs-title { font-weight: bold; font-family: Georgia, serif; margin-bottom: 6px; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
   .bs-title small { font-family: inherit; font-weight: normal; color: var(--muted); font-size: 12px; }
   .bs-news { text-align: center; font-weight: bold; min-height: 22px; margin-bottom: 10px; }
+  /* ---------- Themes (the admin picks one for everyone) ---------- */
+  header, main, footer, .userbar { position: relative; z-index: 1; }
+  #fx { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  #fx span { position: absolute; top: -8vh; animation: fx-fall linear infinite; will-change: transform; line-height: 1; }
+  @keyframes fx-fall {
+    0% { transform: translate3d(0, -8vh, 0) rotate(0deg); }
+    50% { transform: translate3d(var(--sway), 52vh, 0) rotate(180deg); }
+    100% { transform: translate3d(0, 115vh, 0) rotate(360deg); }
+  }
+  #decor > * { position: fixed; pointer-events: none; z-index: 0; }
+  .lights { display: none; }
+  @media (prefers-reduced-motion: reduce) { #fx { display: none; } .lights span { animation: none !important; } }
+  .theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
+  .theme-opt { font: inherit; border: 3px solid transparent; border-radius: 8px; padding: 0; cursor: pointer; background: #fff; overflow: hidden; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+  .theme-opt .sw { height: 70px; display: flex; align-items: center; justify-content: center; font-size: 34px; }
+  .theme-opt b { display: block; padding: 6px 4px; font-size: 14px; color: var(--ink); }
+  .theme-opt.on { border-color: var(--green); }
+  .theme-opt.on b::after { content: " ✓"; color: var(--green); }
+
+  /* Christmas */
+  body.theme-christmas { background-color: #1d4d2c;
+    background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 14px, transparent 14px 28px), radial-gradient(rgba(255,255,255,.12) 1px, transparent 1.5px);
+    background-size: auto, 9px 9px; }
+  body.theme-christmas .banner h1, body.theme-christmas .timecard h1 { color: #c62828; text-shadow: 2px 2px 0 #fff, 4px 4px 0 #2e7d32; }
+  body.theme-christmas .timecard { border-top-color: #c62828; }
+  body.theme-christmas .pin { background: radial-gradient(circle at 35% 35%, #9be59b, #1f7a2e 70%); }
+  body.theme-christmas .emp:nth-child(even) .pin { background: radial-gradient(circle at 35% 35%, #ff8a8a, #b51f1f 70%); }
+  body.theme-christmas .lights { display: flex; justify-content: space-between; max-width: 1100px; margin: 0 auto 6px; padding: 0 20px; height: 24px; position: relative;
+    border-top: 2px solid #0e2a17; border-radius: 50% 50% 0 0 / 14px 14px 0 0; }
+  .lights span { width: 10px; height: 15px; margin-top: 2px; border-radius: 50% 50% 45% 45%; background: var(--c); box-shadow: 0 0 10px 2px var(--c);
+    animation: twinkle 1.4s ease-in-out infinite alternate; animation-delay: var(--d); }
+  @keyframes twinkle { to { opacity: .3; box-shadow: none; } }
+
+  /* Snow day */
+  body.theme-snow { background-color: #d6e8f5; background-attachment: fixed;
+    background-image: radial-gradient(rgba(255,255,255,.75) 1.5px, transparent 2px), linear-gradient(180deg, #a9cbe8, #eef6fc);
+    background-size: 16px 16px, auto; }
+  body.theme-snow .banner h1, body.theme-snow .timecard h1 { color: #1e5aa8; text-shadow: 2px 2px 0 #fff, 4px 4px 0 #9cc8ec; }
+  body.theme-snow .timecard { border-top-color: #1e5aa8; }
+  body.theme-snow .pin { background: radial-gradient(circle at 35% 35%, #bfe0ff, #2d6cdf 70%); }
+  body.theme-snow .section-title { color: #17406f; }
+  body.theme-snow #decor .drift { left: 0; right: 0; bottom: 0; height: 70px;
+    background: radial-gradient(ellipse 120px 50px at 10% 100%, #fff 98%, transparent), radial-gradient(ellipse 180px 60px at 40% 100%, #fff 98%, transparent),
+      radial-gradient(ellipse 140px 45px at 70% 100%, #fff 98%, transparent), radial-gradient(ellipse 200px 65px at 98% 100%, #fff 98%, transparent);
+    filter: drop-shadow(0 -2px 3px rgba(30,90,168,.15)); }
+
+  /* Easter */
+  body.theme-easter { background-color: #f3ecff;
+    background-image: radial-gradient(#ffd0e6 3px, transparent 3.5px), radial-gradient(#c9f2d9 3px, transparent 3.5px), radial-gradient(#fff2a8 2px, transparent 2.5px);
+    background-size: 30px 30px, 30px 30px, 30px 30px; background-position: 0 0, 15px 15px, 7px 22px; }
+  body.theme-easter .banner h1, body.theme-easter .timecard h1 { color: #e05297; text-shadow: 2px 2px 0 #fff, 4px 4px 0 #ffd54f; }
+  body.theme-easter .timecard { border-top-color: #e05297; }
+  body.theme-easter .pin { background: radial-gradient(circle at 35% 35%, #ffe9a8, #f0a500 70%); }
+  body.theme-easter .emp:nth-child(3n) .pin { background: radial-gradient(circle at 35% 35%, #ffc7e0, #e05297 70%); }
+  body.theme-easter .emp:nth-child(3n+1) .pin { background: radial-gradient(circle at 35% 35%, #c8f5d6, #2f9e5b 70%); }
+  body.theme-easter .section-title { color: #6a3d8f; }
+  body.theme-easter #decor .grass { left: 0; right: 0; bottom: 0; height: 34px; font-size: 22px; white-space: nowrap; overflow: hidden; text-align: center;
+    background: linear-gradient(180deg, transparent, #9be59b 60%); letter-spacing: 6px; }
+
+  /* Halloween */
+  body.theme-halloween { background-color: #22122e; background-attachment: fixed;
+    background-image: radial-gradient(rgba(255,140,0,.12) 1px, transparent 1.5px), radial-gradient(circle at 85% 12%, rgba(255,230,160,.35), transparent 120px), linear-gradient(180deg, #2b143b, #120818);
+    background-size: 11px 11px, auto, auto; }
+  body.theme-halloween .banner, body.theme-halloween .timecard { background: #fff3e0; }
+  body.theme-halloween .banner h1, body.theme-halloween .timecard h1 { color: #ff7a00; text-shadow: 2px 2px 0 #2b0f3a, 4px 4px 0 #7b2cbf; }
+  body.theme-halloween .timecard { border-top-color: #ff7a00; }
+  body.theme-halloween .pin { background: radial-gradient(circle at 35% 35%, #ffc78a, #e65c00 70%); }
+  body.theme-halloween .emp:nth-child(even) .pin { background: radial-gradient(circle at 35% 35%, #c9a3ff, #5b2a8c 70%); }
+  body.theme-halloween #decor .web { top: 0; font-size: 90px; opacity: .45; line-height: 1; }
+  body.theme-halloween #decor .web.l { left: -10px; }
+  body.theme-halloween #decor .web.r { right: -10px; transform: scaleX(-1); }
+
+  /* Light text on the dark themes */
+  body.theme-christmas .section-title, body.theme-halloween .section-title,
+  body.theme-christmas footer, body.theme-halloween footer { color: #f6efe3; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+  body.theme-christmas footer .btn.ghost, body.theme-halloween footer .btn.ghost { color: #f6efe3; }
+  .rw-presets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+  .rw-presets .btn { background: #fff8e1; color: var(--ink); padding: 5px 10px; font-size: 13px; }
+  #rewardsForm h3 { font-family: Georgia, serif; margin: 14px 0 6px; font-size: 17px; }
+  #rewardsForm h3 small { font-family: inherit; font-weight: normal; color: var(--muted); font-size: 13px; }
+  .rw-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+  .rw-row label { display: flex; flex-direction: column; font-size: 12px; font-weight: bold; color: var(--muted); gap: 3px; }
+  .rw-row label.grow { flex: 1; min-width: 180px; }
+  .rw-row input { font: inherit; font-size: 15px; padding: 7px 9px; border: 2px solid #d8c9a8; border-radius: 4px; width: 100%; }
+  .rw-row input[type=number] { width: 110px; }
+  .rw-row input.rw-icon { width: 64px; text-align: center; font-size: 20px; }
+  .rw-preview { background: #fff59d; padding: 10px 14px; margin-top: 10px; font-weight: bold; box-shadow: var(--shadow); transform: rotate(-.5deg); }
+  .reward .pack-btns .btn { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #toast {
     position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(120px);
     background: var(--ink); color: var(--paper); padding: 12px 20px; border-radius: 6px;
@@ -448,22 +536,74 @@
   </div>
 </div>
 
+<div id="fx" aria-hidden="true"></div>
+<div id="decor" aria-hidden="true"></div>
+<div class="modal" id="rewardsPanel" hidden>
+  <div class="card" style="position:relative">
+    <button class="btn ghost close" id="rewardsClose" title="Close">✕</button>
+    <h2>🎁 Rewards</h2>
+    <p class="note" style="margin-top:0">Choose what stars can be cashed in for. Stars people already have count toward the new rewards right away.
+      The price is only used for the joke "liability" totals on the Stats tab.</p>
+    <div class="rw-presets"><span class="note" style="margin:0">Quick ideas:</span>
+      <button class="btn ghost" data-preset="default">🍺 Beer &amp; booster packs</button>
+      <button class="btn ghost" data-preset="coffee">☕ Coffee &amp; lunch</button>
+      <button class="btn ghost" data-preset="treats">🍩 Treats &amp; perks</button>
+    </div>
+    <form id="rewardsForm">
+      <h3>⭐ Gold star reward</h3>
+      <div class="rw-row">
+        <label>Icon<input type="text" id="rwGoldIcon" maxlength="8" class="rw-icon"></label>
+        <label class="grow">Name<input type="text" id="rwGoldName" maxlength="30" placeholder="e.g. Light Beer"></label>
+        <label>Costs (gold ⭐)<input type="number" id="rwGoldCost" min="1" max="50"></label>
+        <label>Price $<input type="number" id="rwGoldPrice" min="0" max="10000" step="0.01"></label>
+      </div>
+      <h3>💠 Platinum star rewards <small>(each costs 1 💠)</small></h3>
+      <div class="rw-row">
+        <label>Icon<input type="text" id="rwP1Icon" maxlength="8" class="rw-icon"></label>
+        <label class="grow">Choice 1<input type="text" id="rwP1Name" maxlength="30" placeholder="e.g. Pokémon Booster Pack"></label>
+        <label>Price $<input type="number" id="rwP1Price" min="0" max="10000" step="0.01"></label>
+      </div>
+      <div class="rw-row">
+        <label>Icon<input type="text" id="rwP2Icon" maxlength="8" class="rw-icon"></label>
+        <label class="grow">Choice 2 <small>(leave blank for just one choice)</small><input type="text" id="rwP2Name" maxlength="30" placeholder="optional"></label>
+        <label>Price $<input type="number" id="rwP2Price" min="0" max="10000" step="0.01"></label>
+      </div>
+      <h3>🔁 Trading</h3>
+      <div class="rw-row">
+        <label>Gold ⭐ per 1 platinum 💠<input type="number" id="rwTrade" min="2" max="100"></label>
+      </div>
+      <div class="rw-preview" id="rwPreview"></div>
+      <div class="game-btns"><button class="btn ghost" type="button" id="rewardsCancel">Cancel</button><button class="btn green" type="submit">Save rewards</button></div>
+    </form>
+  </div>
+</div>
+<div class="modal" id="themePanel" hidden>
+  <div class="card" style="position:relative">
+    <button class="btn ghost close" id="themeClose" title="Close">✕</button>
+    <h2>🎨 Site Theme</h2>
+    <p class="note" style="margin-top:0">Changes the look for everyone. Other people see it within about 20 seconds.</p>
+    <div class="theme-grid" id="themeGrid"></div>
+  </div>
+</div>
 <header>
+  <div class="lights" id="lights" aria-hidden="true"></div>
   <div class="banner">
     <span class="pin"></span>
     <h1>⭐ EMPLOYEE APPRECIATION ZONE ⭐</h1>
     <p>Where hard work is rewarded with beverages and cardboard collectibles.</p>
   </div>
   <div class="rates">
-    <div class="rate">⭐⭐⭐ 3 Gold Stars = 🍺 1 Light Beer</div>
-    <div class="rate">💠 1 Platinum Star = 🃏 1 Pokémon or 🧙 Magic Booster Pack</div>
-    <div class="rate">🔁 10 Gold Stars → 💠 1 Platinum Star</div>
+    <div class="rate" id="rateGold"></div>
+    <div class="rate" id="ratePlat"></div>
+    <div class="rate" id="rateTrade"></div>
     <div class="rate">🏓 Ping Pong glory = priceless</div>
   </div>
   <div class="userbar" id="userbar" hidden>
     <div class="online"><b id="onlineCount">🟢 online</b> <span id="onlineList"></span></div>
     <div class="who">👋 <b id="meName"></b>
       <button class="btn ghost admin-only" id="adminBtn">🛡️ Admin</button>
+      <button class="btn ghost admin-only" id="rewardsBtn">🎁 Rewards</button>
+      <button class="btn ghost admin-only" id="themeBtn">🎨 Theme</button>
       <button class="btn ghost" id="changePinBtn">🔑 Change PIN</button>
       <button class="btn ghost" id="logoutBtn">Clock out</button></div>
   </div>
@@ -676,7 +816,7 @@
       <div class="card">
         <h2>📈 Appreciation Index</h2>
         <div class="bars" id="starBars"></div>
-        <div class="note">Lifetime points: 1 per gold star, 10 per platinum star, including stars already cashed in for beers and packs.</div>
+        <div class="note" id="ptsNote"></div>
       </div>
       <div class="card">
         <h2>⚔️ Head-to-Head</h2>
@@ -722,6 +862,8 @@
 
 <footer>
   <span id="syncStatus"></span> ·
+  <button class="btn ghost admin-only" id="rewardsBtn2">🎁 Rewards</button>
+  <button class="btn ghost admin-only" id="themeBtn2">🎨 Theme</button>
   <button class="btn ghost" id="exportBtn">Export backup</button>
   <button class="btn ghost admin-only" id="importBtn">Import backup</button>
   <button class="btn ghost admin-only" id="resetBtn">Start new season (reset scores)</button>
@@ -735,15 +877,37 @@
   // =====================================================================
   // GOOGLE SHEETS SYNC: paste your Apps Script Web App URL between the quotes.
   // See README.md for setup. Leave it "" to save in this browser only.
-  const API_URL = "https://script.google.com/macros/s/AKfycbw5g2x_wM8wgoBzRSnLWyd8Zn71bDqxZLYalNCws3ZY9BUKaz1oiSbdGFwURjX-S53Z/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbyGVUp1Yp9UkWsZyn3D0sFSue8xaRSBVivq6K0FLxolTD0WVCrkbDYCSBeueQQMaA5T/exec";
   // =====================================================================
 
   const KEY = "employee-appreciation-zone-v1";
 
   // ===== Shared update logic (identical copy in index.html and google-apps-script/Code.gs) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
-  var GOLD_PER_BEER = 3;
-  var GOLD_PER_PLAT = 10; // gold stars traded for 1 platinum star
+  // Rewards are set by the admin. These are the defaults (the original beer & booster packs).
+  var DEFAULT_REWARDS = {
+    gold: { name: "Light Beer", icon: "🍺", cost: 3, price: 1.5 },
+    plat: [{ name: "Pokémon Booster Pack", icon: "⚡", price: 4.99 }, { name: "Magic Booster Pack", icon: "🧙", price: 4.99 }],
+    trade: 10
+  };
+  function cleanRewards(r) {
+    r = r || {};
+    var d = DEFAULT_REWARDS, g = r.gold || {};
+    var txt = function (v, n, def) { v = Array.from(String(v == null ? "" : v).replace(/\s+/g, " ").trim()).slice(0, n).join(""); return v || def; };
+    var whole = function (v, lo, hi, def) { v = Math.round(Number(v)); return v >= lo && v <= hi ? v : def; };
+    var money = function (v, def) { v = Number(v); return v >= 0 && v <= 10000 ? Math.round(v * 100) / 100 : def; };
+    var src = Array.isArray(r.plat) ? r.plat : d.plat;
+    var plat = [0, 1].map(function (k) {
+      var p = src[k];
+      if (!p || !String(p.name || "").trim()) return null; // a blank second prize turns it off
+      return { name: txt(p.name, 30, d.plat[k].name), icon: txt(p.icon, 4, "🎁"), price: money(p.price, 0) };
+    });
+    if (!plat[0]) plat[0] = d.plat[0];
+    return { gold: { name: txt(g.name, 30, d.gold.name), icon: txt(g.icon, 4, d.gold.icon), cost: whole(g.cost, 1, 50, d.gold.cost), price: money(g.price, d.gold.price) },
+      plat: plat, trade: whole(r.trade, 2, 100, d.trade) };
+  }
+  function rewards(s) { return (s && s.settings && s.settings.rewards) || cleanRewards(null); }
+  var THEMES = ["default", "christmas", "snow", "easter", "halloween"];
 
   function normMatch(m) {
     if (!Array.isArray(m.w)) m.w = String(m.w || "").split(",").filter(Boolean);
@@ -769,6 +933,9 @@
     if (!op || typeof op !== "object") return s;
     if (!s.pulls) s.pulls = [];
     if (!s.mtgGames) s.mtgGames = [];
+    if (!s.settings) s.settings = { theme: "default" };
+    if (!s.settings.rewards) s.settings.rewards = cleanRewards(null);
+    var R = s.settings.rewards;
     var str = function (v, n) { return String(v == null ? "" : v).slice(0, n); };
     var num = function (v) { return Math.max(0, Math.floor(Number(v) || 0)); };
     var find = function (id) { return s.employees.find(function (e) { return e.id === id; }); };
@@ -832,10 +999,11 @@
         break;
       case "redeemBeer":
         e = find(op.id);
-        if (e && e.gold >= GOLD_PER_BEER) { e.gold -= GOLD_PER_BEER; e.beersClaimed++; }
+        if (e && e.gold >= R.gold.cost) { e.gold -= R.gold.cost; e.beersClaimed++; }
         break;
       case "redeemPack":
         e = find(op.id);
+        if (op.kind === "mtg" && !R.plat[1]) break; // second prize is turned off
         if (e && e.plat > 0) { e.plat--; if (op.kind === "mtg") e.mtgPacksClaimed++; else e.packsClaimed++; }
         break;
       case "addMatch": {
@@ -856,7 +1024,7 @@
         break;
       case "tradeGold":
         e = find(op.id);
-        if (e && e.gold >= GOLD_PER_PLAT) { e.gold -= GOLD_PER_PLAT; e.plat++; }
+        if (e && e.gold >= R.trade) { e.gold -= R.trade; e.plat++; }
         break;
       case "addPull": {
         var p = cleanPull(op.pull);
@@ -864,6 +1032,12 @@
         if (s.pulls.length > 1000) s.pulls = s.pulls.slice(-1000);
         break;
       }
+      case "setRewards":
+        s.settings.rewards = cleanRewards(op.rewards);
+        break;
+      case "setTheme":
+        if (THEMES.indexOf(op.theme) >= 0) s.settings.theme = op.theme;
+        break;
       case "moveEmployee": {
         // Drag-and-drop on the Star Board: move one card in front of another (or to the end).
         var from = -1, to = -1, k;
@@ -896,6 +1070,8 @@
           s.feed = (n.feed || []).slice(0, 200).map(function (f) { return { t: Number(f.t) || Date.now(), msg: str(f.msg, 300), by: str(f.by, 40) }; });
           s.pulls = (n.pulls || []).map(cleanPull).filter(Boolean);
           s.mtgGames = (n.mtgGames || []).map(cleanGame).filter(Boolean);
+          if (n.settings && THEMES.indexOf(n.settings.theme) >= 0) s.settings.theme = n.settings.theme;
+          if (n.settings && n.settings.rewards) s.settings.rewards = cleanRewards(n.settings.rewards);
         }
         break;
       }
@@ -1245,8 +1421,8 @@
       return;
     }
     grid.innerHTML = list.map((e, i) => {
-      const beers = Math.floor(e.gold / GOLD_PER_BEER);
-      const toward = e.gold % GOLD_PER_BEER;
+      const beers = Math.floor(e.gold / RW().gold.cost);
+      const toward = e.gold % RW().gold.cost;
       const tilt = (([...e.id].reduce((a, c) => a + c.charCodeAt(0), 0) % 5) - 2) * 0.6; // tilt follows the person, not the position
       return `
       <div class="card emp" style="--tilt:${tilt}deg" data-id="${e.id}">
@@ -1274,10 +1450,10 @@
           </div>
         </div>
         <div class="stars">${starRow(e.gold, "g", "★")}</div>
-        <div class="row" style="margin-bottom:2px"><small>${toward}/${GOLD_PER_BEER} toward next beer</small></div>
-        <div class="meter"><div style="width:${(toward / GOLD_PER_BEER) * 100}%"></div></div>
-        <button class="btn plat trade" data-act="trade" ${e.gold >= GOLD_PER_PLAT ? "" : "disabled"}
-          title="Trade ${GOLD_PER_PLAT} gold stars for 1 platinum star">🔁 Trade ${GOLD_PER_PLAT} ⭐ for 1 💠${e.gold >= GOLD_PER_PLAT ? "" : ` (${GOLD_PER_PLAT - e.gold} more)`}</button>
+        <div class="row" style="margin-bottom:2px"><small>${toward}/${RW().gold.cost} toward next ${esc(RW().gold.name)}</small></div>
+        <div class="meter"><div style="width:${(toward / RW().gold.cost) * 100}%"></div></div>
+        <button class="btn plat trade" data-act="trade" ${e.gold >= RW().trade ? "" : "disabled"}
+          title="Trade ${RW().trade} gold stars for 1 platinum star">🔁 Trade ${RW().trade} ⭐ for 1 💠${e.gold >= RW().trade ? "" : ` (${RW().trade - e.gold} more)`}</button>
 
         <div class="row" style="margin-top:14px">
           <span class="label">Platinum Stars</span>
@@ -1291,20 +1467,20 @@
 
         <div class="rewards">
           <div class="reward">
-            <div class="big">🍺 ${beers}</div>
-            <small>light beer${beers === 1 ? "" : "s"} owed</small>
-            <button class="btn gold" data-act="beer" ${beers ? "" : "disabled"}>Pour one</button>
+            <div class="big">${esc(RW().gold.icon)} ${beers}</div>
+            <small>${esc(many(beers, RW().gold.name))} owed</small>
+            <button class="btn gold" data-act="beer" ${beers ? "" : "disabled"}>${boozy() ? "Pour one" : "Claim one"}</button>
           </div>
           <div class="reward packs">
-            <div class="big">🃏 ${e.plat}</div>
-            <small>booster pack${e.plat === 1 ? "" : "s"} owed</small>
+            <div class="big">💠 ${e.plat}</div>
+            <small>platinum prize${e.plat === 1 ? "" : "s"} owed</small>
             <div class="pack-btns">
-              <button class="btn plat" data-act="pack" ${e.plat ? "" : "disabled"} title="Redeem for a Pokémon booster pack">⚡ Pokémon</button>
-              <button class="btn mtg" data-act="mtgpack" ${e.plat ? "" : "disabled"} title="Redeem for a Magic booster pack">🧙 Magic</button>
+              ${RW().plat.map((p, k) => p ? `<button class="btn ${k ? "mtg" : "plat"}" data-act="${k ? "mtgpack" : "pack"}" ${e.plat ? "" : "disabled"}
+                title="Redeem 1 platinum star for ${esc(aOrAn(p.name))}">${esc(p.icon)} ${esc(p.name)}</button>` : "").join("")}
             </div>
           </div>
         </div>
-        <div class="claimed">Lifetime: ${e.beersClaimed} beer${e.beersClaimed === 1 ? "" : "s"} poured · ${e.packsClaimed} Pokémon + ${e.mtgPacksClaimed} Magic pack${e.packsClaimed + e.mtgPacksClaimed === 1 ? "" : "s"} ripped</div>
+        <div class="claimed">Lifetime: ${e.beersClaimed} ${esc(many(e.beersClaimed, RW().gold.name))} · ${RW().plat.map((p, k) => p ? `${k ? e.mtgPacksClaimed : e.packsClaimed} ${esc(p.icon)}` : "").filter(Boolean).join(" + ")} platinum prizes</div>
       </div>`;
     }).join("");
     if (draft && editingId) {
@@ -1405,43 +1581,58 @@
     if (act === "edit" && !canEditPerson(id)) { toast("You can only edit your own name and title."); return; }
     if (act === "gold+") {
       log(`⭐ ${e.name} earned a gold star ${pick(goldQuips)}.`);
-      if ((e.gold + 1) % GOLD_PER_BEER === 0) {
-        log(`🍺 ${e.name} unlocked a light beer!`);
-        toast(`🍺 ${e.name} just unlocked a light beer!`);
-        confetti(["🍺", "⭐", "🎉"]);
+      if ((e.gold + 1) % RW().gold.cost === 0) {
+        const g = RW().gold;
+        log(`${g.icon} ${e.name} unlocked ${aOrAn(g.name)}!`);
+        toast(`${g.icon} ${e.name} just unlocked ${aOrAn(g.name)}!`);
+        confetti([g.icon, "⭐", "🎉"]);
       } else toast(`⭐ Gold star for ${e.name}!`);
       commit({ op: "adjust", id, field: "gold", delta: 1 });
     } else if (act === "gold-") {
       if (e.gold > 0) { log(`😬 ${e.name} lost a gold star. Yikes.`); commit({ op: "adjust", id, field: "gold", delta: -1 }); }
     } else if (act === "plat+") {
-      log(`💠 ${e.name} earned a PLATINUM star ${pick(platQuips)}. Booster pack unlocked!`);
-      toast(`💠 PLATINUM! ${e.name} earned a booster pack!`);
-      confetti(["💠", "🃏", "✨", "⚡"]);
+      log(`💠 ${e.name} earned a PLATINUM star ${pick(platQuips)}. Prize unlocked: ${platNames()}!`);
+      toast(`💠 PLATINUM! ${e.name} earned ${platNames()}!`);
+      confetti(["💠", "✨", ...RW().plat.filter(Boolean).map(p => p.icon)]);
       commit({ op: "adjust", id, field: "plat", delta: 1 });
     } else if (act === "plat-") {
       if (e.plat > 0) { log(`📉 ${e.name} lost a platinum star.`); commit({ op: "adjust", id, field: "plat", delta: -1 }); }
     } else if (act === "beer") {
-      if (e.gold >= GOLD_PER_BEER) {
-        log(`🍻 ${e.name} cashed in ${GOLD_PER_BEER} gold stars for a light beer. Cheers!`);
-        toast(`🍻 Cheers, ${e.name}!`);
-        confetti(["🍺", "🍻"]);
+      if (e.gold >= RW().gold.cost) {
+        const g = RW().gold;
+        log(`${g.icon} ${e.name} cashed in ${g.cost} gold star${g.cost === 1 ? "" : "s"} for ${aOrAn(g.name)}. ${boozy() ? "Cheers!" : "Enjoy!"}`);
+        toast(`${g.icon} ${boozy() ? "Cheers" : "Enjoy"}, ${e.name}!`);
+        confetti([g.icon, "🎉"]);
         commit({ op: "redeemBeer", id });
       }
     } else if (act === "pack") {
       if (e.plat > 0) {
-        const pull = pick(["a holo rare!", "17 energy cards.", "a shiny! (allegedly)", "the same common again.", "a full-art! Chaos in the office.", "absolutely nothing good."]);
-        log(`🃏 ${e.name} ripped a booster pack and pulled ${pull}`);
-        toast(`🃏 ${e.name} pulled ${pull}`);
-        confetti(["🃏", "⚡", "✨"]);
+        const p = RW().plat[0];
+        if (/pok[eé]mon/i.test(p.name)) {
+          const pull = pick(["a holo rare!", "17 energy cards.", "a shiny! (allegedly)", "the same common again.", "a full-art! Chaos in the office.", "absolutely nothing good."]);
+          log(`🃏 ${e.name} ripped a booster pack and pulled ${pull}`);
+          toast(`🃏 ${e.name} pulled ${pull}`);
+        } else {
+          log(`${p.icon} ${e.name} cashed in a platinum star for ${aOrAn(p.name)}!`);
+          toast(`${p.icon} Enjoy, ${e.name}!`);
+        }
+        confetti([p.icon, "💠", "✨"]);
         commit({ op: "redeemPack", id, kind: "pokemon" });
       }
     } else if (act === "mtgpack") {
       if (e.plat > 0) {
-        const pull = pick(["a mythic rare!", "a foil basic land. Majestic.", "a pile of Limited chaff.", "the bulk rare everyone already has.",
-          "a borderless showcase! Chaos in the office.", "a token. Just a token."]);
-        log(`🧙 ${e.name} cracked a Magic pack and found ${pull}`);
-        toast(`🧙 ${e.name} found ${pull}`);
-        confetti(["🧙", "🐉", "✨"]);
+        const p = RW().plat[1];
+        if (!p) return;
+        if (/magic|mtg/i.test(p.name)) {
+          const pull = pick(["a mythic rare!", "a foil basic land. Majestic.", "a pile of Limited chaff.", "the bulk rare everyone already has.",
+            "a borderless showcase! Chaos in the office.", "a token. Just a token."]);
+          log(`🧙 ${e.name} cracked a Magic pack and found ${pull}`);
+          toast(`🧙 ${e.name} found ${pull}`);
+        } else {
+          log(`${p.icon} ${e.name} cashed in a platinum star for ${aOrAn(p.name)}!`);
+          toast(`${p.icon} Enjoy, ${e.name}!`);
+        }
+        confetti([p.icon, "💠", "✨"]);
         commit({ op: "redeemPack", id, kind: "mtg" });
       }
     } else if (act === "edit") {
@@ -1455,8 +1646,8 @@
     } else if (act === "saveEdit") {
       saveEdit(e, btn.closest(".edit-form"));
     } else if (act === "trade") {
-      if (e.gold >= GOLD_PER_PLAT) {
-        log(`🔁 ${e.name} traded ${GOLD_PER_PLAT} gold stars for a PLATINUM star. Booster pack unlocked!`);
+      if (e.gold >= RW().trade) {
+        log(`🔁 ${e.name} traded ${RW().trade} gold stars for a PLATINUM star. Prize unlocked: ${platNames()}!`);
         toast(`🔁 ${e.name} upgraded to platinum! 💠`);
         confetti(["⭐", "💠", "✨"]);
         commit({ op: "tradeGold", id });
@@ -1648,7 +1839,7 @@
     ev.target.value = "";
   });
   $("#resetBtn").addEventListener("click", () => {
-    if (!confirm("Start a new season? Everyone keeps their name, title and pulled cards, but ALL stars, beers, booster packs, ping pong and Magic games, and history are wiped. This can't be undone.")) return;
+    if (!confirm("Start a new season? Everyone keeps their name, title and pulled cards, but ALL stars, rewards owed, ping pong and Magic games, and history are wiped. This can't be undone.")) return;
     const employees = state.employees.map(e => ({ id: e.id, name: e.name, title: e.title, gold: 0, plat: 0, beersClaimed: 0, packsClaimed: 0, mtgPacksClaimed: 0 }));
     log("🔄 A new season has begun! All stars and ping pong records were reset.");
     commit({ op: "replace", state: { employees, matches: [], feed: [], mtgGames: [], pulls: state.pulls } });
@@ -1656,7 +1847,7 @@
   });
 
   // ---------- Stats ----------
-  const lifetime = (e) => e.gold + e.beersClaimed * GOLD_PER_BEER + (e.plat + e.packsClaimed + e.mtgPacksClaimed) * GOLD_PER_PLAT;
+  const lifetime = (e) => e.gold + e.beersClaimed * RW().gold.cost + (e.plat + e.packsClaimed + e.mtgPacksClaimed) * RW().trade;
 
   function playerRecords() {
     const r = {};
@@ -1685,14 +1876,16 @@
   function renderStats() {
     const E = state.employees, rec = playerRecords();
     const sum = (f) => E.reduce((a, e) => a + f(e), 0);
-    const beersOwed = sum(e => Math.floor(e.gold / GOLD_PER_BEER));
+    const R = RW(), G = R.gold, platPrice = Math.max(0, ...R.plat.filter(Boolean).map(p => p.price));
+    const beersOwed = sum(e => Math.floor(e.gold / G.cost));
     const tiles = [
       ["⭐", sum(e => e.gold), "Gold stars in circulation", "The office's real currency"],
       ["💠", sum(e => e.plat), "Platinum stars", "Rarer than a working printer"],
-      ["🍺", beersOwed, "Light beers owed", `Liability: ${money(beersOwed * 1.5)}*`],
-      ["🍻", sum(e => e.beersClaimed), "Beers poured (all-time)", "Hydration (sort of)"],
-      ["🃏", sum(e => e.plat), "Booster packs owed", `Liability: ${money(sum(e => e.plat) * 4.99)}*`],
-      ["🎴", sum(e => e.packsClaimed + e.mtgPacksClaimed), "Packs ripped (all-time)", `${sum(e => e.packsClaimed)} Pokémon · ${sum(e => e.mtgPacksClaimed)} Magic`],
+      [G.icon, beersOwed, `${many(2, G.name)} owed`, `Liability: ${money(beersOwed * G.price)}*`],
+      ["🧾", sum(e => e.beersClaimed), `${many(2, G.name)} claimed (all-time)`, boozy() ? "Hydration (sort of)" : "Living the dream"],
+      ["💠", sum(e => e.plat), "Platinum prizes owed", `Liability: up to ${money(sum(e => e.plat) * platPrice)}*`],
+      ["🎁", sum(e => e.packsClaimed + e.mtgPacksClaimed), "Platinum prizes claimed (all-time)",
+        R.plat.map((p, k) => p ? `${sum(e => k ? e.mtgPacksClaimed : e.packsClaimed)} ${p.icon}` : "").filter(Boolean).join(" · ")],
       ["🖼️", state.pulls.length, "Cards on the Pull Wall", `${money(state.pulls.reduce((a, p) => a + p.price, 0))} of cardboard`],
       ["🧙", state.mtgGames.length, "Magic games played", `${state.mtgGames.filter(g => g.players.length > 2).length} of them multiplayer`],
       ["🏓", state.matches.length, "Ping pong matches", `${state.matches.filter(m => m.type === "doubles").length} of them doubles`],
@@ -1700,7 +1893,7 @@
     ];
     $("#statTiles").innerHTML = tiles.map(([em, v, k, s]) =>
       `<div class="tile"><div class="k">${em} ${k}</div><div class="v">${v}</div><div class="s">${esc(s)}</div></div>`).join("") +
-      `<div class="tile"><div class="k">ℹ️ *Liability math</div><div class="s" style="margin-top:6px">$1.50 per light beer, $4.99 per pack. Completely made-up prices.</div></div>`;
+      `<div class="tile"><div class="k">ℹ️ *Liability math</div><div class="s" style="margin-top:6px">${esc(`${money(G.price)} per ${G.name}, ${R.plat.filter(Boolean).map(p => `${money(p.price)} per ${p.name}`).join(", ")}.`)} Prices set by the admin.</div></div>`;
 
     // Awards
     const weekAgo = Date.now() - 7 * 864e5;
@@ -1732,9 +1925,12 @@
     const hot = topBy(recentPraise);
     add("📣", "Most Appreciated This Week", hot, hot && `${plural(hot.v, "star")} in the last 7 days. Suspicious.`);
     const ride = topBy(e => e.beersClaimed);
-    add("🚕", "Most Likely to Need a Ride Home", ride, ride && `${plural(ride.v, "light beer")} poured. Light, but still.`);
+    if (boozy()) add("🚕", "Most Likely to Need a Ride Home", ride, ride && `${ride.v} ${many(ride.v, G.name)} claimed. Light, but still.`);
+    else add(G.icon, `${G.name} Champion`, ride, ride && `${ride.v} ${many(ride.v, G.name)} claimed. Living large.`);
     const ripper = topBy(e => e.packsClaimed + e.mtgPacksClaimed);
-    add("🃏", "Professional Pack Ripper", ripper, ripper && `${plural(ripper.v, "pack")} opened. Gotta catch 'em all.`);
+    const packy = R.plat.some(p => p && /pack/i.test(p.name));
+    if (packy) add("🃏", "Professional Pack Ripper", ripper, ripper && `${plural(ripper.v, "platinum prize")} claimed. Gotta catch 'em all.`);
+    else add("💠", "Platinum Prize Collector", ripper, ripper && `${plural(ripper.v, "platinum prize")} claimed. Fancy.`);
     const best = [...state.pulls].filter(p => byId(p.emp)).sort((a, b) => b.price - a.price)[0];
     add("💎", "Luckiest Pull", best && best.price > 0 ? { who: [byId(best.emp)], v: best.price } : null,
       best && `${best.name}, worth ${money(best.price)}. Sleeve it. Now.`);
@@ -1772,7 +1968,7 @@
     const max = Math.max(1, ...ranked.map(lifetime));
     $("#starBars").innerHTML = ranked.length ? ranked.map(e => {
       const v = lifetime(e);
-      const tip = `${e.name}: ${v} points. Now holding ${e.gold} gold, ${e.plat} platinum. Cashed in ${e.beersClaimed} beers, ${e.packsClaimed} packs.`;
+      const tip = `${e.name}: ${v} points. Now holding ${e.gold} gold, ${e.plat} platinum. Claimed ${e.beersClaimed} ${many(e.beersClaimed, RW().gold.name)}, ${e.packsClaimed + e.mtgPacksClaimed} platinum prizes.`;
       return `<div class="bar-row" title="${esc(tip)}"><div class="nm">${esc(e.name)}</div>
         <div class="bar-track"><div class="bar" style="width:${(v / max) * 80}%"></div><span class="bar-val">${v}</span></div></div>`;
     }).join("") : '<div class="empty-state">No employees yet.</div>';
@@ -1857,7 +2053,7 @@
     const e = raa && byId(raa.id);
     if (!e) return;
     log(`🎲 ${e.name} was randomly appreciated ${raa.why}. ⭐`);
-    if ((e.gold + 1) % GOLD_PER_BEER === 0) log(`🍺 ${e.name} unlocked a light beer!`);
+    if ((e.gold + 1) % RW().gold.cost === 0) log(`${RW().gold.icon} ${e.name} unlocked ${aOrAn(RW().gold.name)}!`);
     commit({ op: "adjust", id: e.id, field: "gold", delta: 1 });
     toast(`⭐ Gold star for ${e.name}!`);
     confetti(["⭐", "🎲"]);
@@ -1869,12 +2065,12 @@
     "You will find a pen that works. Treasure it.",
     "The printer senses fear. Approach with confidence.",
     "Your next ping pong serve will be legal. Probably.",
-    "A light beer is in your future. Three gold stars stand in your way.",
+    () => `${aOrAn(RW().gold.name)} is in your future. ${RW().gold.cost} gold star${RW().gold.cost === 1 ? "" : "s"} stand in your way.`.replace(/^./, c => c.toUpperCase()),
     "Someone will microwave fish today. Stay strong.",
     "The holo rare was inside you all along.",
     "Synergy is coming. Hide.",
     "You will circle back. You will touch base. You will survive.",
-    "Lucky numbers: 3 (gold stars), 10 (for platinum), 21 (ping pong).",
+    () => `Lucky numbers: ${RW().gold.cost} (gold stars), ${RW().trade} (for platinum), 21 (ping pong).`,
     "An unexpected snack will appear in the breakroom. Act fast.",
     "Your inbox will reach zero. In another lifetime.",
     "He who reply-alls shall be reply-alled.",
@@ -1885,7 +2081,8 @@
     let i;
     do { i = Math.floor(Math.random() * fortunes.length); } while (i === lastFortune);
     lastFortune = i;
-    $("#fortune").textContent = "🥠 " + fortunes[i];
+    const f = fortunes[i];
+    $("#fortune").textContent = "🥠 " + (typeof f === "function" ? f() : f);
   });
 
   // ---------- Card search (Scryfall for Magic, TCGdex for Pokémon; both free, no key) ----------
@@ -2205,7 +2402,7 @@
     const total = mp.reduce((a, p) => a + p.price, 0);
     $("#mtgWallSummary").textContent = mp.length ? `${plural(mp.length, "Magic pull")} worth ${usd(total) || "$0.00"}, most valuable first` : "";
     $("#mtgWall").innerHTML = mp.length ? mp.map(p => pullCard(p)).join("")
-      : '<div class="empty-state" style="grid-column:1/-1">No Magic pulls yet. Redeem a platinum star for a Magic pack!</div>';
+      : '<div class="empty-state" style="grid-column:1/-1">No Magic pulls yet. Log one from the Card Pulls tab!</div>';
   }
 
   // Buttons that jump to another tab
@@ -2606,7 +2803,159 @@
     } else if (arcadeTick % 2 === 0) arcadeCall({ cmd: "list" });
   }, 2000);
 
-  function renderAll() { renderEmployees(); renderPong(); renderMtg(); renderPulls(); renderStats(); renderFeed(); if (gamesTabOpen()) renderArcade(); }
+  // ---------- Themes ----------
+  const THEME_META = {
+    default: { label: "Corkboard", icon: "📌", ends: ["⭐", "⭐"], clock: ["⭐", "⭐"],
+      sub: "Where hard work is rewarded with beverages and cardboard collectibles.", swatch: "#c8a074" },
+    christmas: { label: "Christmas", icon: "🎄", ends: ["🎄", "🎅"], clock: ["🎁", "🎁"],
+      sub: "Ho-ho-honorable mentions only. The naughty list is available upon request.",
+      swatch: "linear-gradient(135deg, #1d4d2c 55%, #c62828 55%)", fx: { chars: ["❄", "❅", "❆", "✦"], n: 30, size: [10, 20], color: "#ffffff" } },
+    snow: { label: "Snow Day", icon: "❄️", ends: ["❄️", "☃️"], clock: ["❄️", "❄️"],
+      sub: "Brr-illiant work deserves a warm round of applause.",
+      swatch: "linear-gradient(180deg, #a9cbe8, #ffffff)", fx: { chars: ["❄", "❅", "❆", "•"], n: 45, size: [8, 22], color: "#ffffff" } },
+    easter: { label: "Easter", icon: "🐣", ends: ["🐣", "🥚"], clock: ["🐰", "🐰"],
+      sub: "Some bunny did a great job this week.",
+      swatch: "linear-gradient(135deg, #ffd0e6, #c9f2d9, #fff2a8)", fx: { chars: ["🌸", "🌼", "🥚", "🌷"], n: 16, size: [14, 22] } },
+    halloween: { label: "Halloween", icon: "🎃", ends: ["🎃", "👻"], clock: ["🦇", "🦇"],
+      sub: "Spooktacular work earns treats. Slackers get tricks.",
+      swatch: "linear-gradient(135deg, #22122e 55%, #ff7a00 55%)", fx: { chars: ["🦇", "🍂", "🍁", "👻"], n: 14, size: [14, 24] } }
+  };
+  let currentTheme = null;
+  const canSetTheme = () => !API_URL || !!(me && me.admin);
+
+  function applyTheme(t) {
+    if (!THEME_META[t]) t = "default";
+    if (t === currentTheme) return;
+    currentTheme = t;
+    const m = THEME_META[t];
+    Object.keys(THEME_META).forEach(k => document.body.classList.toggle("theme-" + k, k === t && k !== "default"));
+    document.querySelector("header .banner h1").textContent = `${m.ends[0]} EMPLOYEE APPRECIATION ZONE ${m.ends[1]}`;
+    document.querySelector("header .banner p").textContent = m.sub;
+    document.querySelector("#loginForm h1").textContent = `${m.clock[0]} CLOCK IN ${m.clock[1]}`;
+    // falling snow / petals / bats
+    const fx = $("#fx");
+    fx.innerHTML = "";
+    if (m.fx) {
+      for (let k = 0; k < m.fx.n; k++) {
+        const s = document.createElement("span");
+        s.textContent = m.fx.chars[k % m.fx.chars.length];
+        const size = m.fx.size[0] + Math.random() * (m.fx.size[1] - m.fx.size[0]);
+        s.style.cssText = `left:${Math.random() * 100}vw; font-size:${size}px; color:${m.fx.color || "inherit"}; opacity:${.45 + Math.random() * .45};
+          animation-duration:${9 + Math.random() * 12}s; animation-delay:${-Math.random() * 20}s; --sway:${(Math.random() * 80 - 40).toFixed(0)}px`;
+        fx.appendChild(s);
+      }
+    }
+    // extra decorations
+    const decor = { snow: '<div class="drift"></div>', easter: '<div class="grass">🌷🐣🌼🥚🌷🐰🌸🥚🌼🐣🌷🥚🌼🐰🌷🐣🌸🥚🌷🐣🌼🥚</div>',
+      halloween: '<div class="web l">🕸️</div><div class="web r">🕸️</div>' };
+    $("#decor").innerHTML = decor[t] || "";
+    $("#lights").innerHTML = t === "christmas"
+      ? [...Array(26)].map((_, k) => `<span style="--c:${["#ff4d4d", "#ffd93d", "#4dd4ff", "#6bff8f", "#ff7ae0"][k % 5]}; --d:${(k % 7) * .2}s"></span>`).join("") : "";
+    try { localStorage.setItem(KEY + "-theme", t); } catch (e) {}
+    if ($("#themePanel") && !$("#themePanel").hidden) renderThemeGrid();
+  }
+
+  function renderThemeGrid() {
+    $("#themeGrid").innerHTML = Object.entries(THEME_META).map(([k, m]) => `
+      <button class="theme-opt ${k === currentTheme ? "on" : ""}" data-theme="${k}">
+        <div class="sw" style="background:${m.swatch}">${m.icon}</div><b>${m.label}</b></button>`).join("");
+  }
+  function openThemes() {
+    if (!canSetTheme()) { toast("Only an admin can change the theme"); return; }
+    renderThemeGrid();
+    $("#themePanel").hidden = false;
+  }
+  $("#themeBtn").addEventListener("click", openThemes);
+  $("#themeBtn2").addEventListener("click", openThemes);
+  $("#themeClose").addEventListener("click", () => { $("#themePanel").hidden = true; });
+  $("#themePanel").addEventListener("click", (ev) => { if (ev.target.id === "themePanel") $("#themePanel").hidden = true; });
+  $("#themeGrid").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-theme]"); if (!b || !canSetTheme()) return;
+    const t = b.dataset.theme;
+    if (t === state.settings.theme) return;
+    const m = THEME_META[t];
+    log(`🎨 The theme is now ${m.label} ${m.icon}`);
+    commit({ op: "setTheme", theme: t });
+    toast(`${m.icon} Switched to ${m.label}`);
+  });
+  // show the last theme right away (even on the login card), before the board loads
+  try { applyTheme(localStorage.getItem(KEY + "-theme") || "default"); } catch (e) { applyTheme("default"); }
+
+  // ---------- Rewards (the admin decides what stars buy) ----------
+  const RW = () => rewards(state);
+  const aOrAn = (n) => (/^[aeiou]/i.test(n) ? "an " : "a ") + n;
+  const many = (n, w) => n === 1 ? w : /(s|x|ch|sh)$/i.test(w) ? w + "es" : /[^aeiou]y$/i.test(w) ? w.slice(0, -1) + "ies" : w + "s";
+  const boozy = () => /beer|ale|lager|cider|wine|brew|seltzer|drink/i.test(RW().gold.name);
+  const platNames = () => RW().plat.filter(Boolean).map(p => `${p.icon} ${p.name}`).join(" or ");
+  const canSetRewards = () => !API_URL || !!(me && me.admin);
+  const REWARD_PRESETS = {
+    default: DEFAULT_REWARDS,
+    coffee: { gold: { name: "Fancy Coffee", icon: "☕", cost: 3, price: 5 },
+      plat: [{ name: "Lunch on the Boss", icon: "🍕", price: 15 }, { name: "Long Lunch Pass", icon: "🏖️", price: 0 }], trade: 10 },
+    treats: { gold: { name: "Donut", icon: "🍩", cost: 2, price: 2 },
+      plat: [{ name: "$10 Gift Card", icon: "🎁", price: 10 }, { name: "Best Parking Spot (1 week)", icon: "🅿️", price: 0 }], trade: 10 }
+  };
+
+  function renderRates() {
+    const r = RW(), g = r.gold;
+    $("#rateGold").textContent = `${"⭐".repeat(Math.min(g.cost, 5))}${g.cost > 5 ? "…" : ""} ${g.cost} Gold Star${g.cost === 1 ? "" : "s"} = ${g.icon} 1 ${g.name}`;
+    $("#ratePlat").textContent = `💠 1 Platinum Star = ${r.plat.filter(Boolean).map(p => `${p.icon} ${p.name}`).join(" or ")}`;
+    $("#rateTrade").textContent = `🔁 ${r.trade} Gold Stars → 💠 1 Platinum Star`;
+    if (currentTheme === "default") {
+      const classic = boozy() && r.plat.some(p => p && /pack|card/i.test(p.name));
+      document.querySelector("header .banner p").textContent = classic ? THEME_META.default.sub : "Where hard work is rewarded with fabulous prizes.";
+    }
+    $("#ptsNote").textContent = `Lifetime points: 1 per gold star, ${r.trade} per platinum star, including stars already cashed in for rewards.`;
+  }
+
+  function fillRewardsForm(r) {
+    const set = (id, v) => { $(id).value = v == null ? "" : v; };
+    set("#rwGoldIcon", r.gold.icon); set("#rwGoldName", r.gold.name); set("#rwGoldCost", r.gold.cost); set("#rwGoldPrice", r.gold.price);
+    const [a, b] = r.plat;
+    set("#rwP1Icon", a ? a.icon : ""); set("#rwP1Name", a ? a.name : ""); set("#rwP1Price", a ? a.price : "");
+    set("#rwP2Icon", b ? b.icon : ""); set("#rwP2Name", b ? b.name : ""); set("#rwP2Price", b ? b.price : "");
+    set("#rwTrade", r.trade);
+    previewRewards();
+  }
+  function readRewardsForm() {
+    const v = (id) => $(id).value;
+    return cleanRewards({ gold: { name: v("#rwGoldName"), icon: v("#rwGoldIcon"), cost: v("#rwGoldCost"), price: v("#rwGoldPrice") },
+      plat: [{ name: v("#rwP1Name"), icon: v("#rwP1Icon"), price: v("#rwP1Price") }, { name: v("#rwP2Name"), icon: v("#rwP2Icon"), price: v("#rwP2Price") }],
+      trade: v("#rwTrade") });
+  }
+  function previewRewards() {
+    const r = readRewardsForm();
+    $("#rwPreview").textContent = `Preview: ${r.gold.cost} ⭐ = ${r.gold.icon} ${r.gold.name} · 1 💠 = ${r.plat.filter(Boolean).map(p => `${p.icon} ${p.name}`).join(" or ")} · ${r.trade} ⭐ → 1 💠`;
+  }
+  function openRewards() {
+    if (!canSetRewards()) { toast("Only an admin can change the rewards"); return; }
+    fillRewardsForm(RW());
+    $("#rewardsPanel").hidden = false;
+  }
+  $("#rewardsBtn").addEventListener("click", openRewards);
+  $("#rewardsBtn2").addEventListener("click", openRewards);
+  const closeRewards = () => { $("#rewardsPanel").hidden = true; };
+  $("#rewardsClose").addEventListener("click", closeRewards);
+  $("#rewardsCancel").addEventListener("click", closeRewards);
+  $("#rewardsPanel").addEventListener("click", (ev) => { if (ev.target.id === "rewardsPanel") closeRewards(); });
+  $("#rewardsForm").addEventListener("input", previewRewards);
+  $("#rewardsPanel").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-preset]"); if (!b) return;
+    fillRewardsForm(cleanRewards(REWARD_PRESETS[b.dataset.preset]));
+  });
+  $("#rewardsForm").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    if (!canSetRewards()) return;
+    const r = readRewardsForm();
+    if (!$("#rwGoldName").value.trim() || !$("#rwP1Name").value.trim()) { toast("Give the gold reward and platinum choice 1 a name"); return; }
+    log(`🎁 New rewards! ${r.gold.cost} ⭐ = ${r.gold.icon} ${r.gold.name} · 1 💠 = ${r.plat.filter(Boolean).map(p => `${p.icon} ${p.name}`).join(" or ")}`);
+    commit({ op: "setRewards", rewards: r });
+    closeRewards();
+    toast("🎁 Rewards updated");
+    confetti([r.gold.icon, ...r.plat.filter(Boolean).map(p => p.icon), "🎉"]);
+  });
+
+  function renderAll() { if (me || !API_URL) applyTheme(state.settings.theme); renderRates(); renderEmployees(); renderPong(); renderMtg(); renderPulls(); renderStats(); renderFeed(); if (gamesTabOpen()) renderArcade(); }
   renderMtgRows();
   renderAll();
   if (API_URL) {

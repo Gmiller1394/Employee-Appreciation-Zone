@@ -18,7 +18,8 @@ var SHEETS = {
   Feed: ["t", "date", "message", "by"],
   Pulls: ["id", "t", "date", "emp", "pulledBy", "game", "name", "setName", "rarity", "price", "cardId", "image", "imageLarge", "url"],
   MtgGames: ["id", "t", "date", "format", "winner", "winnerName", "how", "playerNames", "players"],
-  Games: ["id", "type", "status", "created", "updated", "date", "playerA", "playerB", "names", "winner", "stake", "paid", "state"]
+  Games: ["id", "type", "status", "created", "updated", "date", "playerA", "playerB", "names", "winner", "stake", "paid", "state"],
+  Settings: ["key", "value"]
 };
 // Columns stored as plain text so ids, names and scores are never turned into numbers, dates or formulas.
 var TEXT_COLS = {
@@ -27,7 +28,8 @@ var TEXT_COLS = {
   Feed: ["date", "message", "by"],
   Pulls: ["id", "date", "emp", "pulledBy", "game", "name", "setName", "rarity", "cardId", "image", "imageLarge", "url"],
   MtgGames: ["id", "date", "format", "winner", "winnerName", "how", "playerNames", "players"],
-  Games: ["id", "type", "status", "date", "playerA", "playerB", "names", "winner", "stake", "paid", "state"]
+  Games: ["id", "type", "status", "date", "playerA", "playerB", "names", "winner", "stake", "paid", "state"],
+  Settings: ["key", "value"]
 };
 
 var SESSION_DAYS = 30;     // how long "stay logged in" lasts
@@ -110,6 +112,10 @@ function permissionProblem_(me, action, state) {
   switch (action.op) {
     case "addEmployee":
       return me.admin ? "" : "Only an admin can hire people.";
+    case "setTheme":
+      return me.admin ? "" : "Only an admin can change the theme.";
+    case "setRewards":
+      return me.admin ? "" : "Only an admin can change the rewards.";
     case "editEmployee":
       return me.admin || action.id === self ? "" : "You can only edit your own name and title.";
     case "adjust":
@@ -358,7 +364,12 @@ function loadState_() {
     return { id: String(r.id), t: Number(r.t) || 0, format: String(r.format), winners: String(r.winner).split(",").filter(Boolean),
       how: String(r.how || ""), players: players };
   });
-  return { employees: employees, matches: matches, feed: feed, pulls: pulls, mtgGames: mtgGames };
+  var settings = { theme: "default", rewards: cleanRewards(null) };
+  readSheet_("Settings").forEach(function (r) {
+    if (String(r.key) === "theme" && THEMES.indexOf(String(r.value)) >= 0) settings.theme = String(r.value);
+    if (String(r.key) === "rewards") { try { settings.rewards = cleanRewards(JSON.parse(String(r.value))); } catch (e) {} }
+  });
+  return { employees: employees, matches: matches, feed: feed, pulls: pulls, mtgGames: mtgGames, settings: settings };
 }
 
 function saveState_(s) {
@@ -386,6 +397,8 @@ function saveState_(s) {
       playerNames: g.players.map(function (p) { return names([p.id]) + (p.deck ? " (" + p.deck + ")" : ""); }).join(", "),
       players: JSON.stringify(g.players) };
   }));
+  writeSheet_("Settings", [{ key: "theme", value: (s.settings && s.settings.theme) || "default" },
+    { key: "rewards", value: JSON.stringify(rewards(s)) }]);
 }
 
 function json_(obj) {
@@ -394,8 +407,30 @@ function json_(obj) {
 
 // ===== Shared update logic (identical copy in index.html and google-apps-script/Code.gs) =====
 // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
-var GOLD_PER_BEER = 3;
-var GOLD_PER_PLAT = 10; // gold stars traded for 1 platinum star
+// Rewards are set by the admin. These are the defaults (the original beer & booster packs).
+var DEFAULT_REWARDS = {
+  gold: { name: "Light Beer", icon: "🍺", cost: 3, price: 1.5 },
+  plat: [{ name: "Pokémon Booster Pack", icon: "⚡", price: 4.99 }, { name: "Magic Booster Pack", icon: "🧙", price: 4.99 }],
+  trade: 10
+};
+function cleanRewards(r) {
+  r = r || {};
+  var d = DEFAULT_REWARDS, g = r.gold || {};
+  var txt = function (v, n, def) { v = Array.from(String(v == null ? "" : v).replace(/\s+/g, " ").trim()).slice(0, n).join(""); return v || def; };
+  var whole = function (v, lo, hi, def) { v = Math.round(Number(v)); return v >= lo && v <= hi ? v : def; };
+  var money = function (v, def) { v = Number(v); return v >= 0 && v <= 10000 ? Math.round(v * 100) / 100 : def; };
+  var src = Array.isArray(r.plat) ? r.plat : d.plat;
+  var plat = [0, 1].map(function (k) {
+    var p = src[k];
+    if (!p || !String(p.name || "").trim()) return null; // a blank second prize turns it off
+    return { name: txt(p.name, 30, d.plat[k].name), icon: txt(p.icon, 4, "🎁"), price: money(p.price, 0) };
+  });
+  if (!plat[0]) plat[0] = d.plat[0];
+  return { gold: { name: txt(g.name, 30, d.gold.name), icon: txt(g.icon, 4, d.gold.icon), cost: whole(g.cost, 1, 50, d.gold.cost), price: money(g.price, d.gold.price) },
+    plat: plat, trade: whole(r.trade, 2, 100, d.trade) };
+}
+function rewards(s) { return (s && s.settings && s.settings.rewards) || cleanRewards(null); }
+var THEMES = ["default", "christmas", "snow", "easter", "halloween"];
 
 function normMatch(m) {
   if (!Array.isArray(m.w)) m.w = String(m.w || "").split(",").filter(Boolean);
@@ -421,6 +456,9 @@ function applyOp(s, op) {
   if (!op || typeof op !== "object") return s;
   if (!s.pulls) s.pulls = [];
   if (!s.mtgGames) s.mtgGames = [];
+  if (!s.settings) s.settings = { theme: "default" };
+  if (!s.settings.rewards) s.settings.rewards = cleanRewards(null);
+  var R = s.settings.rewards;
   var str = function (v, n) { return String(v == null ? "" : v).slice(0, n); };
   var num = function (v) { return Math.max(0, Math.floor(Number(v) || 0)); };
   var find = function (id) { return s.employees.find(function (e) { return e.id === id; }); };
@@ -484,10 +522,11 @@ function applyOp(s, op) {
       break;
     case "redeemBeer":
       e = find(op.id);
-      if (e && e.gold >= GOLD_PER_BEER) { e.gold -= GOLD_PER_BEER; e.beersClaimed++; }
+      if (e && e.gold >= R.gold.cost) { e.gold -= R.gold.cost; e.beersClaimed++; }
       break;
     case "redeemPack":
       e = find(op.id);
+      if (op.kind === "mtg" && !R.plat[1]) break; // second prize is turned off
       if (e && e.plat > 0) { e.plat--; if (op.kind === "mtg") e.mtgPacksClaimed++; else e.packsClaimed++; }
       break;
     case "addMatch": {
@@ -508,7 +547,7 @@ function applyOp(s, op) {
       break;
     case "tradeGold":
       e = find(op.id);
-      if (e && e.gold >= GOLD_PER_PLAT) { e.gold -= GOLD_PER_PLAT; e.plat++; }
+      if (e && e.gold >= R.trade) { e.gold -= R.trade; e.plat++; }
       break;
     case "addPull": {
       var p = cleanPull(op.pull);
@@ -516,6 +555,12 @@ function applyOp(s, op) {
       if (s.pulls.length > 1000) s.pulls = s.pulls.slice(-1000);
       break;
     }
+    case "setRewards":
+      s.settings.rewards = cleanRewards(op.rewards);
+      break;
+    case "setTheme":
+      if (THEMES.indexOf(op.theme) >= 0) s.settings.theme = op.theme;
+      break;
     case "moveEmployee": {
       // Drag-and-drop on the Star Board: move one card in front of another (or to the end).
       var from = -1, to = -1, k;
@@ -548,6 +593,8 @@ function applyOp(s, op) {
         s.feed = (n.feed || []).slice(0, 200).map(function (f) { return { t: Number(f.t) || Date.now(), msg: str(f.msg, 300), by: str(f.by, 40) }; });
         s.pulls = (n.pulls || []).map(cleanPull).filter(Boolean);
         s.mtgGames = (n.mtgGames || []).map(cleanGame).filter(Boolean);
+        if (n.settings && THEMES.indexOf(n.settings.theme) >= 0) s.settings.theme = n.settings.theme;
+        if (n.settings && n.settings.rewards) s.settings.rewards = cleanRewards(n.settings.rewards);
       }
       break;
     }
@@ -806,7 +853,8 @@ function payOut_(state, g) {
     logs.push({ t: now, msg: "🎮 " + w + " beat " + l + " at " + game + how + (g.stake ? " and won a gold star ⭐!" : "!") });
     if (g.stake && e) {
       op = { op: "adjust", id: g.winner, field: "gold", delta: 1 };
-      if ((e.gold + 1) % GOLD_PER_BEER === 0) logs.push({ t: now + 1, msg: "🍺 " + w + " unlocked a light beer!" });
+      var R = rewards(state);
+      if ((e.gold + 1) % R.gold.cost === 0) logs.push({ t: now + 1, msg: R.gold.icon + " " + w + " unlocked a " + R.gold.name + "!" });
     }
   }
   op.logs = logs.map(function (l) { return { t: l.t, msg: l.msg, by: "🎮 Arcade" }; });
