@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Employee Appreciation Zone</title>
+<title>Employee Zone</title>
 <!-- Icons: a red stapler and a beer (home screen has a background; the browser tab is just the drawing) -->
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/svg+xml" href="icons/tab.svg">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="apple-mobile-web-app-title" content="Star Board">
+<meta name="apple-mobile-web-app-title" content="Employee Zone">
 <meta name="theme-color" content="#c8a074">
 <style>
   :root {
@@ -795,7 +795,10 @@
   .wd-kb button.g, .wd-kb button.y, .wd-kb button.x { color: #fff; }
   @media (max-width: 420px) { .wd-row { grid-template-columns: repeat(5, 46px); } .wd-tile { width: 46px; height: 46px; font-size: 23px; } .wd-kr { gap: 4px; } }
   /* Typing Race */
-  .tr-text { font: 19px/1.6 Georgia, serif; background: #fff; border: 2px solid #e5d7b9; border-radius: 6px; padding: 12px 14px; min-height: 110px; }
+  .tr-text { font: 19px/1.6 Georgia, serif; background: #fff; border: 2px solid #e5d7b9; border-radius: 6px; padding: 12px 14px; min-height: 110px;
+    white-space: pre-wrap; overflow-wrap: anywhere; }
+  .tr { min-width: 0; }
+  #gameView { min-width: 0; }
   .tr-text .ok { color: #2f9e5b; }
   .tr-text .bad { color: #fff; background: #d64545; border-radius: 2px; }
   .tr-text .cur { border-bottom: 3px solid var(--blue); }
@@ -4389,7 +4392,7 @@
         const ch = text[i], c = typed[i];
         const cls = c == null ? (i === typed.length ? "cur" : "") : c === ch ? "ok" : "bad";
         if (c === ch) right++;
-        html += `<span class="${cls}">${ch === " " && cls === "bad" ? "·" : esc(ch)}</span>`;
+        html += `<span class="${cls}">${esc(ch)}</span>`; // a wrong space stays a space (shown red) so the lines never re-wrap
       }
       $("#trText").innerHTML = html;
       const sec = t0 ? (performance.now() - t0) / 1000 : 0;
@@ -4403,7 +4406,7 @@
       btn.disabled = true; $("#trMsg").textContent = "";
       const res = await soloCall({ cmd: "start", game: "typing" });
       if (!res || !res.text) { btn.disabled = false; return; }
-      text = res.text; run = res.run; done = false; t0 = 0; input.value = "";
+      text = res.text; run = res.run; done = false; t0 = 0; input.value = ""; $("#trText").style.height = "";
       let n = 3;
       $("#trText").innerHTML = `<span class="tr-count">${n}</span>`;
       clearInterval(cd);
@@ -4411,7 +4414,9 @@
         n--;
         if (n > 0) { $("#trText").innerHTML = `<span class="tr-count">${n}</span>`; return; }
         clearInterval(cd);
-        input.disabled = false; input.focus(); paint();
+        const box = $("#trText");
+        box.style.height = ""; input.disabled = false; input.focus(); paint();
+        box.style.height = box.offsetHeight + "px"; // keep the box the same size for the whole race
       }, 800);
     }
     async function finish() {

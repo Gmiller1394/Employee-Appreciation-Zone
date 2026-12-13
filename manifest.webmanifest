@@ -1,6 +1,6 @@
 {
-  "name": "Employee Appreciation Zone",
-  "short_name": "Star Board",
+  "name": "Employee Zone",
+  "short_name": "Employee Zone",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#c8a074",
