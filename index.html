@@ -478,53 +478,45 @@
   .rw-row input.rw-icon { width: 64px; text-align: center; font-size: 20px; }
   .rw-preview { background: #fff59d; padding: 10px 14px; margin-top: 10px; font-weight: bold; box-shadow: var(--shadow); transform: rotate(-.5deg); }
   .reward .pack-btns .btn { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  /* ---------- Punch-clock animation (clock in / clock out) ---------- */
+  /* ---------- Clock in / out animation: badge swipe ---------- */
   #punchFx { position: fixed; inset: 0; z-index: 130; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    background: rgba(30, 22, 14, .72); opacity: 0; transition: opacity .25s; pointer-events: none; }
-  #punchFx.show { opacity: 1; pointer-events: auto; }
+    background: rgba(25, 18, 12, .8); opacity: 0; transition: opacity .25s; pointer-events: none; }
+  #punchFx.show { opacity: 1; pointer-events: auto; cursor: pointer; }
   #punchFx[hidden] { display: none; }
-  .pc-stage { position: relative; width: 260px; height: 330px; margin-top: 130px; }
-  @media (max-height: 560px) { .pc-stage { transform: scale(.8); margin-top: 90px; } }
-  .pc-card { position: absolute; left: 50%; top: 0; width: 150px; height: 200px; margin-left: -75px; background: #fdf6dc; border-radius: 3px;
-    box-shadow: 0 4px 10px rgba(0,0,0,.35); font-family: "Courier New", monospace; color: #3a2a1a; padding: 10px 10px 0; z-index: 1;
-    background-image: repeating-linear-gradient(180deg, transparent 0 27px, rgba(43,108,176,.35) 27px 28px); background-position: 0 58px; background-repeat: no-repeat; background-size: 100% 140px;
-    transform: translateY(-150px); }
-  .pc-card .h { font-weight: bold; font-size: 13px; text-align: center; letter-spacing: 2px; border-bottom: 2px solid #c62828; padding-bottom: 3px; }
-  .pc-card .nm { font-size: 12px; text-align: center; margin: 4px 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .pc-card .row { display: flex; justify-content: space-between; font-size: 12px; height: 28px; align-items: center; position: relative; }
-  .pc-stamp { position: absolute; right: -4px; top: 2px; color: #c62828; font-weight: bold; font-size: 15px; border: 2px solid #c62828; border-radius: 3px;
-    padding: 0 4px; transform: rotate(-8deg) scale(2.2); opacity: 0; background: rgba(253,246,220,.6); white-space: nowrap; }
-  .pc-machine { position: absolute; left: 0; right: 0; top: 120px; height: 200px; border-radius: 14px 14px 8px 8px; z-index: 2;
-    background: linear-gradient(180deg, #9aa3ad, #5d6670 55%, #48515b); box-shadow: inset 0 2px 0 rgba(255,255,255,.4), 0 10px 25px rgba(0,0,0,.5); }
-  .pc-slot { position: absolute; left: 50%; top: 10px; width: 170px; height: 10px; margin-left: -85px; background: #1a1d21; border-radius: 5px; box-shadow: inset 0 3px 4px #000; }
-  .pc-face { position: absolute; left: 50%; top: 42px; width: 120px; height: 120px; margin-left: -60px; border-radius: 50%; background: #fffdf3;
-    border: 6px solid #2f353c; box-shadow: inset 0 3px 8px rgba(0,0,0,.25); display: flex; align-items: center; justify-content: center; }
-  .pc-face .hand { position: absolute; left: 50%; bottom: 50%; width: 4px; margin-left: -2px; background: #222; border-radius: 2px; transform-origin: 50% 100%; }
-  .pc-face .hand.m { height: 44px; }
-  .pc-face .hand.h { height: 30px; width: 5px; margin-left: -2.5px; }
-  .pc-face .dot { width: 10px; height: 10px; border-radius: 50%; background: #c62828; z-index: 1; }
-  .pc-digital { position: absolute; left: 50%; bottom: 14px; margin-left: -50px; width: 100px; text-align: center; background: #102010; color: #6bff8f;
-    font-family: "Courier New", monospace; font-weight: bold; font-size: 15px; border-radius: 4px; padding: 2px 0; text-shadow: 0 0 6px #6bff8f; }
-  .pc-boom { position: absolute; left: 50%; top: 92px; transform: translateX(-50%) scale(.2) rotate(-6deg); font-family: Impact, "Arial Black", sans-serif;
-    font-size: 34px; color: #ffd93d; text-shadow: 3px 3px 0 #c62828, -2px -2px 0 #2b2118; opacity: 0; z-index: 3; white-space: nowrap; }
-  .pc-msg { margin-top: 18px; color: #fffdf4; font-family: Impact, "Arial Black", sans-serif; font-size: 26px; letter-spacing: 1px; opacity: 0; text-align: center;
-    text-shadow: 0 2px 4px rgba(0,0,0,.5); }
-  #punchFx.run .pc-card { animation: pc-card 2.3s cubic-bezier(.45,.05,.35,1) forwards; }
-  #punchFx.run .pc-machine { animation: pc-chunk 2.3s linear forwards; }
-  #punchFx.run .pc-boom { animation: pc-boom 2.3s ease-out forwards; }
-  #punchFx.run .pc-stamp { animation: pc-stamp 2.3s ease-out forwards; }
-  #punchFx.run .pc-msg { animation: pc-msg 2.3s ease-out forwards; }
-  #punchFx.run .pc-digital { animation: pc-flash 2.3s steps(1) forwards; }
-  @keyframes pc-card { 0% { transform: translateY(-260px); opacity: 0; } 10% { transform: translateY(-150px); opacity: 1; }
-    30% { transform: translateY(-150px); } 42% { transform: translateY(18px); } 56% { transform: translateY(18px); }
-    74% { transform: translateY(-165px) rotate(-2deg); } 100% { transform: translateY(-165px) rotate(-2deg); } }
-  @keyframes pc-chunk { 0%, 42% { transform: none; } 44% { transform: translateY(5px) scale(1.02, .97); } 47% { transform: translate(-4px, -2px) rotate(-1deg); }
-    50% { transform: translate(4px, 1px) rotate(1deg); } 53%, 100% { transform: none; } }
-  @keyframes pc-boom { 0%, 42% { opacity: 0; transform: translateX(-50%) scale(.2) rotate(-6deg); } 47% { opacity: 1; transform: translateX(-50%) scale(1.15) rotate(-6deg); }
-    62% { opacity: 1; transform: translateX(-50%) scale(1) rotate(-6deg); } 72%, 100% { opacity: 0; transform: translateX(-50%) scale(1.3) rotate(-6deg); } }
-  @keyframes pc-stamp { 0%, 70% { opacity: 0; transform: rotate(-8deg) scale(2.2); } 78% { opacity: 1; transform: rotate(-8deg) scale(.95); } 100% { opacity: 1; transform: rotate(-8deg) scale(1); } }
-  @keyframes pc-msg { 0%, 72% { opacity: 0; transform: translateY(8px); } 82%, 100% { opacity: 1; transform: none; } }
-  @keyframes pc-flash { 0%, 43% { color: #6bff8f; } 44% { color: #fff; } 50%, 100% { color: #6bff8f; } }
+  .bd-stage { position: relative; width: 320px; height: 330px; }
+  @media (max-height: 560px) { .bd-stage { transform: scale(.8); } }
+  .bd-reader { position: absolute; left: 50%; top: 40px; width: 150px; height: 230px; margin-left: -75px; border-radius: 18px; background: linear-gradient(160deg, #2f333d, #16181d);
+    box-shadow: 0 18px 34px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.12); }
+  .bd-screen { position: absolute; left: 14px; right: 14px; top: 16px; height: 92px; border-radius: 8px; background: #0c1a12; color: #6bff8f; font: bold 13px/1.3 "SF Mono", Menlo, Consolas, monospace;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; box-shadow: inset 0 0 12px rgba(0,0,0,.8); }
+  .bd-screen .big { font-size: 22px; }
+  .bd-screen .wait { color: #9fb3a8; }
+  .bd-slot { position: absolute; left: 50%; top: 130px; width: 16px; height: 84px; margin-left: -8px; background: #050607; border-radius: 8px; box-shadow: inset 0 2px 4px #000; }
+  .bd-led { position: absolute; left: 50%; top: 122px; width: 46px; height: 6px; margin-left: -23px; border-radius: 3px; background: #ff4b4b; box-shadow: 0 0 10px #ff4b4b; }
+  .bd-led.ok { background: #6bff8f; box-shadow: 0 0 14px #6bff8f; }
+  .bd-badge { position: absolute; left: 50%; top: 120px; width: 120px; height: 168px; margin-left: -60px; border-radius: 10px; background: #fff; z-index: 2;
+    box-shadow: 0 10px 22px rgba(0,0,0,.45); overflow: hidden; text-align: center; transform: translate(-260px, -60px) rotate(-18deg); }
+  .bd-badge .top { position: relative; height: 40px; background: linear-gradient(90deg, #d64545, #f07a3a); color: #fff; font: bold 10px system-ui, sans-serif; letter-spacing: 2px; padding-top: 16px; }
+  .bd-badge .top::before { content: ""; position: absolute; left: 50%; top: 6px; width: 26px; height: 6px; margin-left: -13px; border-radius: 3px; background: rgba(0,0,0,.35); }
+  .bd-av { width: 54px; height: 54px; border-radius: 50%; margin: -10px auto 6px; background: #f5b700; border: 3px solid #fff; color: #2b2118; font: bold 20px/48px system-ui, sans-serif;
+    position: relative; overflow: hidden; box-sizing: border-box; }
+  .bd-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .bd-badge .nm { font: bold 14px system-ui, sans-serif; color: #2b2118; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bd-badge .ti { font: 10px system-ui, sans-serif; color: #7a6a58; margin-top: 2px; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bd-badge .bar { margin: 10px auto 0; width: 80px; height: 16px; background: repeating-linear-gradient(90deg, #222 0 2px, transparent 2px 4px, #222 4px 5px, transparent 5px 8px); }
+  .bd-check { position: absolute; left: 50%; top: 282px; transform: translateX(-50%) scale(0); width: 54px; height: 54px; border-radius: 50%; background: #2f9e5b; color: #fff;
+    font: bold 32px/54px system-ui, sans-serif; text-align: center; }
+  .pc-msg { margin-top: 22px; color: #fffdf4; font-family: Impact, "Arial Black", sans-serif; font-size: 28px; letter-spacing: 1px; text-align: center; opacity: 0; padding: 0 16px; }
+  .pc-skip { position: absolute; bottom: 18px; color: rgba(255,255,255,.5); font: 12px system-ui, sans-serif; }
+  #punchFx.run .bd-badge { animation: bdSwipe 1.7s cubic-bezier(.6,0,.3,1) both; }
+  #punchFx.run .bd-check { animation: bdCheck .5s 1.3s cubic-bezier(.3,1.6,.5,1) both, bdRing 1s 1.5s ease-out; }
+  #punchFx.run .pc-msg { animation: bdMsg .4s 1.55s both; }
+  @keyframes bdSwipe { 0% { transform: translate(-260px, -60px) rotate(-18deg); opacity: 1; } 30% { transform: translate(-20px, -70px) rotate(-4deg); }
+    40% { transform: translate(0, -70px) rotate(0); } 62% { transform: translate(0, 40px) rotate(0); } 75% { transform: translate(0, 40px) rotate(0); opacity: 1; }
+    100% { transform: translate(250px, 10px) rotate(14deg); opacity: 0; } }
+  @keyframes bdCheck { from { transform: translateX(-50%) scale(0); } to { transform: translateX(-50%) scale(1); } }
+  @keyframes bdRing { from { box-shadow: 0 0 0 0 rgba(107,255,143,.6); } to { box-shadow: 0 0 0 26px rgba(107,255,143,0); } }
+  @keyframes bdMsg { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
   /* ---------- Phones & small tablets ---------- */
   .ub-menu { display: none; }
   @media (max-width: 700px) {
@@ -885,23 +877,13 @@
 <body>
 
 <div id="punchFx" hidden aria-hidden="true">
-  <div class="pc-stage">
-    <div class="pc-card">
-      <div class="h">TIME CARD</div>
-      <div class="nm" id="pcName"></div>
-      <div class="row"><span>IN</span><span class="pc-stamp" id="pcStampIn"></span></div>
-      <div class="row"><span>OUT</span><span class="pc-stamp" id="pcStampOut"></span></div>
-      <div class="row"><span></span></div>
-      <div class="row"><span></span></div>
-    </div>
-    <div class="pc-machine">
-      <div class="pc-slot"></div>
-      <div class="pc-face"><span class="hand h" id="pcHour"></span><span class="hand m" id="pcMin"></span><span class="dot"></span></div>
-      <div class="pc-digital" id="pcDigital"></div>
-    </div>
-    <div class="pc-boom">KA-CHUNK!</div>
+  <div class="bd-stage">
+    <div class="bd-reader"><div class="bd-screen" id="pcScreen"></div><div class="bd-led" id="pcLed"></div><div class="bd-slot"></div></div>
+    <div class="bd-badge"><div class="top">EMPLOYEE ZONE</div><div class="bd-av" id="pcAv"></div><div class="nm" id="pcName"></div><div class="ti" id="pcTitle"></div><div class="bar"></div></div>
+    <div class="bd-check">✓</div>
   </div>
   <div class="pc-msg" id="pcMsg"></div>
+  <div class="pc-skip">tap to skip</div>
 </div>
 <!-- Phone app bar + pull-out menu (hidden on desktop) -->
 <div class="appbar" id="appbar">
@@ -1408,7 +1390,7 @@
   // =====================================================================
   // GOOGLE SHEETS SYNC: paste your Apps Script Web App URL between the quotes.
   // See README.md for setup. Leave it "" to save in this browser only.
-  const API_URL = "https://script.google.com/macros/s/AKfycbzt-5oVvUkaSpcEWC3NrTs7EaBjzv0kNFqtht7Sayzm63jbKvYC9chiYp69ZVgC_zE/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbxhKNxI3c0ac2u7pNwVj6sLCv3JkhIJrbrvXYI-ST9XhtDUbnCFkHKPTtE4o2WxAVEe/exec";
   // =====================================================================
 
   const KEY = "employee-appreciation-zone-v1";
@@ -1808,27 +1790,38 @@
   }
 
   // ---------- Punch-clock animation ----------
+  // Clock in / out: your badge swipes through a card reader. Resolves when it's done (or skipped).
   function punchClock(dir, name) {
     return new Promise(resolve => {
       if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return resolve();
-      const fx = $("#punchFx"), now = new Date();
+      const fx = $("#punchFx"), now = new Date(), timers = [];
       const time = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      const emp = me ? byId(me.id) : null, isAdmin = me && me.id === "admin";
+      const initials = isAdmin ? "🛡️" : (name || "?").split(/\s+/).map(w => w[0] || "").join("").slice(0, 2).toUpperCase();
+      $("#pcAv").innerHTML = emp && emp.avatar ? `<img src="${esc(emp.avatar)}" alt="">` : esc(initials);
       $("#pcName").textContent = name || "";
-      $("#pcDigital").textContent = time;
-      $("#pcStampIn").textContent = dir === "in" ? time : "";
-      $("#pcStampOut").textContent = dir === "out" ? time : "";
-      $("#pcStampIn").style.display = dir === "in" ? "" : "none";
-      $("#pcStampOut").style.display = dir === "out" ? "" : "none";
-      $("#pcHour").style.transform = `rotate(${(now.getHours() % 12) * 30 + now.getMinutes() / 2}deg)`;
-      $("#pcMin").style.transform = `rotate(${now.getMinutes() * 6}deg)`;
+      $("#pcTitle").textContent = isAdmin ? "Administrator" : (emp && emp.title) || "Staff";
+      $("#pcScreen").innerHTML = '<span class="wait">TAP OR<br>SWIPE<br>BADGE</span>';
+      $("#pcLed").classList.remove("ok");
       $("#pcMsg").textContent = dir === "in" ? `Clocked in. Welcome, ${name}!` : `Clocked out. See ya, ${name}!`;
       fx.hidden = false;
       fx.classList.remove("run", "show");
       void fx.offsetWidth; // restart the animation
       fx.classList.add("show", "run");
-      setTimeout(() => { fx.classList.remove("show"); }, 2700);
-      setTimeout(() => { fx.hidden = true; fx.classList.remove("run"); resolve(); }, 3000);
-      fx.onclick = () => { fx.classList.remove("show"); setTimeout(() => { fx.hidden = true; resolve(); }, 250); }; // click to skip
+      timers.push(setTimeout(() => {
+        $("#pcLed").classList.add("ok");
+        $("#pcScreen").innerHTML = `<span>✓ ${dir === "in" ? "CLOCKED IN" : "CLOCKED OUT"}</span><span class="big">${esc(time)}</span>`
+          + `<span>${esc(now.toLocaleDateString([], { month: "short", day: "numeric" }))}</span>`;
+      }, 1050));
+      let done = false;
+      const finish = (fade) => {
+        if (done) return; done = true;
+        timers.forEach(clearTimeout);
+        fx.classList.remove("show");
+        setTimeout(() => { fx.hidden = true; fx.classList.remove("run"); resolve(); }, fade);
+      };
+      timers.push(setTimeout(() => finish(280), 2800));
+      fx.onclick = () => finish(250); // click to skip
     });
   }
 
