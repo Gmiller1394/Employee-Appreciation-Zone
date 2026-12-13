@@ -290,7 +290,9 @@
   .chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 2px rgba(47,158,91,.25); }
   .chip.me { background: #fff4c2; }
   .admin-only { display: none !important; }
-  body.is-admin .toolbar.admin-only { display: flex !important; }
+  body.is-admin .pf-admin.admin-only, body.is-admin .pf-admin-h.admin-only { display: block !important; }
+  .pf-sub { font-family: Georgia, serif; font-size: 17px; margin: 0 0 8px; }
+  .pf-admin #hireBar { margin-bottom: 18px; }
   body.is-admin .admin-only { display: inline-flex !important; }
   body.is-admin button.admin-only { display: inline-block !important; }
   .modal { position: fixed; inset: 0; z-index: 90; background: rgba(43,33,24,.55); display: flex; align-items: flex-start; justify-content: center; padding: 50px 16px; overflow: auto; }
@@ -608,7 +610,10 @@
   .tr-pop { position: absolute; top: calc(100% + 8px); right: 0; background: var(--paper); box-shadow: var(--shadow); border-radius: 6px; padding: 10px 12px; min-width: 190px; max-width: 280px; }
   .tr-pop[hidden] { display: none; }
   .tr-pop b { display: block; font-size: 13px; margin-bottom: 6px; }
-  #onlineList { display: flex; flex-wrap: wrap; gap: 4px; }
+  /* "Online now": one person per row */
+  #onlineList { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+  #onlineList .chip { display: flex; gap: 8px; padding: 6px 10px; border-radius: 8px; font-size: 14px; }
+  #onlineList .chip .av { margin-left: 0; }
   /* ---------- Profile ---------- */
   .profile-top { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; margin-bottom: 18px; }
   .pf-id { display: flex; gap: 12px; align-items: center; min-width: 0; }
@@ -628,6 +633,7 @@
   .pf-pulls { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 8px; }
   .pf-pulls img { width: 100%; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,.25); aspect-ratio: 63/88; object-fit: cover; background: #eee3c9; }
   .pf-account { display: grid; gap: 14px; }
+  .pf-edit[hidden] { display: none; }
   .pf-edit { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
   .pf-edit label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: bold; color: var(--muted); flex: 1; min-width: 180px; }
   .pf-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -668,7 +674,7 @@
   .pf-avatar { cursor: pointer; position: relative; background: none; box-shadow: none; }
   .pf-avatar .av { width: 64px !important; height: 64px !important; font-size: 26px !important; box-shadow: 0 3px 0 rgba(0,0,0,.15); }
   .pf-avatar.can::after { content: "📸"; position: absolute; right: -4px; bottom: -4px; font-size: 18px; background: var(--paper); border-radius: 50%; padding: 2px; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
-  .chip .av { margin-left: -6px; }
+  .chip .av { margin-left: 3px; } /* keep the photo clear of the green online dot */
   #profileBtn .av { margin: -2px 0; }
   /* ---------- Photo cropper ---------- */
   .crop-card { width: min(380px, 100%) !important; text-align: center; }
@@ -682,6 +688,75 @@
   .crop-zoom input { flex: 1; accent-color: var(--red); }
   .crop-preview { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 4px; }
   .crop-preview canvas { border-radius: 50%; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+  /* ---------- Chess ---------- */
+  .chess-wrap { width: min(440px, 100%); margin: 0 auto; }
+  .chess { display: grid; grid-template-columns: repeat(8, 1fr); border-radius: 6px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,.3); border: 4px solid #6b4a2b; }
+  .chess button { position: relative; aspect-ratio: 1; border: none; padding: 0; margin: 0; cursor: default; display: flex; align-items: center; justify-content: center; }
+  .chess button.l { background: #f0d9b5; }
+  .chess button.d { background: #b58863; }
+  .chess button.last.l { background: #f6eb72; }
+  .chess button.last.d { background: #dcc34b; }
+  .chess button.sel { background: #8fd16b !important; }
+  .chess button.chk { background: radial-gradient(circle, #ff3b3b 25%, rgba(255,0,0,.25) 70%) !important; }
+  .chess.live button.mine, .chess.live button.tgt, .chess.live button.cap { cursor: pointer; }
+  .chess button.tgt::after { content: ""; width: 28%; height: 28%; border-radius: 50%; background: rgba(20,60,20,.35); }
+  .chess button.cap::before { content: ""; position: absolute; inset: 4%; border-radius: 50%; box-shadow: inset 0 0 0 4px rgba(20,60,20,.45); }
+  .cp { font-size: clamp(26px, 8.5vw, 44px); line-height: 1; font-family: "Segoe UI Symbol", "Apple Symbols", "DejaVu Sans", "Noto Sans Symbols 2", serif; pointer-events: none; }
+  .cp.w { color: #fff; text-shadow: 0 0 1px #000, 0 0 1px #000, 0 1px 2px rgba(0,0,0,.6); }
+  .cp.b { color: #1e1e1e; text-shadow: 0 1px 1px rgba(255,255,255,.35); }
+  .chess .fl, .chess .rl { position: absolute; font-style: normal; font-size: 10px; font-weight: bold; opacity: .7; pointer-events: none; }
+  .chess .fl { right: 3px; bottom: 1px; }
+  .chess .rl { left: 3px; top: 1px; }
+  .chess button.l .fl, .chess button.l .rl { color: #b58863; }
+  .chess button.d .fl, .chess button.d .rl { color: #f0d9b5; }
+  .chess-side { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 6px 2px; font-size: 14px; min-height: 26px; }
+  .chess-side .caps .cp { font-size: 18px; }
+  .promo { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 8px 0; background: #fff4c2; border-radius: 8px; padding: 8px; font-weight: bold; }
+  .promo button:not(.btn) { width: 52px; height: 52px; border: 2px solid #b58863; border-radius: 8px; background: #f0d9b5; cursor: pointer; }
+  .promo .cp { font-size: 38px; }
+  .chess-moves { display: flex; flex-wrap: wrap; gap: 4px 12px; list-style: none; padding: 8px 10px; margin: 10px 0 0; max-height: 110px; overflow-y: auto;
+    background: #fff; border-radius: 6px; font-family: "Courier New", monospace; font-size: 13px; box-shadow: inset 0 0 0 1px #eadfc6; }
+  .script-warn { position: relative; z-index: 45; background: #fff0c4; color: #5a3d00; border-bottom: 3px solid #e0a800; padding: 10px 16px;
+    font-size: 14px; line-height: 1.45; text-align: center; }
+  .script-warn[hidden] { display: none; }
+  .script-warn code { background: rgba(0,0,0,.07); padding: 1px 5px; border-radius: 3px; }
+  /* ---------- Chat ---------- */
+  .tr-online { position: relative; }
+  .tr-badge { position: absolute; top: -6px; right: -6px; background: var(--red); color: #fff; border-radius: 10px; min-width: 18px; height: 18px;
+    padding: 0 5px; font-size: 11px; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px var(--paper); }
+  .tr-badge[hidden] { display: none; }
+  #onlineList button.chip { font: inherit; font-size: 14px; font-weight: bold; color: var(--ink); border: none; cursor: pointer; text-align: left; }
+  #onlineList button.chip:hover, #onlineList button.chip:focus-visible { background: #dff0e2; outline: none; }
+  #onlineList .chip.off { background: #f1ede6; color: var(--muted); }
+  #onlineList .chip.off::before { background: #b8ada0; box-shadow: none; }
+  #onlineList .chip .cname { flex: 1; }
+  #onlineList .chip .cbadge { background: var(--red); color: #fff; border-radius: 9px; padding: 0 6px; font-size: 11px; line-height: 17px; }
+  .pop-hint { margin-top: 8px; font-size: 12px; color: var(--muted); }
+  .chatbox { position: fixed; right: 16px; bottom: 16px; z-index: 60; width: 330px; height: 430px; max-height: calc(100vh - 32px);
+    display: flex; flex-direction: column; background: var(--paper); border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.35); overflow: hidden; }
+  .chatbox[hidden] { display: none; }
+  .chat-head { display: flex; align-items: center; gap: 8px; padding: 9px 10px 9px 12px; background: var(--green); color: #fff; font-weight: bold; }
+  .chat-head #chatWho { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .chat-head .sub { font-weight: normal; font-size: 12px; opacity: .85; }
+  .chat-x { background: none; border: none; color: #fff; font-size: 17px; cursor: pointer; padding: 2px 6px; border-radius: 4px; }
+  .chat-x:hover { background: rgba(255,255,255,.2); }
+  .chat-msgs { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px;
+    background: repeating-linear-gradient(#fffdf4 0 23px, #e9f1fb 23px 24px); }
+  .bubble { max-width: 80%; padding: 6px 10px; border-radius: 12px; font-size: 14px; line-height: 1.35; white-space: pre-wrap; overflow-wrap: anywhere;
+    background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.15); align-self: flex-start; border-bottom-left-radius: 3px; }
+  .bubble.mine { align-self: flex-end; background: #fff4c2; border-bottom-left-radius: 12px; border-bottom-right-radius: 3px; }
+  .bubble.sending { opacity: .55; }
+  .bubble time { display: block; font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .chat-seen { align-self: flex-end; font-size: 11px; color: var(--muted); margin-top: -3px; }
+  .chat-empty { margin: auto; text-align: center; color: var(--muted); font-size: 13px; padding: 20px; }
+  .chat-form { display: flex; gap: 6px; padding: 8px; border-top: 1px solid #e6dccb; }
+  .chat-form textarea { flex: 1; resize: none; font: inherit; font-size: 14px; padding: 7px 9px; border: 2px solid #e0d4bf; border-radius: 6px;
+    max-height: 90px; background: #fff; }
+  .chat-form .btn { padding: 6px 12px; }
+  .chat-note { font-size: 11px; color: var(--muted); text-align: center; padding: 0 8px 7px; }
+  @media (max-width: 700px) {
+    .chatbox { left: 8px; right: 8px; bottom: 8px; width: auto; height: 72vh; }
+  }
   #toast {
     position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(120px);
     background: var(--ink); color: var(--paper); padding: 12px 20px; border-radius: 6px;
@@ -733,12 +808,27 @@
 
 <!-- Top-right controls -->
 <div class="topright" id="topright" hidden>
-  <button class="tr-btn tr-online" id="onlineBtn" title="Who's online"><span class="dotg"></span><span id="onlineCount">0</span></button>
-  <div class="tr-pop" id="onlinePop" hidden><b>🟢 Online now</b><div id="onlineList"></div></div>
+  <button class="tr-btn tr-online" id="onlineBtn" title="Who's online"><span class="dotg"></span><span id="onlineCount">0</span><span class="tr-badge" id="chatBadge" hidden></span></button>
+  <div class="tr-pop" id="onlinePop" hidden><b>🟢 Online now</b><div id="onlineList"></div><div class="pop-hint" id="chatHint">Click someone to chat 💬</div></div>
   <button class="tr-btn" id="profileBtn" title="Your profile"><span id="meAv"></span><span class="gear">⚙️</span><span class="tr-name" id="meName"></span></button>
   <button class="tr-btn tr-out" id="logoutBtn" title="Clock out">⏏ <span class="tr-label">Clock out</span></button>
 </div>
 
+<div class="chatbox" id="chatBox" hidden role="dialog" aria-label="Chat">
+  <div class="chat-head"><span id="chatWho"></span><button type="button" class="chat-x" id="chatClose" title="Close chat">✕</button></div>
+  <div class="chat-msgs" id="chatMsgs" aria-live="polite"></div>
+  <form class="chat-form" id="chatForm" autocomplete="off">
+    <textarea id="chatInput" rows="1" maxlength="500" placeholder="Say something nice…"></textarea>
+    <button class="btn" type="submit" id="chatSend">Send</button>
+  </form>
+  <div class="chat-note">🕒 Messages disappear 1 day after they're read.</div>
+</div>
+
+<div class="script-warn" id="scriptWarn" hidden role="alert">
+  ⚠️ <b>The Google script is out of date.</b> The page expects version <code id="scriptWarnWant"></code>, but the live script is
+  <code id="scriptWarnLive"></code>. Paste the latest <code>Code.gs</code> into Apps Script (make sure it's the only script file),
+  save, then <b>Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy</b>. <i>(Only admins see this.)</i>
+</div>
 <!-- LOGIN -->
 <div class="splash" id="splash" hidden>
   <div class="timecard">
@@ -888,11 +978,6 @@
 <main>
   <!-- STAR BOARD -->
   <section class="panel active" id="panel-stars">
-    <div class="card toolbar admin-only" id="hireBar">
-      <input type="text" id="newName" placeholder="Name + last initial, e.g. Dave S." maxlength="40">
-      <input type="text" id="newTitle" placeholder="Official title (e.g. Keeper of the Stapler)" maxlength="60" style="flex:1; min-width:200px">
-      <button class="btn green" id="addEmp">+ Hire Employee</button>
-    </div>
     <div class="grid" id="empGrid"></div>
   </section>
 
@@ -1043,10 +1128,8 @@
         <div class="card" style="margin-bottom:22px">
           <h2>⚔️ Challenge Someone</h2>
           <div class="game-picks" id="gamePicks">
-            <button class="game-pick" data-game="ttt"><span class="gi">❌⭕</span><b>Tic-Tac-Toe</b><small>Three in a row</small></button>
-            <button class="game-pick active" data-game="c4"><span class="gi">🔴🟡</span><b>Connect Four</b><small>Gravity applies</small></button>
+            <button class="game-pick active" data-game="chess"><span class="gi">♟️</span><b>Chess</b><small>The classic. Checkmate wins</small></button>
             <button class="game-pick" data-game="bs"><span class="gi">🚢💥</span><b>Battleship</b><small>Hide your fleet, sink theirs</small></button>
-            <button class="game-pick" data-game="rps"><span class="gi">✊✋✌️</span><b>Rock Paper Scissors</b><small>Secret picks, first to 3</small></button>
           </div>
           <div class="ch-row">
             <select id="chOpp" aria-label="Who to challenge"></select>
@@ -1144,10 +1227,22 @@
         <button class="btn ghost" id="pfPhotoRemove">Remove photo</button>
         <input type="file" id="pfPhotoFile" accept="image/*" hidden>
         <button class="btn" id="changePinBtn">🔑 Change PIN</button>
-        <button class="btn admin-only" id="adminBtn">🛡️ Admin panel</button>
-        <button class="btn admin-only" id="rewardsBtn">🎁 Rewards</button>
-        <button class="btn admin-only" id="themeBtn">🎨 Theme</button>
         <button class="btn red" id="logoutBtn2">⏏ Clock out</button>
+      </div>
+    </div>
+    <h3 class="section-title admin-only pf-admin-h">🛡️ Admin Settings</h3>
+    <div class="card pf-admin admin-only">
+      <h3 class="pf-sub">👥 Hire Employee</h3>
+      <div class="toolbar" id="hireBar">
+        <input type="text" id="newName" placeholder="Name + last initial, e.g. Dave S." maxlength="40">
+        <input type="text" id="newTitle" placeholder="Official title (e.g. Keeper of the Stapler)" maxlength="60" style="flex:1; min-width:200px">
+        <button class="btn green" id="addEmp">+ Hire Employee</button>
+      </div>
+      <h3 class="pf-sub">⚙️ Site Settings</h3>
+      <div class="pf-buttons">
+        <button class="btn" id="adminBtn">🛡️ Logins &amp; PINs</button>
+        <button class="btn" id="rewardsBtn">🎁 Rewards</button>
+        <button class="btn" id="themeBtn">🎨 Theme</button>
       </div>
     </div>
   </section>
@@ -1178,10 +1273,12 @@
   // =====================================================================
   // GOOGLE SHEETS SYNC: paste your Apps Script Web App URL between the quotes.
   // See README.md for setup. Leave it "" to save in this browser only.
-  const API_URL = "https://script.google.com/macros/s/AKfycbxtfWJP8A22QZTW_78UI84D8iuzRhhu8yjTJ9orhU6h4x8MaTyzEhRKzCu4AHhcehg/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycby3uPo8XIeN2JLZHoL8kas9GaL1C1MGYe8DeIeeUZwsniPX7aCldolS6DgABS2p618D/exec";
   // =====================================================================
 
   const KEY = "employee-appreciation-zone-v1";
+  // Must match SCRIPT_VERSION in google-apps-script/Code.gs. If it doesn't, admins see a warning to redeploy.
+  const SCRIPT_VERSION = "2026-12-13-chat";
 
   // ===== Shared update logic (identical copy in index.html and google-apps-script/Code.gs) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -1472,6 +1569,7 @@
   let me = null;          // { id, name, admin, mustChange } once logged in
   let online = [];        // ids of people with the page open right now
   try { localStorage.removeItem(KEY + "-passcode"); } catch (e) {} // left over from the old shared passcode
+  document.getElementById("scriptWarnWant").textContent = SCRIPT_VERSION;
   const STATUS = {
     local: "💾 Saved in this browser only",
     loading: "⏳ Loading from Google Sheets…",
@@ -1505,6 +1603,8 @@
     if (res.me) { me = res.me; document.body.classList.toggle("is-admin", !!me.admin); rememberMe(); }
     if (res.online) online = res.online;
     if (res.arcade) setCounts(res.arcade);
+    if (res.chat) setChatUnread(res.chat);
+    checkScriptVersion(res);
     renderUserbar();
     if (res.state && !pending) adopt(res.state);
     if (me && me.mustChange) showPinForm(true);
@@ -1513,6 +1613,8 @@
   // Signed out (or session expired): forget everything this browser cached and show the login card.
   function signedOut(msg) {
     saveToken(""); me = null; online = [];
+    if (chatWith) closeChat();
+    chatUnread = {}; $("#chatBadge").hidden = true;
     arcade = { games: [], results: [], counts: { invites: 0, myTurn: 0 } }; viewGame = null; lastCounts = null;
     $("#gamesBadge").hidden = true;
     if ($("#panel-profile").classList.contains("active")) showTab("stars");
@@ -1581,9 +1683,131 @@
     });
   }
 
+  // ---------- Is the live Google script up to date? ----------
+  function checkScriptVersion(res) {
+    if (!res || !("state" in res || "counts" in res)) return;
+    const stale = res.version !== SCRIPT_VERSION;
+    $("#scriptWarn").hidden = !(stale && me && me.admin);
+    $("#scriptWarnLive").textContent = res.version || "an older version";
+  }
+
+  // ---------- Chat ----------
+  let chatUnread = {}, chatWith = null, chatMsgs = [], chatSending = [], chatBusy = false, chatTimer = null, chatShown = "";
+  const chatName = (id) => id === "admin" ? "Admin" : ((byId(id) || {}).name || "Someone");
+  function setChatUnread(u) {
+    const next = u || {};
+    // Pop up a note for new messages from someone whose chat isn't open.
+    Object.keys(next).forEach(id => {
+      if (next[id] > (chatUnread[id] || 0) && id !== chatWith) toast(`💬 New message from ${chatName(id)}. Click 🟢 at the top to read it.`);
+    });
+    chatUnread = next;
+    const total = Object.keys(next).filter(id => id !== chatWith).reduce((a, id) => a + next[id], 0);
+    $("#chatBadge").hidden = !total;
+    $("#chatBadge").textContent = total > 9 ? "9+" : total;
+    $("#onlineBtn").title = total ? `${total} unread message${total === 1 ? "" : "s"}` : "Who's online";
+  }
+  function openChat(id) {
+    if (!me || me.mustChange) return;
+    $("#onlinePop").hidden = true;
+    if (chatWith !== id) { chatMsgs = []; chatSending = []; chatShown = ""; }
+    chatWith = id;
+    $("#chatBox").hidden = false;
+    renderChat();
+    pollChat();
+    clearInterval(chatTimer);
+    chatTimer = setInterval(() => { if (!document.hidden) pollChat(); }, 3000);
+    setTimeout(() => $("#chatInput").focus(), 30);
+  }
+  function closeChat() {
+    chatWith = null; clearInterval(chatTimer); chatTimer = null;
+    $("#chatBox").hidden = true;
+    setChatUnread(chatUnread);
+  }
+  function chatTime(t) {
+    const d = new Date(t), today = new Date().toDateString() === d.toDateString();
+    return (today ? "" : d.toLocaleDateString([], { weekday: "short" }) + " ") + d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  }
+  function renderChat() {
+    if (!chatWith) return;
+    const other = byId(chatWith) || { name: chatName(chatWith) }, isOn = online.includes(chatWith);
+    $("#chatWho").innerHTML = `${avatarHTML(other, 26)}<span>${esc(chatName(chatWith))}<br><span class="sub">${isOn ? "🟢 Online" : "Offline: they'll see it next time"}</span></span>`;
+    const all = chatMsgs.concat(chatSending);
+    const key = JSON.stringify(all.map(m => [m.id, m.read])) + chatWith;
+    if (key === chatShown) return;
+    chatShown = key;
+    const box = $("#chatMsgs"), atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+    let html = all.map(m => `<div class="bubble ${m.from === me.id ? "mine" : ""} ${m.sending ? "sending" : ""}">${esc(m.text)}<time>${m.sending ? "Sending…" : chatTime(m.t)}</time></div>`).join("");
+    const last = chatMsgs[chatMsgs.length - 1];
+    if (last && last.from === me.id && last.read && !chatSending.length) html += `<div class="chat-seen">✓ Seen ${chatTime(last.read)}</div>`;
+    box.innerHTML = html || `<div class="chat-empty">No messages yet.<br>Say hi to ${esc(chatName(chatWith))}! 👋</div>`;
+    if (atBottom || chatSending.length || box.dataset.first !== chatWith) { box.scrollTop = box.scrollHeight; box.dataset.first = chatWith; }
+  }
+  function takeChat(res, id) {
+    if (res.error === "login") { closeChat(); signedOut("Please clock in again."); return false; }
+    if (res.error === "bad request") { toast("💬 Chat needs the latest Google script. Ask the admin to redeploy it."); closeChat(); return false; }
+    if (res.error) { toast(res.error); return false; }
+    if (res.online) online = res.online;
+    if (id === chatWith) chatMsgs = res.messages || [];
+    setChatUnread(res.chat);
+    renderUserbar(); renderChat();
+    return true;
+  }
+  async function pollChat() {
+    if (!chatWith || chatBusy || !token) return;
+    chatBusy = true;
+    const id = chatWith;
+    try { takeChat(await api({ type: "chat", cmd: "list", with: id }), id); } catch (e) {}
+    chatBusy = false;
+  }
+  $("#chatForm").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const input = $("#chatInput"), text = input.value.trim(), id = chatWith;
+    if (!text || !id) return;
+    input.value = ""; input.style.height = "";
+    const temp = { id: "tmp" + Date.now(), from: me.id, to: id, text, t: Date.now(), sending: true };
+    chatSending.push(temp); renderChat();
+    try {
+      const res = await api({ type: "chat", cmd: "send", with: id, text });
+      chatSending = chatSending.filter(m => m !== temp);
+      if (!takeChat(res, id)) { if (!input.value) input.value = text; renderChat(); }
+    } catch (e) {
+      chatSending = chatSending.filter(m => m !== temp);
+      if (!input.value) input.value = text;
+      toast("Couldn't send that. Check your connection and try again.");
+      chatShown = ""; renderChat();
+    }
+  });
+  $("#chatInput").addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); $("#chatForm").requestSubmit(); }
+  });
+  $("#chatInput").addEventListener("input", (ev) => { const t = ev.target; t.style.height = ""; t.style.height = Math.min(t.scrollHeight, 90) + "px"; });
+  $("#chatClose").addEventListener("click", closeChat);
+  $("#onlineList").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-chat]");
+    if (b) { ev.stopPropagation(); openChat(b.dataset.chat); }
+  });
+  // Check for new messages every 10 seconds (it only reads Google's cache, so it's quick).
+  let unreadBusy = false;
+  setInterval(async () => {
+    if (!API_URL || !token || !me || me.mustChange || document.hidden || chatWith || unreadBusy) return;
+    unreadBusy = true;
+    try { const res = await api({ type: "chat", cmd: "unread" }); if (res.chat) { setChatUnread(res.chat); renderUserbar(); } } catch (e) {}
+    unreadBusy = false;
+  }, 10000);
+
   // ---------- Login card ----------
+  // Wake Google up while the login page is showing, so Clock in is quick.
+  let lastWarm = 0;
+  function warmUp() {
+    if (!API_URL || Date.now() - lastWarm < 120000) return;
+    lastWarm = Date.now();
+    fetch(API_URL, { method: "POST", body: JSON.stringify({ type: "warm" }) }).catch(() => {});
+  }
+  ["#loginName", "#loginPin"].forEach(sel => $(sel).addEventListener("focus", warmUp));
+
   function showLogin(msg) {
     $("#splash").hidden = false;
+    warmUp();
     $("#loginForm").hidden = false; $("#pinForm").hidden = true;
     $("#loginErr").textContent = msg || "";
     $("#loginPin").value = "";
@@ -1612,6 +1836,7 @@
     if (!name || !pin) return;
     const btn = $("#loginBtn"), err = $("#loginErr");
     btn.disabled = true; btn.textContent = "Clocking in…"; err.textContent = "";
+    const slow = setTimeout(() => { btn.textContent = "Waking up the time clock…"; }, 3500);
     try {
       const res = await api({ type: "login", name, pin });
       if (res.error === "badlogin") err.textContent = "Wrong name or PIN. New here? Ask the admin for your starting PIN.";
@@ -1628,6 +1853,7 @@
     } catch (e) {
       err.textContent = "Can't reach the server. Check your connection and try again.";
     }
+    clearTimeout(slow);
     btn.disabled = false; btn.textContent = "Clock in";
   });
 
@@ -1661,10 +1887,19 @@
     const nameOf = (id) => id === "admin" ? "Admin" : (byId(id) || {}).name;
     const people = online.map(id => ({ id, name: nameOf(id) })).filter(p => p.name)
       .sort((a, b) => (b.id === me.id) - (a.id === me.id) || a.name.localeCompare(b.name));
-    $("#onlineList").innerHTML = people.map(p => `<span class="chip ${p.id === me.id ? "me" : ""}">${avatarHTML(byId(p.id) || { name: p.name }, 18)} ${esc(p.name)}${p.id === me.id ? " (you)" : ""}</span>`).join("")
-      || '<span class="note" style="margin:0">Just you</span>';
+    // People who left you a message show up too, even if they've gone offline.
+    const away = Object.keys(chatUnread).filter(id => !online.includes(id) && nameOf(id)).map(id => ({ id, name: nameOf(id), off: true }));
+    const chip = (p) => {
+      const av = avatarHTML(byId(p.id) || { name: p.name }, 24), n = chatUnread[p.id] || 0;
+      if (p.id === me.id) return `<span class="chip me">${av}<span class="cname">${esc(p.name)} (you)</span></span>`;
+      return `<button type="button" class="chip ${p.off ? "off" : ""}" data-chat="${esc(p.id)}" title="Chat with ${esc(p.name)}">${av}<span class="cname">${esc(p.name)}</span>`
+        + (n ? `<span class="cbadge">${n}</span>` : "") + `<span aria-hidden="true">💬</span></button>`;
+    };
+    $("#onlineList").innerHTML = people.concat(away).map(chip).join("") || '<span class="note" style="margin:0">Just you</span>';
+    $("#chatHint").hidden = people.length + away.length < 2;
     $("#onlineCount").textContent = people.length;
-    $("#onlineBtn").title = `${people.length} online`;
+    const unreadTotal = Object.values(chatUnread).reduce((a, n) => a + n, 0);
+    $("#onlineBtn").title = unreadTotal ? `${people.length} online · ${unreadTotal} unread message${unreadTotal === 1 ? "" : "s"}` : `${people.length} online`;
     $("#meName").textContent = me.name;
     const myEmp = byId(me.id);
     $("#meAv").innerHTML = myEmp && myEmp.avatar ? avatarHTML(myEmp, 20) : "";
@@ -2012,7 +2247,7 @@
     log(`👋 Welcome aboard, ${name}!`);
     commit({ op: "addEmployee", emp: { id: uid(), name, title } });
     $("#newName").value = ""; $("#newTitle").value = "";
-    toast(`👋 ${name} has joined the zone`);
+    toast(`👋 ${name} has joined the zone.${API_URL ? " Give them a starting PIN under Logins & PINs." : ""}`);
   }
   $("#addEmp").addEventListener("click", addEmployee);
   $("#newName").addEventListener("keydown", e => { if (e.key === "Enter") addEmployee(); });
@@ -2187,7 +2422,7 @@
   }
   $("#drawerBtn").addEventListener("click", openDrawer);
   $("#drawerShade").addEventListener("click", closeDrawer);
-  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { closeDrawer(); $("#onlinePop").hidden = true; } });
+  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { closeDrawer(); if ($("#onlinePop").hidden && chatWith) closeChat(); $("#onlinePop").hidden = true; } });
   // swipe the menu closed
   let dx0 = null;
   $("#drawer").addEventListener("touchstart", (ev) => { dx0 = ev.touches[0].clientX; }, { passive: true });
@@ -3071,11 +3306,12 @@
     ttt: { name: "Tic-Tac-Toe", icon: "❌⭕", marks: ["❌", "⭕"] },
     c4: { name: "Connect Four", icon: "🔴🟡", marks: ["🔴", "🟡"] },
     rps: { name: "Rock Paper Scissors", icon: "✊✋✌️", marks: ["", ""] },
-    bs: { name: "Battleship", icon: "🚢💥", marks: ["", ""] }
+    bs: { name: "Battleship", icon: "🚢💥", marks: ["", ""] },
+    chess: { name: "Chess", icon: "♟️", marks: ["", ""] }
   };
   const RPS = { r: "✊", p: "✋", s: "✌️" };
   let arcade = { games: [], results: [], counts: { invites: 0, myTurn: 0 } };
-  let gamePick = "c4", viewGame = null, lastCounts = null, gameBusy = false;
+  let gamePick = "chess", viewGame = null, lastCounts = null, gameBusy = false;
   const pname = (id) => id ? ((byId(id) || {}).name || "?") : "anyone";
   const gamesTabOpen = () => $("#panel-games").classList.contains("active");
   const myIdx = (g) => me ? g.players.indexOf(me.id) : -1;
@@ -3107,6 +3343,7 @@
     if (res.error === "mustChange") { showPinForm(true); return null; }
     if (res.error) { toast(res.error); return null; }
     setCounts(res.counts);
+    checkScriptVersion(res);
     if (res.games) {
       // Someone accepted a challenge I sent: jump straight into that game.
       const waiting = arcade.games.filter(g => g.status === "pending" && myIdx(g) === 0).map(g => g.id);
@@ -3211,10 +3448,12 @@
     if (g.status === "done") {
       cls = "won";
       status = g.winner === "draw" ? "🤝 It's a tie!" : g.winner === me.id ? `🏆 You win${g.stake ? " a ⭐" : ""}!` : `${esc(pname(g.winner))} wins!`;
+      if (g.type === "chess" && g.state.result && g.state.resigned == null)
+        status += ` <span style="font-size:15px">(${g.state.result === "checkmate" ? "checkmate" : "draw by " + esc(g.state.result)})</span>`;
       if (g.state.resigned != null) status += ` <span style="font-size:15px">(${esc(pname(g.players[g.state.resigned]))} resigned)</span>`;
     } else if (isMyTurn(g)) {
       cls = "mine";
-      status = g.type === "rps" ? "Make your pick!" : g.type === "bs" ? (g.state.phase === "setup" ? "Place your fleet!" : "Your turn: fire!") : "Your turn!";
+      status = g.type === "chess" ? (g.state.check === cColorOf(g.state, i) ? "Your turn. You're in check! ⚠️" : "Your turn!") : g.type === "rps" ? "Make your pick!" : g.type === "bs" ? (g.state.phase === "setup" ? "Place your fleet!" : "Your turn: fire!") : "Your turn!";
     } else { cls = "wait"; status = `Waiting for ${esc(pname(opp))}…`; }
 
     let board = "";
@@ -3234,6 +3473,8 @@
         cols.push(`<button data-col="${c}" ${!canMove || g.state.board[c] ? "disabled" : ""} aria-label="Column ${c + 1}">${slots}</button>`);
       }
       board = `<div class="c4">${cols.join("")}</div>`;
+    } else if (g.type === "chess") {
+      board = renderChess(g, i);
     } else if (g.type === "bs") {
       board = renderBattleship(g, i);
     } else {
@@ -3252,7 +3493,7 @@
       <div class="gstatus ${cls}">${status}</div>
       ${board}
       <div class="game-btns">
-        ${g.status === "active" ? '<button class="btn ghost" data-gres>🏳️ Resign</button>' : `<button class="btn red" data-grematch>🔁 Rematch</button>`}
+        ${g.status === "active" ? '<button class="btn ghost" data-gres>🏳️ Resign</button>' : RETIRED_GAMES.includes(g.type) ? "" : `<button class="btn red" data-grematch>🔁 Rematch</button>`}
         <button class="btn ghost" data-gclose>Close</button>
       </div>`;
   }
@@ -3387,6 +3628,256 @@
     return false;
   }
 
+  // ===== Chess rules (identical copy in index.html and google-apps-script/Code.gs) =====
+  // Board: 64 squares, index = row * 8 + file, row 0 is Black's back rank (a8..h8), row 7 is White's (a1..h1).
+  // Uppercase = White, lowercase = Black, "." = empty. Players: state.white is the player index playing White.
+  var CHESS_START = "rnbqkbnrpppppppp................................PPPPPPPPRNBQKBNR";
+
+  function chessNew() {
+    var reps = {}; reps[CHESS_START + "wKQkq-1"] = 1; // the starting position counts toward threefold repetition
+    return { board: CHESS_START.split(""), white: 0, turn: 0, castle: "KQkq", ep: -1, half: 0, moves: [], reps: reps, last: null, result: "" };
+  }
+  function cColor(p) { return p === "." ? "" : (p === p.toUpperCase() ? "w" : "b"); }
+  function cColorOf(s, idx) { return idx === s.white ? "w" : "b"; }
+  function cSqName(sq) { return "abcdefgh".charAt(sq & 7) + (8 - (sq >> 3)); }
+
+  function cAttacked(b, sq, by) {
+    var r = sq >> 3, f = sq & 7, i, rr, ff, p;
+    var pr = by === "w" ? r + 1 : r - 1, pawn = by === "w" ? "P" : "p";
+    for (i = -1; i <= 1; i += 2) {
+      ff = f + i;
+      if (pr >= 0 && pr < 8 && ff >= 0 && ff < 8 && b[pr * 8 + ff] === pawn) return true;
+    }
+    var N = [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]], kn = by === "w" ? "N" : "n";
+    for (i = 0; i < 8; i++) {
+      rr = r + N[i][0]; ff = f + N[i][1];
+      if (rr >= 0 && rr < 8 && ff >= 0 && ff < 8 && b[rr * 8 + ff] === kn) return true;
+    }
+    var kg = by === "w" ? "K" : "k";
+    for (rr = r - 1; rr <= r + 1; rr++) for (ff = f - 1; ff <= f + 1; ff++) {
+      if ((rr !== r || ff !== f) && rr >= 0 && rr < 8 && ff >= 0 && ff < 8 && b[rr * 8 + ff] === kg) return true;
+    }
+    var D = [[1, 0, "RQ"], [-1, 0, "RQ"], [0, 1, "RQ"], [0, -1, "RQ"], [1, 1, "BQ"], [1, -1, "BQ"], [-1, 1, "BQ"], [-1, -1, "BQ"]];
+    for (i = 0; i < 8; i++) {
+      rr = r + D[i][0]; ff = f + D[i][1];
+      while (rr >= 0 && rr < 8 && ff >= 0 && ff < 8) {
+        p = b[rr * 8 + ff];
+        if (p !== ".") { if (cColor(p) === by && D[i][2].indexOf(p.toUpperCase()) >= 0) return true; break; }
+        rr += D[i][0]; ff += D[i][1];
+      }
+    }
+    return false;
+  }
+
+  function cPseudo(s, color) {
+    var b = s.board, out = [], opp = color === "w" ? "b" : "w";
+    var push = function (from, to, flag) {
+      var p = b[from].toUpperCase(), row = to >> 3;
+      if (p === "P" && (row === 0 || row === 7)) {
+        ["q", "r", "b", "n"].forEach(function (pr) { out.push({ from: from, to: to, promo: pr, flag: flag || "" }); });
+      } else out.push({ from: from, to: to, promo: "", flag: flag || "" });
+    };
+    for (var sq = 0; sq < 64; sq++) {
+      var p = b[sq];
+      if (cColor(p) !== color) continue;
+      var r = sq >> 3, f = sq & 7, up = p.toUpperCase(), i, rr, ff, t;
+      if (up === "P") {
+        var dir = color === "w" ? -1 : 1, start = color === "w" ? 6 : 1;
+        rr = r + dir;
+        if (rr >= 0 && rr < 8 && b[rr * 8 + f] === ".") {
+          push(sq, rr * 8 + f);
+          if (r === start && b[(r + 2 * dir) * 8 + f] === ".") push(sq, (r + 2 * dir) * 8 + f, "dbl");
+        }
+        for (i = -1; i <= 1; i += 2) {
+          ff = f + i;
+          if (ff < 0 || ff > 7 || rr < 0 || rr > 7) continue;
+          t = rr * 8 + ff;
+          if (b[t] !== "." && cColor(b[t]) === opp) push(sq, t);
+          else if (t === s.ep) push(sq, t, "ep");
+        }
+      } else if (up === "N" || up === "K") {
+        var J = up === "N" ? [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]]
+          : [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+        for (i = 0; i < 8; i++) {
+          rr = r + J[i][0]; ff = f + J[i][1];
+          if (rr < 0 || rr > 7 || ff < 0 || ff > 7) continue;
+          t = rr * 8 + ff;
+          if (cColor(b[t]) !== color) push(sq, t);
+        }
+        if (up === "K") {
+          var home = color === "w" ? 60 : 4, ks = color === "w" ? "K" : "k", qs = color === "w" ? "Q" : "q";
+          if (sq === home && !cAttacked(b, home, opp)) {
+            if (s.castle.indexOf(ks) >= 0 && b[home + 1] === "." && b[home + 2] === "." && b[home + 3] === (color === "w" ? "R" : "r") &&
+                !cAttacked(b, home + 1, opp) && !cAttacked(b, home + 2, opp)) push(sq, home + 2, "ck");
+            if (s.castle.indexOf(qs) >= 0 && b[home - 1] === "." && b[home - 2] === "." && b[home - 3] === "." && b[home - 4] === (color === "w" ? "R" : "r") &&
+                !cAttacked(b, home - 1, opp) && !cAttacked(b, home - 2, opp)) push(sq, home - 2, "cq");
+          }
+        }
+      } else {
+        var dirs = [];
+        if (up !== "B") dirs = dirs.concat([[1, 0], [-1, 0], [0, 1], [0, -1]]);
+        if (up !== "R") dirs = dirs.concat([[1, 1], [1, -1], [-1, 1], [-1, -1]]);
+        for (i = 0; i < dirs.length; i++) {
+          rr = r + dirs[i][0]; ff = f + dirs[i][1];
+          while (rr >= 0 && rr < 8 && ff >= 0 && ff < 8) {
+            t = rr * 8 + ff;
+            if (b[t] === ".") push(sq, t);
+            else { if (cColor(b[t]) === opp) push(sq, t); break; }
+            rr += dirs[i][0]; ff += dirs[i][1];
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  // Board-only result of a move (no history), used for legality checks and for cMove.
+  function cApplyBoard(s, m) {
+    var b = s.board.slice(), p = b[m.from], color = cColor(p);
+    b[m.to] = m.promo ? (color === "w" ? m.promo.toUpperCase() : m.promo) : p;
+    b[m.from] = ".";
+    if (m.flag === "ep") b[m.to + (color === "w" ? 8 : -8)] = ".";
+    if (m.flag === "ck") { b[m.from + 1] = b[m.from + 3]; b[m.from + 3] = "."; }
+    if (m.flag === "cq") { b[m.from - 1] = b[m.from - 4]; b[m.from - 4] = "."; }
+    return b;
+  }
+
+  function cLegal(s, color) {
+    var opp = color === "w" ? "b" : "w", king = color === "w" ? "K" : "k";
+    return cPseudo(s, color).filter(function (m) {
+      var b = cApplyBoard(s, m);
+      return !cAttacked(b, b.indexOf(king), opp);
+    });
+  }
+
+  function cKey(s, color) { return s.board.join("") + color + s.castle + s.ep; }
+
+  // Play a legal move and return the new state, with algebraic notation and the game result if it ended.
+  function cMove(s, m, legal) {
+    var color = cColor(s.board[m.from]), opp = color === "w" ? "b" : "w", p = s.board[m.from].toUpperCase();
+    var capture = s.board[m.to] !== "." || m.flag === "ep";
+    // notation
+    var san;
+    if (m.flag === "ck") san = "O-O";
+    else if (m.flag === "cq") san = "O-O-O";
+    else {
+      var dis = "";
+      if (p !== "P") {
+        var rivals = legal.filter(function (x) { return x.to === m.to && x.from !== m.from && s.board[x.from] === s.board[m.from]; });
+        if (rivals.length) {
+          var sameFile = rivals.some(function (x) { return (x.from & 7) === (m.from & 7); });
+          var sameRank = rivals.some(function (x) { return (x.from >> 3) === (m.from >> 3); });
+          dis = !sameFile ? cSqName(m.from).charAt(0) : !sameRank ? cSqName(m.from).charAt(1) : cSqName(m.from);
+        }
+      }
+      san = (p === "P" ? (capture ? cSqName(m.from).charAt(0) : "") : p) + dis + (capture ? "x" : "") + cSqName(m.to) + (m.promo ? "=" + m.promo.toUpperCase() : "");
+    }
+    var n = { board: cApplyBoard(s, m), white: s.white, turn: 1 - s.turn, castle: s.castle, ep: -1,
+      half: (p === "P" || capture) ? 0 : s.half + 1, moves: s.moves.concat(), reps: {}, last: { from: m.from, to: m.to }, result: "" };
+    // positions before a capture or pawn move can never come back, so only keep the ones since then
+    if (n.half > 0) Object.keys(s.reps || {}).forEach(function (k) { n.reps[k] = s.reps[k]; });
+    if (m.flag === "dbl") n.ep = (m.from + m.to) / 2;
+    // castling rights: a king or rook leaving home, or a rook captured at home
+    var lose = function (sq) {
+      var map = { 60: "KQ", 4: "kq", 63: "K", 56: "Q", 7: "k", 0: "q" }, x = map[sq] || "";
+      for (var i = 0; i < x.length; i++) n.castle = n.castle.replace(x.charAt(i), "");
+    };
+    lose(m.from); lose(m.to);
+    var key = cKey(n, opp);
+    n.reps[key] = (n.reps[key] || 0) + 1;
+    // what happens next
+    var replies = cLegal(n, opp), inCheck = cAttacked(n.board, n.board.indexOf(opp === "w" ? "K" : "k"), color);
+    if (!replies.length) { n.result = inCheck ? "checkmate" : "stalemate"; san += inCheck ? "#" : ""; }
+    else {
+      if (inCheck) san += "+";
+      var left = n.board.filter(function (x) { return x !== "." && x.toUpperCase() !== "K"; });
+      if (n.half >= 100) n.result = "the 50-move rule";
+      else if (n.reps[key] >= 3) n.result = "threefold repetition";
+      else if (!left.length || (left.length === 1 && "BN".indexOf(left[0].toUpperCase()) >= 0)) n.result = "insufficient material";
+      else if (n.moves.length >= 600) n.result = "the move limit";
+    }
+    n.check = inCheck ? opp : ""; // whose king is in check (also shown on a checkmated king)
+    n.moves.push(san);
+    return n;
+  }
+
+  // ---------- Chess: board & moves (the Google script checks every move too) ----------
+  const RETIRED_GAMES = ["ttt", "c4", "rps"];
+  const CHESS_GLYPH = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
+  let chessSel = null;   // { gameId, sq }: the piece you've picked up
+  let chessPromo = null; // { gameId, from, to }: waiting for you to choose a promotion piece
+  const chessPiece = (p) => p === "." ? "" : `<span class="cp ${cColor(p)}">${CHESS_GLYPH[p.toLowerCase()]}︎</span>`;
+
+  function renderChess(g, i) {
+    const s = g.state, mine = cColorOf(s, i), flip = mine === "b", done = g.status !== "active";
+    const canMove = !done && s.turn === i && !gameBusy;
+    const legal = canMove ? cLegal(s, mine) : [];
+    if (chessSel && (chessSel.gameId !== g.id || !canMove)) chessSel = null;
+    const targets = chessSel ? legal.filter(m => m.from === chessSel.sq) : [];
+    const kingSq = s.check ? s.board.indexOf(s.check === "w" ? "K" : "k") : -1;
+    let cells = "";
+    for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) {
+      const row = flip ? 7 - r : r, col = flip ? 7 - f : f, sq = row * 8 + col, p = s.board[sq];
+      const tgt = targets.find(m => m.to === sq);
+      let cls = (row + col) % 2 ? "d" : "l";
+      if (s.last && (s.last.from === sq || s.last.to === sq)) cls += " last";
+      if (chessSel && chessSel.sq === sq) cls += " sel";
+      if (sq === kingSq) cls += " chk";
+      if (tgt) cls += p !== "." || tgt.flag === "ep" ? " cap" : " tgt";
+      if (canMove && cColor(p) === mine && legal.some(m => m.from === sq)) cls += " mine";
+      const labels = (r === 7 ? `<i class="fl">${"abcdefgh"[col]}</i>` : "") + (f === 0 ? `<i class="rl">${8 - row}</i>` : "");
+      cells += `<button class="${cls}" data-csq="${sq}" aria-label="${cSqName(sq)}">${chessPiece(p)}${labels}</button>`;
+    }
+    // captured pieces (what's missing from each side)
+    const count = {};
+    s.board.forEach(p => { if (p !== ".") count[p] = (count[p] || 0) + 1; });
+    const full = { q: 1, r: 2, b: 2, n: 2, p: 8 };
+    const taken = (col) => Object.keys(full).map(k => {
+      const key = col === "w" ? k.toUpperCase() : k;
+      return chessPiece(key).repeat(Math.max(0, full[k] - (count[key] || 0)));
+    }).join("");
+    let list = "";
+    for (let k = 0; k < s.moves.length; k += 2) list += `<li><b>${k / 2 + 1}.</b> ${esc(s.moves[k])} ${esc(s.moves[k + 1] || "")}</li>`;
+    const promo = chessPromo && chessPromo.gameId === g.id
+      ? `<div class="promo"><span>Promote to</span>${["q", "r", "b", "n"].map(x => `<button data-cpromo="${x}" aria-label="${{ q: "Queen", r: "Rook", b: "Bishop", n: "Knight" }[x]}">${chessPiece(mine === "w" ? x.toUpperCase() : x)}</button>`).join("")}
+         <button class="btn ghost" data-cpromo="" aria-label="Cancel">✕</button></div>` : "";
+    const colorName = (c) => c === "w" ? "White" : "Black";
+    return `<div class="chess-wrap">
+      <div class="chess-side"><span>${esc(pname(g.players[1 - i]))} · ${colorName(mine === "w" ? "b" : "w")}</span><span class="caps">${taken(mine)}</span></div>
+      <div class="chess ${canMove ? "live" : ""}">${cells}</div>
+      <div class="chess-side"><span><b>You</b> · ${colorName(mine)}</span><span class="caps">${taken(mine === "w" ? "b" : "w")}</span></div>
+      ${promo}
+      <ol class="chess-moves">${list || '<li class="note" style="margin:0">No moves yet. White goes first.</li>'}</ol>
+    </div>`;
+  }
+
+  function chessClick(t) {
+    const g = viewGame;
+    if (!g || g.type !== "chess") return false;
+    if (t.dataset.cpromo != null) {
+      const pr = t.dataset.cpromo, c = chessPromo;
+      chessPromo = null;
+      if (pr && c) makeMove({ from: c.from, to: c.to, promo: pr }); else renderGameView();
+      return true;
+    }
+    if (t.dataset.csq == null) return false;
+    const sq = +t.dataset.csq, i = myIdx(g), s = g.state;
+    if (g.status !== "active" || s.turn !== i || gameBusy) return true;
+    const mine = cColorOf(s, i), legal = cLegal(s, mine);
+    if (chessSel) {
+      const ms = legal.filter(m => m.from === chessSel.sq && m.to === sq);
+      if (ms.length) {
+        const from = chessSel.sq; chessSel = null;
+        if (ms.length > 1) { chessPromo = { gameId: g.id, from, to: sq }; renderGameView(); }
+        else makeMove({ from, to: sq, promo: ms[0].promo });
+        return true;
+      }
+    }
+    chessSel = cColor(s.board[sq]) === mine && legal.some(m => m.from === sq) && !(chessSel && chessSel.sq === sq) ? { gameId: g.id, sq } : null;
+    renderGameView();
+    return true;
+  }
+
   async function makeMove(move) {
     const g = viewGame;
     if (!g || gameBusy || !isMyTurn(g)) return;
@@ -3397,7 +3888,12 @@
     if (g.type === "rps") g.state.picks[i] = move.pick;
     if (g.type === "bs" && move.fleet) g.state.fleets[i] = move.fleet.map((cells, k) => ({ name: FLEET[k][0], size: FLEET[k][1], cells }));
     if (g.type === "bs" && move.cell != null) { g.state.shots[i].push(move.cell); }
-    if (g.type !== "rps" && !(g.type === "bs" && move.fleet)) g.state.turn = 1 - i;
+    if (g.type === "chess") {
+      const legal = cLegal(g.state, cColorOf(g.state, i));
+      const m = legal.find(x => x.from === move.from && x.to === move.to && (x.promo || "") === (move.promo || ""));
+      if (m) g.state = cMove(g.state, m, legal);
+    }
+    if (g.type !== "rps" && g.type !== "chess" && !(g.type === "bs" && move.fleet)) g.state.turn = 1 - i;
     gameBusy = true; renderGameView();
     const res = await arcadeCall({ cmd: "move", id: g.id, move });
     gameBusy = false;
@@ -3407,6 +3903,7 @@
 
   $("#gameView").addEventListener("click", (ev) => {
     const t = ev.target.closest("button"); if (!t || t.disabled) return;
+    if (chessClick(t)) return;
     if (bsClick(t)) return;
     if (t.dataset.cell != null) makeMove({ cell: +t.dataset.cell });
     else if (t.dataset.col != null) makeMove({ col: +t.dataset.col });
@@ -3626,6 +4123,7 @@
     document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
   } else {
     setStatus("local");
+    const hb = $("#hireBar"); hb.classList.add("card"); $("#panel-stars").prepend(hb); // no profile page without logins
     document.body.classList.add("is-admin"); // browser-only mode: no logins, everything unlocked
   }
 })();

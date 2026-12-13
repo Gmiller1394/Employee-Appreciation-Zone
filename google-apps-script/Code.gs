@@ -19,7 +19,8 @@ var SHEETS = {
   Pulls: ["id", "t", "date", "emp", "pulledBy", "game", "name", "setName", "rarity", "price", "cardId", "image", "imageLarge", "url"],
   MtgGames: ["id", "t", "date", "format", "winner", "winnerName", "how", "playerNames", "players"],
   Games: ["id", "type", "status", "created", "updated", "date", "playerA", "playerB", "names", "winner", "stake", "paid", "state"],
-  Settings: ["key", "value"]
+  Settings: ["key", "value"],
+  Chat: ["id", "t", "date", "from", "fromName", "to", "toName", "text", "readAt"]
 };
 // Columns stored as plain text so ids, names and scores are never turned into numbers, dates or formulas.
 var TEXT_COLS = {
@@ -29,10 +30,15 @@ var TEXT_COLS = {
   Pulls: ["id", "date", "emp", "pulledBy", "game", "name", "setName", "rarity", "cardId", "image", "imageLarge", "url"],
   MtgGames: ["id", "date", "format", "winner", "winnerName", "how", "playerNames", "players"],
   Games: ["id", "type", "status", "date", "playerA", "playerB", "names", "winner", "stake", "paid", "state"],
-  Settings: ["key", "value"]
+  Settings: ["key", "value"],
+  Chat: ["id", "date", "from", "fromName", "to", "toName", "text"]
 };
 
-var SESSION_DAYS = 30;     // how long "stay logged in" lasts
+// Bump this together with SCRIPT_VERSION in index.html. The page warns admins when they don't match.
+var SCRIPT_VERSION = "2026-12-13-chat";
+
+var SESSION_DAYS = 30;
+var CACHE_SECONDS = 600;   // edits typed straight into the Sheet show up on the site within 10 minutes     // how long "stay logged in" lasts
 var ONLINE_SECONDS = 70;   // someone counts as online if their page checked in this recently
 var MAX_FAILS = 5;         // wrong PINs allowed before that login is paused
 var LOCK_MINUTES = 15;
@@ -48,7 +54,8 @@ function setup() {
 
 // The board is private: nothing is readable without logging in.
 function doGet() {
-  return json_({ error: "login" });
+  // Opening the script URL in a browser shows which version is live (no board data).
+  return json_({ error: "login", version: SCRIPT_VERSION });
 }
 
 function doPost(e) {
@@ -57,15 +64,19 @@ function doPost(e) {
   try {
     if (body.type === "login") return json_(login_(body));
     if (body.type === "logout") { endSession_(body.token); return json_({ ok: true }); }
+    // The login page pings this while you type, so Google is awake and the board is cached by the time you press Clock in.
+    // It returns nothing from the board.
+    if (body.type === "warm") { loadState_(true); loadGames_(true); loadChat_(true); return json_({ ok: true }); }
 
     var me = session_(body.token);
     if (!me) return json_({ error: "login" });
     switch (body.type) {
-      case "sync": return json_(reply_(me, loadState_()));
+      case "sync": return json_(reply_(me, loadState_(true)));
       case "setPin": return json_(setPin_(me, body));
       case "op": return json_(op_(me, body.action));
       case "admin": return json_(admin_(me, body));
       case "games": return json_(games_(me, body));
+      case "chat": return json_(chat_(me, body));
     }
     return json_({ error: "bad request" });
   } catch (err) {
@@ -80,7 +91,7 @@ function op_(me, action) {
   if ((action.op === "replace" || action.op === "removeEmployee") && !me.admin) return { error: "forbidden" };
 
   var lock = LockService.getScriptLock();
-  lock.waitLock(20000); // one change at a time, so simultaneous clicks don't clobber each other
+  lock.waitLock(20000); HOLDING_LOCK_ = true; // one change at a time, so simultaneous clicks don't clobber each other
   try {
     var state = loadState_();
     var name = displayName_(me, state);
@@ -102,6 +113,7 @@ function op_(me, action) {
     if (action.op === "removeEmployee") PropertiesService.getScriptProperties().deleteProperty("acct_" + action.id);
     return reply_(me, state);
   } finally {
+    HOLDING_LOCK_ = false;
     lock.releaseLock();
   }
 }
@@ -137,7 +149,7 @@ function login_(body) {
   var name = cleanName(body.name).toLowerCase(), pin = String(body.pin || "");
   if (!name || !pin) return { error: "badlogin" };
   var cache = CacheService.getScriptCache(), props = PropertiesService.getScriptProperties();
-  var state = loadState_(), who, acct;
+  var state = loadState_(true), who, acct;
   if (name === "admin") {
     who = "admin";
   } else {
@@ -166,7 +178,7 @@ function login_(body) {
   cache.remove(failKey);
   if (who !== "admin") { acct.lastLogin = Date.now(); saveAccount_(who, acct); }
 
-  cleanupSessions_();
+  if (!cache.get("cleaned")) { cleanupSessions_(); pruneChat_(state); cache.put("cleaned", "1", 21600); } // tidy expired sessions a few times a day, not every login
   var token = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "");
   var sess = JSON.stringify({ who: who, exp: Date.now() + SESSION_DAYS * 864e5, v: acct.v || 0 });
   props.setProperty("sess_" + token, sess);
@@ -233,7 +245,7 @@ function setPin_(me, body) {
 function admin_(me, body) {
   if (!me.admin) return { error: "forbidden" };
   if (me.mustChange) return { error: "mustChange" };
-  var state = loadState_();
+  var state = loadState_(true);
   var emp = state.employees.filter(function (e) { return e.id === body.id; })[0];
   switch (body.cmd) {
     case "accounts":
@@ -272,7 +284,7 @@ function admin_(me, body) {
 function reply_(me, state) {
   var name = displayName_(me, state);
   if (!name) return { error: "login" };
-  return { state: state, online: online_(state), arcade: arcadeCounts_(me.who, loadGames_()),
+  return { version: SCRIPT_VERSION, state: state, online: online_(state), arcade: arcadeCounts_(me.who, loadGames_(true)), chat: chatUnread_(me.who),
     me: { id: me.who, name: name, admin: me.admin, mustChange: me.mustChange } };
 }
 
@@ -310,6 +322,102 @@ function hash_(salt, pin) {
   return h;
 }
 
+// ---------- Chat ----------
+// Direct messages between two people. A message is deleted 1 day after its reader opens it.
+// Unread messages wait up to 30 days. Note: whoever owns the Google Sheet can see the Chat tab.
+var CHAT_KEEP_READ_MS = 864e5;
+var CHAT_KEEP_UNREAD_DAYS = 30;
+var CHAT_MAX_LEN = 500;
+var CHAT_PER_MINUTE = 20;
+
+function readChat_() {
+  return readSheet_("Chat").map(function (r) {
+    return { id: String(r.id), t: Number(r.t) || 0, from: String(r.from), to: String(r.to), text: String(r.text), read: Number(r.readAt) || 0 };
+  });
+}
+function liveChat_(msgs) {
+  var now = Date.now();
+  return (msgs || []).filter(function (m) {
+    return m.read ? now - m.read < CHAT_KEEP_READ_MS : now - m.t < CHAT_KEEP_UNREAD_DAYS * 864e5;
+  });
+}
+function saveChat_(msgs, employees) {
+  msgs = liveChat_(msgs);
+  var tz = Session.getScriptTimeZone();
+  var name = function (id) {
+    if (id === "admin") return "Admin";
+    var e = employees.filter(function (x) { return x.id === id; })[0];
+    return e ? e.name : "?";
+  };
+  writeSheet_("Chat", msgs.map(function (m) {
+    return { id: m.id, t: m.t, date: Utilities.formatDate(new Date(m.t), tz, "yyyy-MM-dd HH:mm"), from: m.from, fromName: name(m.from),
+      to: m.to, toName: name(m.to), text: m.text, readAt: m.read || "" };
+  }));
+  cachePut_("chat", msgs);
+}
+// Removes expired messages from the Sheet (runs a few times a day, at login).
+function pruneChat_(state) {
+  var all = loadChat_(true);
+  if (liveChat_(all).length === all.length) return;
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return;
+  HOLDING_LOCK_ = true;
+  try { saveChat_(loadChat_(), state.employees); } finally { HOLDING_LOCK_ = false; lock.releaseLock(); }
+}
+// { personId: number of unread messages from them }
+function chatUnread_(who) {
+  var out = {};
+  liveChat_(loadChat_(true)).forEach(function (m) {
+    if (m.to === who && !m.read) out[m.from] = (out[m.from] || 0) + 1;
+  });
+  return out;
+}
+
+function chat_(me, body) {
+  if (me.mustChange) return { error: "mustChange" };
+  var cmd = String(body.cmd || "");
+  if (cmd === "unread") return { version: SCRIPT_VERSION, chat: chatUnread_(me.who) };
+  if (cmd !== "list" && cmd !== "send") return { error: "bad request" };
+
+  var state = loadState_(true), other = String(body.with || "");
+  var known = other === "admin" || state.employees.some(function (e) { return e.id === other; });
+  if (!known || other === me.who) return { error: "That person isn't on the board." };
+
+  var text = "";
+  if (cmd === "send") {
+    text = String(body.text || "").replace(/\r/g, "").replace(/\n{3,}/g, "\n\n").trim();
+    if (!text) return { error: "Type a message first." };
+    if (text.length > CHAT_MAX_LEN) return { error: "Messages can be up to " + CHAT_MAX_LEN + " characters." };
+    var cache = CacheService.getScriptCache(), rk = "chatrate_" + me.who, sent = Number(cache.get(rk) || 0);
+    if (sent >= CHAT_PER_MINUTE) return { error: "Whoa, slow down! Try again in a minute." };
+    cache.put(rk, String(sent + 1), 60);
+  }
+
+  // Opening a conversation marks their messages to you as read. Only write when something changes.
+  var mine = function (m) { return m.from === other && m.to === me.who && !m.read; };
+  var msgs = liveChat_(loadChat_(true));
+  if (cmd === "send" || msgs.some(mine)) {
+    var lock = LockService.getScriptLock();
+    lock.waitLock(20000); HOLDING_LOCK_ = true;
+    try {
+      msgs = loadChat_();
+      var now = Date.now();
+      msgs.forEach(function (m) { if (mine(m)) m.read = now; });
+      if (cmd === "send") msgs.push({ id: Utilities.getUuid().replace(/-/g, "").slice(0, 12), t: now, from: me.who, to: other, text: text, read: 0 });
+      saveChat_(msgs, state.employees);
+      msgs = liveChat_(msgs);
+    } finally {
+      HOLDING_LOCK_ = false;
+      lock.releaseLock();
+    }
+  }
+  var convo = msgs.filter(function (m) { return (m.from === me.who && m.to === other) || (m.from === other && m.to === me.who); })
+    .sort(function (a, b) { return a.t - b.t; }).slice(-100);
+  var unread = {};
+  msgs.forEach(function (m) { if (m.to === me.who && !m.read) unread[m.from] = (unread[m.from] || 0) + 1; });
+  return { version: SCRIPT_VERSION, with: other, messages: convo, chat: unread, online: online_(state) };
+}
+
 // ---------- Sheet storage ----------
 function sheet_(name) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -342,7 +450,46 @@ function writeSheet_(name, rows) {
   sh.getRange(1, 1, 1, head.length).setFontWeight("bold");
 }
 
-function loadState_() {
+// ---------- Fast reads: a copy of the board kept in Google's cache ----------
+// Reading seven Sheet tabs takes seconds; the cache takes milliseconds. Every save refreshes the copy,
+// and changes always read the Sheet itself (under the lock), so nothing is lost.
+var HOLDING_LOCK_ = false; // true while a change holds the script lock
+function cached_(key, fast, read) {
+  if (fast) { var hit = cacheGet_(key); if (hit) return hit; }
+  // Only fill the cache while holding the lock, so a slow read can never overwrite a newer save.
+  var lock = LockService.getScriptLock(), mine = fast && !HOLDING_LOCK_ && lock.tryLock(0);
+  try {
+    var val = read();
+    if (!fast || mine || HOLDING_LOCK_) cachePut_(key, val);
+    return val;
+  } finally { if (mine) lock.releaseLock(); }
+}
+function cacheGet_(key) {
+  var c = CacheService.getScriptCache(), n = Number(c.get(key + "_n") || 0);
+  if (!n) return null;
+  var keys = [];
+  for (var i = 0; i < n; i++) keys.push(key + "_" + i);
+  var parts = c.getAll(keys), s = "";
+  for (var j = 0; j < n; j++) { if (parts[keys[j]] == null) return null; s += parts[keys[j]]; }
+  try { return JSON.parse(s); } catch (e) { return null; }
+}
+function cachePut_(key, val) {
+  try {
+    var s = JSON.stringify(val), size = 30000, n = Math.max(1, Math.ceil(s.length / size)), out = {};
+    if (n > 150) { CacheService.getScriptCache().remove(key + "_n"); return; } // too big to cache: just read the Sheet
+    for (var i = 0; i < n; i++) out[key + "_" + i] = s.substr(i * size, size);
+    out[key + "_n"] = String(n);
+    CacheService.getScriptCache().putAll(out, CACHE_SECONDS);
+  } catch (e) {}
+}
+
+// fast = true: use the cached copy if there is one (fine for showing the board).
+// Changes call it without fast, so they always start from what's really in the Sheet.
+function loadState_(fast) { return cached_("state", fast, readState_); }
+function loadGames_(fast) { return cached_("games", fast, readGames_); }
+function loadChat_(fast) { return cached_("chat", fast, readChat_); }
+
+function readState_() {
   var employees = readSheet_("Employees").map(function (r) {
     return { id: String(r.id), name: String(r.name), title: String(r.title || ""),
       gold: Number(r.gold) || 0, plat: Number(r.plat) || 0,
@@ -401,6 +548,7 @@ function saveState_(s) {
   }));
   writeSheet_("Settings", [{ key: "theme", value: (s.settings && s.settings.theme) || "default" },
     { key: "rewards", value: JSON.stringify(rewards(s)) }]);
+  cachePut_("state", s);
 }
 
 function json_(obj) {
@@ -620,13 +768,14 @@ function applyOp(s, op) {
 // =====================================================================
 // 🎮 Arcade: head-to-head games. The server enforces every rule, so the page can't cheat.
 // =====================================================================
-var GAME_NAMES = { ttt: "Tic-Tac-Toe", c4: "Connect Four", rps: "Rock Paper Scissors", bs: "Battleship" };
+var GAME_NAMES = { ttt: "Tic-Tac-Toe", c4: "Connect Four", rps: "Rock Paper Scissors", bs: "Battleship", chess: "Chess" };
+var RETIRED_GAMES = ["ttt", "c4", "rps"]; // no new challenges; games already in progress can still be finished
 var FLEET = [["Carrier", 5], ["Battleship", 4], ["Cruiser", 3], ["Submarine", 3], ["Destroyer", 2]];
 var MAX_OPEN_GAMES = 8;      // pending + active games per person
 var KEEP_FINISHED = 150;     // finished games kept for rankings
 var PENDING_DAYS = 7;        // unanswered challenges expire
 
-function loadGames_() {
+function readGames_() {
   return readSheet_("Games").map(function (r) {
     var st = {};
     try { st = JSON.parse(String(r.state || "{}")); } catch (e) {}
@@ -649,17 +798,20 @@ function saveGames_(games, employees) {
     var e = employees.filter(function (x) { return x.id === id; })[0];
     return id ? (e ? e.name : "?") : "anyone";
   };
-  writeSheet_("Games", live.concat(done).map(function (g) {
+  var kept = live.concat(done);
+  writeSheet_("Games", kept.map(function (g) {
     return { id: g.id, type: g.type, status: g.status, created: g.created, updated: g.updated,
       date: Utilities.formatDate(new Date(g.updated), tz, "yyyy-MM-dd HH:mm"),
       playerA: g.players[0], playerB: g.players[1], names: name(g.players[0]) + " vs " + name(g.players[1]),
       winner: g.winner, stake: g.stake ? "true" : "false", paid: g.paid ? "true" : "false", state: JSON.stringify(g.state) };
   }));
+  cachePut_("games", kept);
 }
 
 function newGameState_(type) {
   if (type === "ttt") return { board: [0, 0, 0, 0, 0, 0, 0, 0, 0], turn: 0 };
   if (type === "c4") return { board: new Array(42).fill(0), turn: 0, last: -1 };
+  if (type === "chess") return chessNew();
   if (type === "bs") return { phase: "setup", fleets: [null, null], shots: [[], []], results: [[], []], sunk: [[], []], turn: 0, lastShot: null };
   return { picks: [null, null], score: [0, 0], history: [] }; // rps
 }
@@ -703,10 +855,10 @@ function games_(me, body) {
   if (me.mustChange) return { error: "mustChange" };
   if (me.who === "admin") return { error: "Log in as yourself to play. The admin login can't join games." };
   var cmd = String(body.cmd || "");
-  if (cmd === "list" || cmd === "get") return arcadeReply_(me, loadGames_(), cmd, body.id);
+  if (cmd === "list" || cmd === "get") return arcadeReply_(me, loadGames_(true), cmd, body.id);
 
   var lock = LockService.getScriptLock();
-  lock.waitLock(20000);
+  lock.waitLock(20000); HOLDING_LOCK_ = true;
   try {
     var state = loadState_();
     if (!state.employees.some(function (e) { return e.id === me.who; })) return { error: "login" };
@@ -716,6 +868,7 @@ function games_(me, body) {
     switch (cmd) {
       case "create": {
         if (!GAME_NAMES[body.game]) return { error: "Unknown game" };
+        if (RETIRED_GAMES.indexOf(body.game) >= 0) return { error: "That game has been retired from the arcade." };
         var opp = String(body.opponent || "");
         if (opp === me.who) return { error: "You can't challenge yourself (emotionally, maybe)." };
         if (opp && !state.employees.some(function (e) { return e.id === opp; })) return { error: "That person isn't on the board." };
@@ -733,6 +886,7 @@ function games_(me, body) {
         g.players[1] = me.who;
         g.status = "active";
         if (g.type !== "rps") g.state.turn = Math.random() < 0.5 ? 0 : 1; // coin flip for who goes first
+        if (g.type === "chess") g.state.white = g.state.turn;              // ...and in chess, that player is White
         break;
       case "decline":
         if (!g || g.status !== "pending" || idx < 0) return { error: "That challenge isn't open anymore." };
@@ -757,12 +911,13 @@ function games_(me, body) {
     saveGames_(games, state.employees);
     return arcadeReply_(me, games, "get", g.id);
   } finally {
+    HOLDING_LOCK_ = false;
     lock.releaseLock();
   }
 }
 
 function arcadeReply_(me, games, cmd, focusId) {
-  var who = me.who, out = { counts: arcadeCounts_(who, games) };
+  var who = me.who, out = { version: SCRIPT_VERSION, counts: arcadeCounts_(who, games) };
   var focus = games.filter(function (g) { return g.id === focusId; })[0];
   if (focus) out.game = viewGame_(focus, who);
   if (cmd === "list") {
@@ -807,6 +962,7 @@ function moveGame_(g, idx, move) {
     return null;
   }
   if (g.type === "bs") return battleshipMove_(g, idx, move);
+  if (g.type === "chess") return chessMove_(g, idx, move);
   // Rock Paper Scissors: both pick in secret, then the round is revealed. First to 3 wins.
   var pick = String(move.pick || "");
   if (["r", "p", "s"].indexOf(pick) < 0) return { error: "Pick rock, paper or scissors" };
@@ -856,10 +1012,10 @@ function payOut_(state, g) {
   var game = GAME_NAMES[g.type], a = name(g.players[0]), b = name(g.players[1]), now = Date.now();
   var logs = [], op = { op: "noop" };
   if (g.winner === "draw") {
-    logs.push({ t: now, msg: "🎮 " + a + " and " + b + " tied at " + game + ". Nobody wins. Everybody loses." });
+    logs.push({ t: now, msg: "🎮 " + a + " and " + b + " tied at " + game + (g.type === "chess" && g.state.result ? " (draw by " + g.state.result + ")" : "") + ". Nobody wins. Everybody loses." });
   } else {
     var w = name(g.winner), l = g.winner === g.players[0] ? b : a;
-    var how = g.state.resigned != null ? " after " + l + " resigned" : "";
+    var how = g.state.resigned != null ? " after " + l + " resigned" : (g.type === "chess" && g.state.result === "checkmate" ? " by checkmate ♟️" : "");
     var e = state.employees.filter(function (x) { return x.id === g.winner; })[0];
     logs.push({ t: now, msg: "🎮 " + w + " beat " + l + " at " + game + how + (g.stake ? " and won a gold star ⭐!" : "!") });
     if (g.stake && e) {
@@ -920,4 +1076,193 @@ function validFleet_(f) {
     out.push({ name: FLEET[i][0], size: FLEET[i][1], cells: cells });
   }
   return out;
+}
+
+// ---------- Chess ----------
+function chessMove_(g, idx, move) {
+  var s = g.state;
+  if (s.turn !== idx) return { error: "Not your turn" };
+  var from = Number(move.from), to = Number(move.to), promo = String(move.promo || "");
+  var legal = cLegal(s, cColorOf(s, idx));
+  var options = legal.filter(function (m) { return m.from === from && m.to === to; });
+  if (!options.length) return { error: "That move isn't legal" };
+  var m = options.filter(function (x) { return x.promo === promo; })[0] || options.filter(function (x) { return x.promo === "q"; })[0] || options[0];
+  var n = cMove(s, m, legal);
+  g.state = n;
+  if (n.result === "checkmate") finishGame_(g, idx);
+  else if (n.result) finishGame_(g, -1); // stalemate and the other draws
+  return null;
+}
+
+// ===== Chess rules (identical copy in index.html and google-apps-script/Code.gs) =====
+// Board: 64 squares, index = row * 8 + file, row 0 is Black's back rank (a8..h8), row 7 is White's (a1..h1).
+// Uppercase = White, lowercase = Black, "." = empty. Players: state.white is the player index playing White.
+var CHESS_START = "rnbqkbnrpppppppp................................PPPPPPPPRNBQKBNR";
+
+function chessNew() {
+  var reps = {}; reps[CHESS_START + "wKQkq-1"] = 1; // the starting position counts toward threefold repetition
+  return { board: CHESS_START.split(""), white: 0, turn: 0, castle: "KQkq", ep: -1, half: 0, moves: [], reps: reps, last: null, result: "" };
+}
+function cColor(p) { return p === "." ? "" : (p === p.toUpperCase() ? "w" : "b"); }
+function cColorOf(s, idx) { return idx === s.white ? "w" : "b"; }
+function cSqName(sq) { return "abcdefgh".charAt(sq & 7) + (8 - (sq >> 3)); }
+
+function cAttacked(b, sq, by) {
+  var r = sq >> 3, f = sq & 7, i, rr, ff, p;
+  var pr = by === "w" ? r + 1 : r - 1, pawn = by === "w" ? "P" : "p";
+  for (i = -1; i <= 1; i += 2) {
+    ff = f + i;
+    if (pr >= 0 && pr < 8 && ff >= 0 && ff < 8 && b[pr * 8 + ff] === pawn) return true;
+  }
+  var N = [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]], kn = by === "w" ? "N" : "n";
+  for (i = 0; i < 8; i++) {
+    rr = r + N[i][0]; ff = f + N[i][1];
+    if (rr >= 0 && rr < 8 && ff >= 0 && ff < 8 && b[rr * 8 + ff] === kn) return true;
+  }
+  var kg = by === "w" ? "K" : "k";
+  for (rr = r - 1; rr <= r + 1; rr++) for (ff = f - 1; ff <= f + 1; ff++) {
+    if ((rr !== r || ff !== f) && rr >= 0 && rr < 8 && ff >= 0 && ff < 8 && b[rr * 8 + ff] === kg) return true;
+  }
+  var D = [[1, 0, "RQ"], [-1, 0, "RQ"], [0, 1, "RQ"], [0, -1, "RQ"], [1, 1, "BQ"], [1, -1, "BQ"], [-1, 1, "BQ"], [-1, -1, "BQ"]];
+  for (i = 0; i < 8; i++) {
+    rr = r + D[i][0]; ff = f + D[i][1];
+    while (rr >= 0 && rr < 8 && ff >= 0 && ff < 8) {
+      p = b[rr * 8 + ff];
+      if (p !== ".") { if (cColor(p) === by && D[i][2].indexOf(p.toUpperCase()) >= 0) return true; break; }
+      rr += D[i][0]; ff += D[i][1];
+    }
+  }
+  return false;
+}
+
+function cPseudo(s, color) {
+  var b = s.board, out = [], opp = color === "w" ? "b" : "w";
+  var push = function (from, to, flag) {
+    var p = b[from].toUpperCase(), row = to >> 3;
+    if (p === "P" && (row === 0 || row === 7)) {
+      ["q", "r", "b", "n"].forEach(function (pr) { out.push({ from: from, to: to, promo: pr, flag: flag || "" }); });
+    } else out.push({ from: from, to: to, promo: "", flag: flag || "" });
+  };
+  for (var sq = 0; sq < 64; sq++) {
+    var p = b[sq];
+    if (cColor(p) !== color) continue;
+    var r = sq >> 3, f = sq & 7, up = p.toUpperCase(), i, rr, ff, t;
+    if (up === "P") {
+      var dir = color === "w" ? -1 : 1, start = color === "w" ? 6 : 1;
+      rr = r + dir;
+      if (rr >= 0 && rr < 8 && b[rr * 8 + f] === ".") {
+        push(sq, rr * 8 + f);
+        if (r === start && b[(r + 2 * dir) * 8 + f] === ".") push(sq, (r + 2 * dir) * 8 + f, "dbl");
+      }
+      for (i = -1; i <= 1; i += 2) {
+        ff = f + i;
+        if (ff < 0 || ff > 7 || rr < 0 || rr > 7) continue;
+        t = rr * 8 + ff;
+        if (b[t] !== "." && cColor(b[t]) === opp) push(sq, t);
+        else if (t === s.ep) push(sq, t, "ep");
+      }
+    } else if (up === "N" || up === "K") {
+      var J = up === "N" ? [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]]
+        : [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+      for (i = 0; i < 8; i++) {
+        rr = r + J[i][0]; ff = f + J[i][1];
+        if (rr < 0 || rr > 7 || ff < 0 || ff > 7) continue;
+        t = rr * 8 + ff;
+        if (cColor(b[t]) !== color) push(sq, t);
+      }
+      if (up === "K") {
+        var home = color === "w" ? 60 : 4, ks = color === "w" ? "K" : "k", qs = color === "w" ? "Q" : "q";
+        if (sq === home && !cAttacked(b, home, opp)) {
+          if (s.castle.indexOf(ks) >= 0 && b[home + 1] === "." && b[home + 2] === "." && b[home + 3] === (color === "w" ? "R" : "r") &&
+              !cAttacked(b, home + 1, opp) && !cAttacked(b, home + 2, opp)) push(sq, home + 2, "ck");
+          if (s.castle.indexOf(qs) >= 0 && b[home - 1] === "." && b[home - 2] === "." && b[home - 3] === "." && b[home - 4] === (color === "w" ? "R" : "r") &&
+              !cAttacked(b, home - 1, opp) && !cAttacked(b, home - 2, opp)) push(sq, home - 2, "cq");
+        }
+      }
+    } else {
+      var dirs = [];
+      if (up !== "B") dirs = dirs.concat([[1, 0], [-1, 0], [0, 1], [0, -1]]);
+      if (up !== "R") dirs = dirs.concat([[1, 1], [1, -1], [-1, 1], [-1, -1]]);
+      for (i = 0; i < dirs.length; i++) {
+        rr = r + dirs[i][0]; ff = f + dirs[i][1];
+        while (rr >= 0 && rr < 8 && ff >= 0 && ff < 8) {
+          t = rr * 8 + ff;
+          if (b[t] === ".") push(sq, t);
+          else { if (cColor(b[t]) === opp) push(sq, t); break; }
+          rr += dirs[i][0]; ff += dirs[i][1];
+        }
+      }
+    }
+  }
+  return out;
+}
+
+// Board-only result of a move (no history), used for legality checks and for cMove.
+function cApplyBoard(s, m) {
+  var b = s.board.slice(), p = b[m.from], color = cColor(p);
+  b[m.to] = m.promo ? (color === "w" ? m.promo.toUpperCase() : m.promo) : p;
+  b[m.from] = ".";
+  if (m.flag === "ep") b[m.to + (color === "w" ? 8 : -8)] = ".";
+  if (m.flag === "ck") { b[m.from + 1] = b[m.from + 3]; b[m.from + 3] = "."; }
+  if (m.flag === "cq") { b[m.from - 1] = b[m.from - 4]; b[m.from - 4] = "."; }
+  return b;
+}
+
+function cLegal(s, color) {
+  var opp = color === "w" ? "b" : "w", king = color === "w" ? "K" : "k";
+  return cPseudo(s, color).filter(function (m) {
+    var b = cApplyBoard(s, m);
+    return !cAttacked(b, b.indexOf(king), opp);
+  });
+}
+
+function cKey(s, color) { return s.board.join("") + color + s.castle + s.ep; }
+
+// Play a legal move and return the new state, with algebraic notation and the game result if it ended.
+function cMove(s, m, legal) {
+  var color = cColor(s.board[m.from]), opp = color === "w" ? "b" : "w", p = s.board[m.from].toUpperCase();
+  var capture = s.board[m.to] !== "." || m.flag === "ep";
+  // notation
+  var san;
+  if (m.flag === "ck") san = "O-O";
+  else if (m.flag === "cq") san = "O-O-O";
+  else {
+    var dis = "";
+    if (p !== "P") {
+      var rivals = legal.filter(function (x) { return x.to === m.to && x.from !== m.from && s.board[x.from] === s.board[m.from]; });
+      if (rivals.length) {
+        var sameFile = rivals.some(function (x) { return (x.from & 7) === (m.from & 7); });
+        var sameRank = rivals.some(function (x) { return (x.from >> 3) === (m.from >> 3); });
+        dis = !sameFile ? cSqName(m.from).charAt(0) : !sameRank ? cSqName(m.from).charAt(1) : cSqName(m.from);
+      }
+    }
+    san = (p === "P" ? (capture ? cSqName(m.from).charAt(0) : "") : p) + dis + (capture ? "x" : "") + cSqName(m.to) + (m.promo ? "=" + m.promo.toUpperCase() : "");
+  }
+  var n = { board: cApplyBoard(s, m), white: s.white, turn: 1 - s.turn, castle: s.castle, ep: -1,
+    half: (p === "P" || capture) ? 0 : s.half + 1, moves: s.moves.concat(), reps: {}, last: { from: m.from, to: m.to }, result: "" };
+  // positions before a capture or pawn move can never come back, so only keep the ones since then
+  if (n.half > 0) Object.keys(s.reps || {}).forEach(function (k) { n.reps[k] = s.reps[k]; });
+  if (m.flag === "dbl") n.ep = (m.from + m.to) / 2;
+  // castling rights: a king or rook leaving home, or a rook captured at home
+  var lose = function (sq) {
+    var map = { 60: "KQ", 4: "kq", 63: "K", 56: "Q", 7: "k", 0: "q" }, x = map[sq] || "";
+    for (var i = 0; i < x.length; i++) n.castle = n.castle.replace(x.charAt(i), "");
+  };
+  lose(m.from); lose(m.to);
+  var key = cKey(n, opp);
+  n.reps[key] = (n.reps[key] || 0) + 1;
+  // what happens next
+  var replies = cLegal(n, opp), inCheck = cAttacked(n.board, n.board.indexOf(opp === "w" ? "K" : "k"), color);
+  if (!replies.length) { n.result = inCheck ? "checkmate" : "stalemate"; san += inCheck ? "#" : ""; }
+  else {
+    if (inCheck) san += "+";
+    var left = n.board.filter(function (x) { return x !== "." && x.toUpperCase() !== "K"; });
+    if (n.half >= 100) n.result = "the 50-move rule";
+    else if (n.reps[key] >= 3) n.result = "threefold repetition";
+    else if (!left.length || (left.length === 1 && "BN".indexOf(left[0].toUpperCase()) >= 0)) n.result = "insufficient material";
+    else if (n.moves.length >= 600) n.result = "the move limit";
+  }
+  n.check = inCheck ? opp : ""; // whose king is in check (also shown on a checkmated king)
+  n.moves.push(san);
+  return n;
 }
