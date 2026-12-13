@@ -67,3 +67,10 @@ Repo **Settings → Pages → Build and deployment**: Source **Deploy from a bra
 - **Updating `Code.gs` later:** Paste in the new code, then go to **Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy**. The URL stays the same. Archive any older deployments.
 - **Seeing an old version after an update?** Press **Ctrl + F5** (Mac: **Cmd + Shift + R**). Browsers keep GitHub Pages copies for about 10 minutes.
 - **No URL set?** The page still works with no logins, but data is saved only in that browser.
+
+### Extras the script sets up by itself
+- **New tabs:** the script creates the **Chat** and **Scores** tabs in your Sheet the first time they're needed.
+  Chat messages are deleted 1 day after they're read, and unread ones after 30 days.
+- **`WORD_SECRET`:** the Daily Word game adds this Script Property the first time someone plays. It decides
+  which word comes up each day, so people reading this public repo can't work out the answer. Don't share it.
+  Deleting it reshuffles the word order.

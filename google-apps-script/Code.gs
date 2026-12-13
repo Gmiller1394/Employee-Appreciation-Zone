@@ -20,7 +20,8 @@ var SHEETS = {
   MtgGames: ["id", "t", "date", "format", "winner", "winnerName", "how", "playerNames", "players"],
   Games: ["id", "type", "status", "created", "updated", "date", "playerA", "playerB", "names", "winner", "stake", "paid", "state"],
   Settings: ["key", "value"],
-  Chat: ["id", "t", "date", "from", "fromName", "to", "toName", "text", "readAt"]
+  Chat: ["id", "t", "date", "from", "fromName", "to", "toName", "text", "readAt"],
+  Scores: ["id", "t", "date", "day", "game", "emp", "name", "score", "detail"]
 };
 // Columns stored as plain text so ids, names and scores are never turned into numbers, dates or formulas.
 var TEXT_COLS = {
@@ -31,11 +32,12 @@ var TEXT_COLS = {
   MtgGames: ["id", "date", "format", "winner", "winnerName", "how", "playerNames", "players"],
   Games: ["id", "type", "status", "date", "playerA", "playerB", "names", "winner", "stake", "paid", "state"],
   Settings: ["key", "value"],
-  Chat: ["id", "date", "from", "fromName", "to", "toName", "text"]
+  Chat: ["id", "date", "from", "fromName", "to", "toName", "text"],
+  Scores: ["id", "date", "day", "game", "emp", "name", "detail"]
 };
 
 // Bump this together with SCRIPT_VERSION in index.html. The page warns admins when they don't match.
-var SCRIPT_VERSION = "2026-12-13-chat";
+var SCRIPT_VERSION = "2026-12-13-solo";
 
 var SESSION_DAYS = 30;
 var CACHE_SECONDS = 600;   // edits typed straight into the Sheet show up on the site within 10 minutes     // how long "stay logged in" lasts
@@ -66,7 +68,7 @@ function doPost(e) {
     if (body.type === "logout") { endSession_(body.token); return json_({ ok: true }); }
     // The login page pings this while you type, so Google is awake and the board is cached by the time you press Clock in.
     // It returns nothing from the board.
-    if (body.type === "warm") { loadState_(true); loadGames_(true); loadChat_(true); return json_({ ok: true }); }
+    if (body.type === "warm") { loadState_(true); loadGames_(true); loadChat_(true); loadScores_(true); return json_({ ok: true }); }
 
     var me = session_(body.token);
     if (!me) return json_({ error: "login" });
@@ -77,6 +79,7 @@ function doPost(e) {
       case "admin": return json_(admin_(me, body));
       case "games": return json_(games_(me, body));
       case "chat": return json_(chat_(me, body));
+      case "solo": return json_(solo_(me, body));
     }
     return json_({ error: "bad request" });
   } catch (err) {
@@ -417,6 +420,269 @@ function chat_(me, body) {
   msgs.forEach(function (m) { if (m.to === me.who && !m.read) unread[m.from] = (unread[m.from] || 0) + 1; });
   return { version: SCRIPT_VERSION, with: other, messages: convo, chat: unread, online: online_(state) };
 }
+
+// ---------- Solo games: Beer Catcher, Daily Word, Typing Race ----------
+// Scores live in the Scores tab: each person's best per game per day (Daily Word: one game a day).
+var SOLO_GAMES = ["catcher", "word", "typing"];
+var SOLO_KEEP_DAYS = 120;   // older daily scores are dropped, except everyone's all-time best
+
+function loadScores_(fast) { return cached_("scores", fast, readScores_); }
+function readScores_() {
+  return readSheet_("Scores").map(function (r) {
+    var d = {};
+    try { d = JSON.parse(String(r.detail || "{}")); } catch (e) {}
+    return { id: String(r.id), t: Number(r.t) || 0, day: String(r.day), game: String(r.game), emp: String(r.emp), score: Number(r.score) || 0, d: d };
+  });
+}
+function saveScores_(rows, employees) {
+  var tz = Session.getScriptTimeZone();
+  var name = function (id) { var e = employees.filter(function (x) { return x.id === id; })[0]; return e ? e.name : "?"; };
+  writeSheet_("Scores", rows.map(function (r) {
+    return { id: r.id, t: r.t, date: Utilities.formatDate(new Date(r.t), tz, "yyyy-MM-dd HH:mm"), day: r.day, game: r.game,
+      emp: r.emp, name: name(r.emp), score: r.score, detail: JSON.stringify(r.d || {}) };
+  }));
+  cachePut_("scores", rows);
+}
+
+// Days are counted in the script's time zone (File → Project settings in Apps Script).
+function dayKey_(t) { return Utilities.formatDate(new Date(t), Session.getScriptTimeZone(), "yyyy-MM-dd"); }
+function dayShift_(key, n) { // "2026-12-13", -1 → "2026-12-12"
+  var p = key.split("-");
+  return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]) + n * 864e5).toISOString().slice(0, 10);
+}
+function weekStart_(key) { // the Monday of that week
+  var p = key.split("-"), dow = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay();
+  return dayShift_(key, -((dow + 6) % 7));
+}
+
+function solo_(me, body) {
+  if (me.who === "admin") return { error: "Log in as yourself to play. The admin login can't join games." };
+  if (me.mustChange) return { error: "mustChange" };
+  var cmd = String(body.cmd || ""), game = String(body.game || "");
+  var state = loadState_(true);
+  var out = { version: SCRIPT_VERSION };
+  if (cmd === "boards") { out.boards = soloBoards_(me.who, state.employees); return out; }
+  if (SOLO_GAMES.indexOf(game) < 0) return { error: "Unknown game" };
+
+  if (game === "word") {
+    if (cmd === "start") { out.word = wordView_(wordState_(me.who)); return out; }
+    if (cmd === "guess") return wordGuess_(me, body, state);
+    return { error: "bad request" };
+  }
+
+  var cache = CacheService.getScriptCache();
+  if (cmd === "start") {
+    var run = { who: me.who, game: game, t0: Date.now() };
+    if (game === "typing") run.p = Math.floor(Math.random() * TYPING_TEXTS.length);
+    var id = Utilities.getUuid().replace(/-/g, "");
+    cache.put("run_" + id, JSON.stringify(run), 3600);
+    out.run = id;
+    if (game === "typing") out.text = TYPING_TEXTS[run.p];
+    return out;
+  }
+  if (cmd !== "finish") return { error: "bad request" };
+
+  // Each run can be scored once, by the person who started it.
+  var key = "run_" + String(body.run || "").replace(/[^a-f0-9]/gi, ""), raw = cache.get(key);
+  if (!raw) return { error: "That round wasn't recorded (it took over an hour, or was already scored)." };
+  var r = JSON.parse(raw);
+  if (r.who !== me.who || r.game !== game) return { error: "That round wasn't recorded." };
+  cache.remove(key);
+  var serverMs = Date.now() - r.t0, score, detail;
+
+  if (game === "catcher") {
+    var sec = serverMs / 1000;
+    score = Math.floor(Number(body.score) || 0);
+    // A generous ceiling on how fast points can come in, so an edited score is turned away.
+    if (score < 0 || score > 8 * sec + 20) return { error: "That score doesn't add up, so it wasn't recorded." };
+    detail = { sec: Math.round(Math.min(sec, Number(body.sec) || sec)) };
+  } else { // typing
+    var text = TYPING_TEXTS[r.p], typed = String(body.typed || "").slice(0, text.length + 20);
+    if (typed.length < text.length) return { error: "Finish the whole passage to get a score." };
+    var right = 0;
+    for (var i = 0; i < text.length; i++) if (typed.charAt(i) === text.charAt(i)) right++;
+    // Use the page's timer (it skips the countdown), but only if it fits inside the server's clock.
+    var ms = Number(body.ms) || serverMs;
+    if (ms > serverMs + 1000 || ms < serverMs - 30000) ms = serverMs;
+    ms = Math.max(ms, 1000);
+    var wpm = (right / 5) / (ms / 60000), acc = right / text.length;
+    if (wpm > 220) return { error: "That's faster than the world record, so it wasn't recorded. 🤖" };
+    score = Math.round(wpm);
+    detail = { acc: Math.round(acc * 100), sec: Math.round(ms / 1000) };
+  }
+  out.result = recordScore_(me.who, game, score, detail, state.employees);
+  out.result.score = score; out.result.detail = detail;
+  out.boards = soloBoards_(me.who, state.employees);
+  return out;
+}
+
+// Saves a score and says whether it's a personal or office record.
+function recordScore_(who, game, score, detail, employees) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000); HOLDING_LOCK_ = true;
+  try {
+    var rows = loadScores_(), now = Date.now(), today = dayKey_(now);
+    var mine = rows.filter(function (x) { return x.game === game && x.emp === who; });
+    var prevBest = mine.reduce(function (m, x) { return Math.max(m, x.score); }, -1);
+    var officeBest = rows.filter(function (x) { return x.game === game; }).reduce(function (m, x) { return Math.max(m, x.score); }, -1);
+    var todays = mine.filter(function (x) { return x.day === today; })[0];
+    var row = { id: Utilities.getUuid().replace(/-/g, "").slice(0, 12), t: now, day: today, game: game, emp: who, score: score, d: detail };
+    if (!todays) rows.push(row);
+    else if (game !== "word" && score > todays.score) rows[rows.indexOf(todays)] = row;
+
+    // Trim old days, but keep every person's all-time best for each game, and all Daily Word days (for streaks and totals).
+    var cutoff = dayShift_(today, -SOLO_KEEP_DAYS), keep = {};
+    rows.forEach(function (x) {
+      var k = x.game + "|" + x.emp;
+      if (!keep[k] || x.score > keep[k].score) keep[k] = x;
+    });
+    rows = rows.filter(function (x) { return x.game === "word" || x.day >= cutoff || keep[x.game + "|" + x.emp] === x; });
+    saveScores_(rows, employees);
+    return { personalBest: game !== "word" && score > prevBest && prevBest >= 0, first: prevBest < 0,
+      officeRecord: game !== "word" && score > officeBest && officeBest >= 0 };
+  } finally {
+    HOLDING_LOCK_ = false;
+    lock.releaseLock();
+  }
+}
+
+// Top 10 for today, this week and all time, plus your own numbers.
+function soloBoards_(who, employees) {
+  var alive = {};
+  employees.forEach(function (e) { alive[e.id] = true; });
+  var rows = loadScores_(true).filter(function (x) { return alive[x.emp]; });
+  var today = dayKey_(Date.now()), week = weekStart_(today), out = {};
+  var top = function (list) {
+    var best = {};
+    list.forEach(function (x) { if (!best[x.emp] || x.score > best[x.emp].score) best[x.emp] = x; });
+    return Object.keys(best).map(function (k) { return best[k]; })
+      .sort(function (a, b) { return b.score - a.score || a.t - b.t; }).slice(0, 10)
+      .map(function (x) { return { id: x.emp, score: x.score, d: x.d, day: x.day }; });
+  };
+  ["catcher", "typing"].forEach(function (g) {
+    var r = rows.filter(function (x) { return x.game === g; }), mine = r.filter(function (x) { return x.emp === who; });
+    var best = function (l) { return l.reduce(function (m, x) { return Math.max(m, x.score); }, 0); };
+    out[g] = { today: top(r.filter(function (x) { return x.day === today; })), week: top(r.filter(function (x) { return x.day >= week; })), all: top(r),
+      mine: { best: best(mine), today: best(mine.filter(function (x) { return x.day === today; })), played: mine.length > 0 } };
+  });
+
+  // Daily Word: today ranks by guesses then speed; the week and all time add up points (6 for one guess … 1 for six).
+  var w = rows.filter(function (x) { return x.game === "word"; });
+  var todayRows = w.filter(function (x) { return x.day === today; }).sort(function (a, b) {
+    return (b.d.won ? 1 : 0) - (a.d.won ? 1 : 0) || (a.d.g || 9) - (b.d.g || 9) || (a.d.sec || 0) - (b.d.sec || 0);
+  }).slice(0, 10).map(function (x) { return { id: x.emp, score: x.score, d: x.d }; });
+  var total = function (list) {
+    var by = {};
+    list.forEach(function (x) {
+      var b = by[x.emp] = by[x.emp] || { id: x.emp, score: 0, d: { won: 0, played: 0, g: 0 } };
+      b.score += x.score; b.d.played++;
+      if (x.d.won) { b.d.won++; b.d.g += x.d.g; }
+    });
+    return Object.keys(by).map(function (k) { return by[k]; })
+      .sort(function (a, b) { return b.score - a.score || b.d.won - a.d.won; }).slice(0, 10);
+  };
+  var myWins = {};
+  w.forEach(function (x) { if (x.emp === who && x.d.won) myWins[x.day] = true; });
+  var streak = 0, day = myWins[today] ? today : dayShift_(today, -1);
+  while (myWins[day]) { streak++; day = dayShift_(day, -1); }
+  out.word = { today: todayRows, week: total(w.filter(function (x) { return x.day >= week; })), all: total(w),
+    mine: { streak: streak, played: w.filter(function (x) { return x.emp === who; }).length, won: Object.keys(myWins).length } };
+  return out;
+}
+
+// ----- Daily Word -----
+// Everyone gets the same word each day. The order comes from a secret kept in Script Properties,
+// so reading this code (it's in a public repo) doesn't reveal today's word.
+function wordOfDay_(day) {
+  var props = PropertiesService.getScriptProperties(), secret = props.getProperty("WORD_SECRET");
+  if (!secret) { secret = Utilities.getUuid() + Utilities.getUuid(); props.setProperty("WORD_SECRET", secret); }
+  var list = WORD_ANSWERS.split(" "), p = day.split("-");
+  var n = Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5), cycle = Math.floor(n / list.length);
+  // Shuffle the list with a generator seeded by the secret and the cycle, so it goes through every word before repeating.
+  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, secret + ":" + cycle, Utilities.Charset.UTF_8);
+  var seed = ((bytes[0] & 255) << 24 | (bytes[1] & 255) << 16 | (bytes[2] & 255) << 8 | (bytes[3] & 255)) >>> 0;
+  var rand = function () { // mulberry32
+    seed = (seed + 0x6D2B79F5) >>> 0;
+    var t = seed;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  for (var i = list.length - 1; i > 0; i--) { var j = Math.floor(rand() * (i + 1)), tmp = list[i]; list[i] = list[j]; list[j] = tmp; }
+  return list[n % list.length];
+}
+function wordMarks_(guess, answer) { // g = right spot, y = wrong spot, - = not in the word
+  var m = ["-", "-", "-", "-", "-"], left = {};
+  for (var i = 0; i < 5; i++) { if (guess[i] === answer[i]) m[i] = "g"; else left[answer[i]] = (left[answer[i]] || 0) + 1; }
+  for (var k = 0; k < 5; k++) if (m[k] !== "g" && left[guess[k]] > 0) { m[k] = "y"; left[guess[k]]--; }
+  return m.join("");
+}
+function wordState_(who) {
+  var today = dayKey_(Date.now()), raw = PropertiesService.getScriptProperties().getProperty("word_" + who), s = null;
+  try { s = raw ? JSON.parse(raw) : null; } catch (e) {}
+  if (!s || s.day !== today) s = { day: today, g: [], t0: 0, t1: 0, done: false, won: false };
+  return s;
+}
+function wordView_(s) {
+  var answer = wordOfDay_(s.day);
+  return { day: s.day, guesses: s.g.map(function (w) { return { w: w, m: wordMarks_(w, answer) }; }), done: s.done, won: s.won,
+    sec: s.t1 && s.t0 ? Math.round((s.t1 - s.t0) / 1000) : 0, answer: s.done ? answer : "" };
+}
+function wordGuess_(me, body, state) {
+  var guess = String(body.word || "").toLowerCase();
+  if (!/^[a-z]{5}$/.test(guess)) return { error: "Guesses are 5 letters." };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var s = wordState_(me.who);
+    if (s.done) return { version: SCRIPT_VERSION, word: wordView_(s) };
+    if (WORD_VALID.indexOf(" " + guess + " ") < 0 && WORD_ANSWERS.indexOf(guess) < 0) return { version: SCRIPT_VERSION, notWord: true };
+    var answer = wordOfDay_(s.day), now = Date.now();
+    if (!s.t0) s.t0 = now;
+    s.g.push(guess);
+    if (guess === answer || s.g.length >= 6) { s.done = true; s.won = guess === answer; s.t1 = now; }
+    PropertiesService.getScriptProperties().setProperty("word_" + me.who, JSON.stringify(s));
+  } finally { lock.releaseLock(); }
+  var out = { version: SCRIPT_VERSION, word: wordView_(s) };
+  if (s.done) {
+    var g = s.g.length, detail = { won: s.won, g: s.won ? g : 0, sec: Math.round((s.t1 - s.t0) / 1000) };
+    out.result = recordScore_(me.who, "word", s.won ? 7 - g : 0, detail, state.employees);
+    out.boards = soloBoards_(me.who, state.employees);
+  }
+  return out;
+}
+
+// ----- Typing Race passages -----
+var TYPING_TEXTS = [
+  "Per my last email, the meeting about reducing meetings has been moved to a longer meeting so we can align on how to have fewer meetings.",
+  "Let's circle back after lunch and take this offline, then put a pin in it, park it, and revisit it when we have more bandwidth next quarter.",
+  "The printer on the third floor is jammed again. Please do not kick it. The printer has feelings, and also a very expensive service contract.",
+  "Whoever keeps microwaving fish in the break room: we know it's you. We have always known. The smell is a confession all by itself.",
+  "Reminder that the gold star program is our most valuable benefit. Three stars buys one light beer, which is more than our stock options are worth.",
+  "Quick sync: can everyone please update their status to show they are busy, even if they are only thinking about lunch? Perception is everything.",
+  "The ping pong table is a professional collaboration space. Trash talk is allowed, but only if it is constructive and includes clear action items.",
+  "Please remember to log your timesheet before Friday. If you forget, the punch clock will remember for you, and it never forgets anything.",
+  "We are excited to announce a new synergy initiative that leverages our core competencies to move the needle and boil the ocean, one cup at a time.",
+  "Someone left a sad desk plant by the window. It has been adopted by the whole team and now has its own budget code and a performance review.",
+  "My calendar is wide open, except for the times that are blocked for focus time, which is every time slot that is not already a meeting.",
+  "Remember to stay hydrated, take breaks, and stretch your legs. Also remember the coffee machine is not a stretch goal, it is a requirement.",
+  "This booster pack is an investment. I am not gambling, I am diversifying my portfolio into shiny cardboard that may or may not appreciate.",
+  "If the build is broken, please do not panic. Take a deep breath, check the logs, blame the intern, and then quietly realize it was you.",
+  "The office thermostat war continues. One side wants arctic tundra, the other wants a tropical beach. The thermostat simply wants to retire.",
+  "Fun fact: every time someone replies all to the whole company, an angel loses its wings and a server somewhere sighs very deeply.",
+  "Our quarterly goals are simple: ship the thing, fix the thing we shipped, and write a postmortem about why we shipped the thing so quickly.",
+  "Please label your lunch in the fridge. Unlabeled yogurt will be considered a community resource, and the community is very, very hungry.",
+  "Battleship tournament update: someone hid all five ships in one corner, and it worked. We are reviewing our entire security strategy now.",
+  "Team building this Friday will include trust falls, a pizza party, and a short presentation on why we can no longer have trust falls.",
+  "The new keyboard is very loud, but it makes me feel like a famous hacker in a movie, so productivity has never been higher than it is today.",
+  "I would like to thank everyone who helped with this project, especially the coffee machine, the snack drawer, and the undo button."
+];
+
+// ----- Daily Word word lists -----
+// Possible answers (common words). The order they come up in is secret (see wordOfDay_).
+var WORD_ANSWERS = "stand grace timer sheep phone heart shout beers swift bleak magic inner sharp onion cheer bread basic meter chain mouth cloth solar email elves puppy grain lager color speed bring crash trust tulip reply north fairy ranch while mango mouse eight float click chief candy rares draft sales ruler taste cheap promo faith youth chess query still hello froth ideal foamy teams cream penny gross shell offer yield booth forge style cedar relax buyer wheel happy touch level chest brown catch queen wrist press video quest humor watch foils bunch house error camel price chalk funny visit drive stack bloom sugar field guard pilot movie range liver proud harsh snowy maple giant given cable alarm elect slide heavy peace blame pride money stamp noble fence sleep track shape merry vapor whole grade cover print month shelf scout brain pedal begin spike dance fruit bench story round check memos orbit moose lemon layer photo elbow clear reach chart seven crane think pizza token issue pinch boast quack shirt upper gamer glide image clean total hedge mocha fleet judge court minor space short tutor snack learn quota vital march proof would jewel black focus three flood decks peach radar inbox trial sauce glory serve close merit might medal thumb kayak enter input spark apple waves cause spare skill coach lucky crown award brush coast label horse grape young quilt vigor light crumb trail fresh drink marry brick upset empty exact bunny lobby order spoon false floor guess broad trick laser under prize dunks class brews jumbo below count chick train shift ghost juice climb tiger event slice value super board tower river music shore globe piano guide power cards nerve vivid yacht storm fable paper plant south throw chase birth otter brand uncle loose grill stage party front mixer teach shiny night badge snake spine group trade roast blind local treat cabin craft smart flock steam enjoy block glove prime grind pulse motor glass being crisp extra build shark solve sight peeps honor fudge lunch grass shock spell quiet scarf cliff surge blast squad porch valid irony wagon daily witch deals staff eagle rider spray desks hours zebra knock brave naive curve outer panic burst cloud dream quote lyric first sweet great straw civic thank truck stair crowd grant carry rainy packs shade clown champ index stone bagel point couch owner sound rumor thing ready place olive stick scrum salad scene polar fifty charm plain truth shake flour plate flash steel linen graph trend urban score route piece frost rocky early green blaze whale novel human sport unity robot topic worry dress lunar shine stars greet tasks scale knife final fluid other pitch wheat mayor water study logic woman comet title gifts swing smoke cargo clock agile ninja blank frame pixel jolly vocal force hobby model quick solid cubes crazy purse grand cycle plaza gauge major brief rapid limit crust skate never maker ivory habit earth paint sword write laugh theme share noise faint found boost raise royal flame ridge spice honey waste beach strip ratio rival fever punch speak plane smile equal haunt metal rally tough witty sunny break claim guest nurse zesty radio crews chill twist world worth screw eager stout bless forum blade ocean pongs scoop latte bride match hotel chair usual panel feast windy leads toast table bland meant fancy opera bonus blend start stove voice joint pearl jelly";
+// Every word accepted as a guess (from the US English spell-check dictionary).
+var WORD_VALID = " aalii abaca aback abaft abamp abase abash abate abbes abbey abbot abeam abele abets abhor abide abies abler abmho abode abohm abort about above abuse abuts abuzz abysm abyss acari accel acerb ached aches achoo acids acing acini acmes acned acorn acred acres acrid acted actin actor acute adage adapt addax added adder addle adept adieu adios adits adman admen admin admit admix adobe adopt adore adorn adown adult adust adzes aecia aedes aegis aerie aeron affix afire afoot afore afoul afrit after again agama agape agate agave agent agger aggie aggro agile aging agios agist agita aglet agley aglow agone agony agora agree agric agron ahead aided aider aides ailed aimed aioli aired airts aisle aitch akees akene alack alarm alary alate album alder aldol aleph alert algae algal algid algin algor alias alibi alien align alike alive alkyd alkyl allay allee alley allot allow alloy allyl aloes aloft aloha aloin alone along aloof aloud alpha altar alter altos alula alums amahs amain amass amaze amber ambit amble ambos ambry amend ament amice amide amigo amine amino amiss amity amnio among amour ample amply amuse ancon anear anele anent angel anger angle angry angst anile anils anima anime anion anise ankhs ankle ankus annal annas annex annoy annul anoas anode anole anons anted antes antic antiq antis antre antsy anvil aorta apace apart apeak apery aphid aphis apian aping apish apnea aport appel apple apply apron apses apsis apter aptly aquas araks arbor arced archt ardeb ardor areal areas areca arena arete argal argil argol argon argot argue arias ariel arils arise armed armet armor aroid aroma arose arras array arris arrow arsed arsis arson artel artsy arums ascot ascus asdic ashed ashen ashes aside asked asker askew aspen asper aspic assai assay asses asset assoc aster astir atilt atlas atman atoll atoms atomy atone atony atria atrip attar attic audio audit auger aught augur aulic aulos aunts aural aurar auras auric aurum autos auxin avail avast avens avers avert avian avion avoid avoir avows await awake award aware awash awful awing awned awoke axial axils axing axiom axles axons ayahs ayins azide azine azoic azole azote azoth azure baaed babas babel babes babul baccy backs bacon badge badly bagel baggy bahts bails bairn baits baiza baize baked baker bakes balas balds baldy baled baler bales balks balky balls bally balms balmy balsa banal bands bandy banes bangs banjo banks banns barbs barde bards bared barer bares barfs barge baric barit barks barms barmy barns baron barre barye basal based baser bases basic basil basin basis basks basso baste batch bated bates bathe baths batik baton batty bauds bawds bawdy bawls bayed bayou bazar beach beads beady beaks beams beamy beano beans beard bears beast beats beaus beaut bebop becks bedel bedew bedim beech beefs beefy beeps beers beery beets befit befog began begat beget begin begot begum begun beige being belay belch belga belie belle bells belly below belts bemas bench bends bendy benne benny bents beret bergs berks berms berry berth beryl beset besom besot bests betas betel beths betta bevel bevvy bezel bhaji bhang bialy bible bicep biddy bides bidet bield biers biffs bifid bight bigot bijou biked biker bikes bilbo bilge bilks bills billy bimah bimbo binal binds bines binge bingo biome biota biped bipod birch birds birls birrs birth bises bison bitch biter bites bitts bitty blabs black blade blags blahs blain blame bland blank blare blase blast blate blats blaze bleak blear bleat blebs bleed bleep blend bless blimp blind bling blini blink blips bliss blitz bloat blobs block blocs blogs bloke blond blood bloom bloop blots blown blows blowy blued bluer blues bluet bluey bluff blunt blurb blurs blurt blush board boars boart boast boats bobby boded bodes bodge boffo bogey boggy bogie bogle bogon bogus boils boink bolas boles bolls bolos bolts bolus bombe bombs bonce bonds boned boner bones bongo bongs bonks bonne bonny bonus bonze boobs booby booed books booms boong boons boors boost booth boots booty booze boozy borak borax bored borer bores boric borne boron bosky bosom boson bossy botch botel bothy bough boule bound bouse bouts bovid bowed bowel bower bowls bowse boxed boxen boxer boxes boyar boyla bozos brace brach bract brads braes brags braid brail brain brake brand brant brash brass brats brave bravo brawl brawn braxy brays braze bread break bream brede breed brent breve brews bribe brick bride brief brier brigs brill brims brine bring brink briny brisk brits broad broch brock broil broke bronc brood brook broom brose broth brown brows bruin bruit brume brunt brush brute bubal bubba bucko bucks buddy budge bueno buffo buffs buggy bugle buhls build built bulbs bulge bulgy bulks bulky bulla bulls bully bumph bumps bumpy bunch bunco bungs bunks bunny bunts buoys buran burbs buret burgh burgs burin burka burke burls burly burns burnt burps burro burrs burry bursa burse burst busby bused buses bushy busks busts busty butch buteo butte butts butty butut butyl buxom buyer bwana bylaw byres bytes byway cabal cabby caber cabin cable cabob cacao cache cacti cadet cadge cadre cafes caffs caged cager cages cagey caird cairn caked cakes calks calla calls calms calve calyx camel cameo campo camps campy canal candy caned caner canes canna canny canoe canon canso canst canto cants canty caped caper capes capon capos caput carat carbs cards cared carer cares caret cargo carks carny carob carol carom carpi carps carry carse carte carts carve cased cases casks caste casts catch cater catty cauda caulk cauls cause caved caver caves cavie cavil cawed cease cecal cecum cedar ceded ceder cedes cedis ceiba celeb cella cello cells celom cense cento cents ceorl cered ceres ceria ceric ceros certs cesar cesta chads chafe chaff chain chair chalk champ chant chaos chape chaps chard chare charm charr chars chart chary chase chasm chats chaws cheap cheat check cheek cheep cheer chefs chela chemo chert chess chest chevy chews chewy chiao chick chico chide chief child chili chill chimb chime chimp china chine ching chink chino chins chips chirk chirm chirp chirr chits chive chivy chock chocs choir choke choli chomp chook chops chord chore chose chows chron chubs chuck chufa chuff chugs chump chums chunk churl churn churr chute chyle chyme ciaos cider cigar cilia cimex cinch circa cirri cisco cited cites civet civic civil clack clade claim clamp clams clang clank clans claps claro clary clash clasp class clave clavi claws clays clean clear cleat cleek clefs cleft clepe clerk clews click cliff climb clime cline cling clink clips clits cloak clock clods clogs clomb clomp clone clonk clops close cloth clots cloud clout clove clown cloys clubs cluck clued clues clump clung clunk clvii clxii clxiv clxix clxvi coach coact coals coaly coast coati coats cobia coble cobra cocci cocks cocky cocoa cocos codas coded coder codes codex codon coeds cogon cohos coifs coign coils coins coirs coked cokes colas colds coles coley colic colly colon color colts colza comas combe combo combs comdg comer comes comet comfy comic comma compo comps conch condo conga conic conns contd conte conto contr cooed cooee cooks cools coomb coons coops coots copal copay coped coper copes copra copse coral cords cored corer cores corgi coria corks corky corms corns cornu corny corps corse cosec coset costa coste costs cotes cotta couch cough could count coupe coups court couth coven cover coves covet covey covin cowed cower cowls coxae coxed coxes coyer coyly coypu cozen craal crabs crack craft crags crake cramp crams crane crank crape craps crapy crash crass crate crave crawl craws crays craze crazy creak cream credo creed creek creel creep creme crepe crept cress crest crews cribs crick cried crier cries crime crimp crine crisp croak crock croft crone cronk crony crook croon crops crore cross croup crowd crown crows croze cruck crude cruel cruet cruft crumb crump cruse crush crust crwth crypt cryst cubby cubeb cubed cuber cubes cubic cubit cuddy cuffs cuing cukes culch culet culex culls cully culms culpa cults cumin cunts cupel cupid cuppa curbs curch curds curdy cured curer cures curet curia curie curio curls curly curry curse curve curvy cusec cushy cusks cusps cutch cuter cutey cutie cutin cutis cutty cutup cycad cycle cylix cymar cymas cymes cynic cysts cyton czars daces dacha dadas daddy daffy dagos dahls daily dairy daisy dales dally daman damar dames damns damps dance dandy dangs danio dared darer dares daric darky darns darts dated dater dates datum daube daubs daunt davit dawns dazed dazes dding deals dealt dears deary death debag debar debit debts debug debus debut decaf decal decay decks decor decoy decry dedal deems deeps defog degas deice deify deign deism deist deity dekko delay delft delis dells delta delve demit demob demon demur denar denim denom dense dents depot depth derby deriv derma derry desex desks deter detox deuce devil dewan dhobi dhole dhoti dhows dials diary diazo diced dicer dices dicey dicks dicot dicta didst diets diffs dight digit diked dikes dildo dills dilly dimer dimes dimly dinar dined diner dines dinge dingo dings dingy dinky dints diode dippy dipso direr dirge dirks dirty disco discs dishy disks distr ditch ditsy ditto ditty divan divas dived diver dives divot divvy diwan dixie dizen dizzy dobby dobla dobra dobro docks dodge dodgy dodos doers doffs doges doggo doggy dogie dogma doily doing dolce doled doles dolls dolly dolor dolts domed domes donas donee donga dongs donna donne donor dooms doors doozy doped doper dopes dopey dorks dorky dorms dorty dosed doses doted doter dotes dotty doubt douce dough douma douse doves dowdy dowel dower dowie downs downy dowry dowse doyen dozed dozen dozer dozes drabs draff draft drags drain drake drama drams drank drape drawl drawn draws drays dread dream drear dregs dress dried drier dries drift drill drink drips drive droid droit droll drone drool droop drops dross drove drown drubs drugs druid drums drunk drupe druse dryad dryer dryly duads duals ducal ducat duchy ducks ducky ducts duded dudes duels duets duffs dukes dulia dulls dully dulse dumbo dummy dumps dumpy dunce dunes dungs dunks dunno duomo duped duper dupes duple duppy durra durst durum dusky dusts dusty dutch duvet dwarf dweeb dwell dwelt dyads dyers dying dykes dynes eager eagle eagre eared earls early earns earth eased easel eases eaten eater eaves ebbed ebony echos eclat edema edged edger edges edict edify edits educe educt eerie effed egads egest egged egger egret eider eidos eight eikon eject eking eland elate elbow elder elect elegy elemi elfin elide elite elope elude elute elver elves email embay embed ember embow embus emcee emend emery emirs emits emmer emmet emoji emote empty enact enate ended endow endue enema enemy engin enjoy ennui ensue enter entry envoi envoy eosin epact epees ephah ephod ephor epics epoch epode epoxy equal equip equiv erase erect ergot ernes erode erose erred error eruct erugo erupt esker essay ester estop ether ethic ethos ethyl etnas etude etuis euros evade evens event evert every evict evils evite evoke ewers exact exalt exams excel exeat execs exert exile exine exist exits exons expat expel expos extol extra exude exult exurb eyras eyrir fable faced facer faces facet facts faddy faded fader fades fadge faena faffs fagot fails faint fairs fairy faith faked faker fakes fakir falls false famed fancy fango fangs fanny fanon faqir farad farce farci farcy fared farer fares farms farts fasts fatal fated fates fatly fatso fatty fatwa faugh fault fauna fauns fauve faves favor favus fawns faxed faxes fayer fazed fazes fears feast feats fecal feces fecit feeds feels feeze feign feint felid fella fells felly felon felts femme femur fence fends fenny feoff feral feria fermi ferns ferny ferry fests fetal fetch feted fetes fetid fetor fetus feuar feuds fever fewer feyly fiats fiber fiche fichu ficus fidge fiefs field fiend fiery fifer fifes fifth fifty fight filar filch filed filer files filet fills filly films filmy filth filum final finch finds fined finer fines finis finks finny fired firer fires firms firry first firth fiscs fishy fists fitch fitly fiver fives fixed fixer fixes fizzy fjeld fjord flack flags flail flair flake flaky flame flank flans flaps flare flash flask flats flaws flawy flays fleam fleas fleck fleer flees fleet flesh flews flick flied flier flies fling flint flips flirt flite flits float flock flocs floes flogs flong flood floor flops flora flory floss flour flout flown flows flubs flues fluff fluid fluke fluky flume flump flung flunk fluor flush flute fluty flyby flyte foals foams foamy focal focus foehn foggy foils foist folds folia folic folie folio folks folly fonts foods fools foots footy foray forby force fordo fords fores forge forgo forks forme forms forte forth forts forty forum fossa fosse fouls found fount fours fovea fowls foxed foxes foyer frack frags frail frame franc frank fraps frats fraud frays freak freed freer frees fremd frena fresh frets friar fried fries frigs frill frisk frith fritz frize frizz frock frogs frond frons front frore frosh frost froth frown froze fruit frump fryer fubsy fucks fucus fudge fuels fugal fuggy fugue fulls fully fumed fumes funds fungi fungo funks funky funny furan furls furor furry furze furzy fused fusee fuses fusil fussy fusty futon fuzzy gabby gable gadid gaffe gaffs gaily gains gaits galah galas galea gales galls galop gamba gamed gamer games gamic gamin gamma gammy gamps gamut ganef gangs ganja ganof gaped gapes gappy garbs garth gases gasps gassy gated gater gates gator gauds gaudy gauge gaunt gaurs gauss gauze gauzy gavel gawks gawky gawps gayer gazed gazer gazes geans gears gecko geeks geeky geese geest gelds gelid gemma gemmy gemot genes genet genic genie genii genip genit genoa genre genro gents genus geode geoid gerah germs germy gesso getup ghats ghazi ghees ghost ghoul ghyll giant gibed giber gibes giddy gifts gigot gigue gilds gills gilts gimel gimme gimps gimpy ginny gipon girds girls girly giros girth girts gites given giver gives gizmo glace glade glads glair gland glans glare glary glass glaze gleam glean glebe glede gleet glens glias glide glint glitz gloam gloat globe globs gloms gloom glory gloss glove glows gloze glued glues gluey glume gluon gluts glyph gnarl gnash gnats gnaws gnome goads goals goats godly goers gofer going golds golem golfs golly gonad goner gongs gonif gonks gonna gonzo goods goody gooey goofs goofy gooks goons goose goosy gopak goral gored gores gorge gorps gorse goths gotta gouge gourd gouty gowan gowns goyim grabs grace grade grads graft grail grain grams grand grans grant grape graph grasp grass grate grave gravy grays graze great grebe greed green greet greps gride grids grief grift grill grime grimy grind grins gripe grips grist grith grits groan groat groin groks groom grope gross grosz grots group grout grove growl grown grows grubs gruel grues gruff grume grump grunt guaco guano guans guard guars guava gucks guess guest guide guild guile guilt guise gulag gulas gulch gules gulfs gulls gully gulps gumbo gumma gummy gunge gungy gunky gunny guppy gurge gurus gushy gussy gusto gusts gusty gutsy gutta gutty guyed guyot gypsy gyral gyres gyron gyros gyrus gyved gyves habit hacek hacks hades hadst hafiz hafts haiku hails hairs hairy hajes hajji hakes hakim halal haled haler hales halls halms halon halos halts halve hamal hames hammy hamza hance hands handy hangs hanks haole haply happy hards hardy hared harem hares harks harms harps harpy harry harsh harts hasps haste hasty hatch hated hater hates haugh haulm hauls haunt haven haver haves havoc hawed hawks hawse hayed hazan hazed hazel hazer hazes hdqrs heads heady heals heaps heard hears heart heath heats heave heavy heder hedge heeds heels hefts hefty heirs heist helix hello hells helms helot helps helve hemal hemic hemin hence henge henna henry herbs herby herds heres heron hertz heths hewed hewer hexad hexed hexer hexes hexyl hicks hided hider hides highs hight hijab hiked hiker hikes hills hilly hilts hilum hinds hinge hings hinny hints hippo hippy hired hirer hires hitch hived hives hoard hoars hoary hobby hobos hocks hocus hoers hogan hoick hoist hoked hokes hokey hokku hokum holds holed holes holey holly homed homer homes homey homos honed honer hones honey honks honky honor hooch hoods hooey hoofs hooks hooky hoops hoots hoped hopes horah horal horas horde horme horns horny horol horse horst hosed hoses hosta hosts hotel hotly hough hound houri hours house hovel hover howdy howls hubby huffs huffy huger hulas hulks hulky hulls human humic humid humor humph humps humpy humus hunch hunks hunky hunts hurds hurls hurry hurst hurts husks husky hussy hutch hydra hydro hyena hying hymen hymns hyoid hyped hyper hypes hypha hypos hyrax hyson iambi iambs ichor icier icily icing icons ictus ideal ideas idiom idiot idled idler idles idols idyll igloo ihram ileac ileal ileum ileus iliac ilium illus image imago imams imbue imide imine immix impel imper imply inane inapt inbox inced incur incus indef index indic indie induc inept inert infer infin infix infra ingle ingot inion inkle inlay inlet inner innit inorg input inset instr intel inter intis intro inure inurn ioctl iodic ionic iotas irade irate irked irons irony irreg isles islet issei issue istle itchy items ivied ivies ivory ixtle izard jabot jacal jacks jaded jades jaggy jails jakes jalap jambs jammy japan japed japer japes jatos jaunt jawed jazzy jeans jebel jeeps jeers jello jells jelly jemmy jenny jerid jerks jerky jerry jests jetty jewel jibed jibes jiffs jiffy jihad jilts jimmy jingo jinks jinni jived jiver jives jivey jocko jocks joeys johns joins joint joist joked joker jokes jokey jolly jolts jolty jorum joule joust jowls jowly joyed judge jugal jugum juice juicy jujus julep jumbo jumps jumpy junco junks junta jupon jural jurat jurel juror jutty kafir kaiak kails kakis kalif kalis kalpa kanji kanzu kaons kaphs kapok kappa kaput karat karma karst karts kasha kauri kavas kayak kayos kazoo kebab kedge keels keens keeps kelly kenaf kendo kente kepis kerne ketch kevel keyed khaki khans kheda khoum kiang kibes kicks kicky kiddo kikes kills kilns kilos kilts kinas kinda kinds kines kings kinin kinks kinky kinos kiosk kited kites kitty kiwis klong kloof kluge klutz knack knaps knave knead kneed kneel knees knell knelt knife knish knits knobs knock knoll knots knout known knows knurl koala koans kobos kohls koine kolas kooks kooky kopje korma koses kotos kraal kraft krait kraut krill krona krone kroon kudos kudus kudzu kukri kulak kurus kvass kyats kyles kylix label labia labor laced lacer laces lacks laded laden lades ladle lagan lager laird lairs laity laker lakes lakhs lamas lambs lamed lamer lames lamia lamps lanai lance lands lanes lanky lapel lapin lapse larch lards lardy lares large largo larks larum larva lased laser lases lasso lasts latch lated later latex lathe lathi laths lathy latke latte lauds laugh lavas laved laver laves lawns laxer laxly layer layup lazar lazed lazes leach leads leafs leafy leaks leaky leans leaps leapt learn lease leash least leave ledge leech leeks leers leery lefts lefty legal leges leggy legit leman lemma lemme lemon lemur lends lenis lento leone leper lepta lethe letup levee level lever levin lewis lexer lexis liana liard liars libel liber libra licit licks lidos liege liens lifer lifts ligan liger light liked liken liker likes lilac lilos lilts limbo limbs limed limen limes limey limit limns limos limps lindy lined linen liner lines lingo lings linin links lints linty lions lipid lippy lisle lisps lists litas liter lithe litho lived liven liver lives livid livre llama llano loach loads loafs loams loamy loans loath lobar lobby lobed lobes local locks locos locum locus loden lodes lodge loess lofts lofty logan loges loggy logia logic login logon logos loins lolls lolly loner longe longs looby looks looms loons loony loops loopy loose loots loped loper lopes loppy loran lords loris lorry losel loser loses lotas lotic lotto lotus lough louis loupe lours louse lousy louts loved lover loves lovey lowed lower lowly loyal luaus lubed lubes lubra lucid lucks lucky lucre ludic luffa luffs luged luges lulls lulus lumen lumps lumpy lunar lunch lunge lungi lungs lupus lurch lured lures lurex lurgy lurid lurks lushy lusts lusty lutes luxes lweis lxvii lying lymph lynch lyres lyric lyses lysin lysis lyssa lytic lytta macaw maced maces macho macle macro madam madly mafia mages magic magma magus maids mails maims mains maize major maker makes makos malar males malls malts malty mamas mamba mambo mamey mamma mammy manas manat maned manes manga mange mango mangy mania manic manky manly manna manor manse manta manuf maple maras march marcs mares marge maria marka marks marls marly marry marsh marts maser masks mason massy masts match mated mater mates matey matin matte matzo mauls maund mauve maven mavis maxed maxes maxim maxis maybe mayor mayst mazer mazes meals mealy means meant meany meats meaty mecca medal media medic meets meiny melds melee melic melon melts memes memos mends menus meows mercy meres merge merit merle merry mesas mesic mesne meson messy metal meted meter metes meths metic metis metro mewed mewls mezzo micks micro middy midge midis midst miens miffs miffy might miked mikes mikva milch miler miles milfs milia milit milks milky mills milos milts mimed mimer mimes mimic mince minds mined miner mines mingy minim minis minke minks minor mints minty minus mired mires mirin mirth mirza misdo miser missy mists misty miter mites mitis mitts mixed mixer mixes mneme moans moats mocha mocks modal model modem modes moggy mogul mohur moils moire moist mokes molal molar molas molds moldy moles molls molly molts mommy monad monas monde money mongo monks monte month mooch moods moody mooed moons moony moors moose moots moped moper mopes mopey moral moray morel mores morns moron morph morse mosey mossy motel motes motet moths mothy motif motor motte motto moues mound mount mourn mouse mousy mouth moved mover moves movie mowed mower moxie mucin mucks mucky mucor mucro mucus muddy mudra muffs mufti muggy mujik mulch mulct mules muley mulla mulls multi mummy mumps munch mungs muons mural murex murks murky murre mused muser muses mushy music musky mussy musth musts musty muted muter mutes mutts muzak muzzy myall mycol mynas myrrh myths naans nabob nacho nacre nadir naevi naiad naifs nails naira naive naked naker nakfa named namer names nance nancy nanny napes nappe nappy narcs nards nares naris narky nasal nasty natal natch nates natty naval navar navel naves navig navvy nawab neaps nears neath necks needs needy negro negus neigh nelly neper neral nerds nerdy nerve nervy nests netty neume never nevus newel newer newly newsy newts nexus ngwee nicer niche nicks nidus niece niffy nifty nigga night nihil nimbi nimby nines ninja ninny ninon ninth nipas nippy nisei nisus niter nitid nitro nitty nival nixed nixes nobby noble nobly nocks nodal noddy nodes nodus noels nohow noise noisy nomad nomen nonce nones nonet nooks nooky noons noose noria norms north nosed noses notch noted notes notum nouns novae novas novel noway nubby nuder nudes nudge nuked nukes nulls numbs numen numis nurse nutty nyala nylon nymph oaken oakum oared oases oasis oasts oaten oaths obeah obeli obese obeys obits objet oboes oboli occas occur ocean ocher ocker ocrea octad octal octan octet oculi odder oddly odeon odeum odium odors offal offed offer often ogeed ogham ogive ogled ogler ogles ogres ohmic oiled oiler oinks okapi okays okras olden older oldie oleic olein oleum olive ollas ology omasa omber omega omens omits onion onset ontic oohed oomph ootid oozed oozes opahs opals opens opera opine oping opium opted optic orals orang orate orbit orcas order oread organ oriel orlop ornis orris osier osmic other ottar otter ought ounce ouphe ousel ousts outdo outed outer outgo outre outta ouzel ouzos ovals ovary ovate ovens overs overt ovine ovoid ovolo ovule owing owlet owned owner oxbow oxide oxime ozone paced pacer paces pacey pacha packs pacts paddy padre paean paeon pagan paged pager pages pails pains paint pairs paisa paled paleo paler pales palls pally palms palmy palsy pampa panda paned panel panes panga pangs panic panne pansy panto pants papal papas paper pappy paras parch pared parer pares pareu parka parks parky parol parrs parry parse parts party parve pasha pashm passe pasta paste pasts pasty patch paten pates paths patin patio patly patsy patty pause pavan paved paves pavid pavis pawed pawls pawns paxes payed payee payer peace peach peags peaks peaky peals peans pearl pears peart peaty pebas pecan pecks pedal peeks peels peens peeps peers peeve pekan pekes pekoe pelts penal pence pends penis penna penne penni penny peons peony peppy perch perdu peril peris perks perky perms perry perse pervs pesky pesos pesto pests pesty petal peter petit petty pewee pewit phage phase pheon phial phish phlox phone phons phony photo phots phren phyla phyle piano picks picky picot picul piece piers pieta piety piggy piing pikas piked piker pikes pilaf pilch piled pilei piles pills pilot pimps pinch pined pines piney pings pinko pinks pinna pinny pinon pinta pinto pints pinup pions pious piped piper pipes pipit pique pirog piste pitas pitch piths pithy piton pitta pivot pixel pixie pizza place plage plaid plain plait plane plank plans plant plash plasm plate plats platy playa plays plaza plead pleas pleat plebe plebs plena plica plied plier plies ploce plods plonk plops plots plows ploys pluck plugs plumb plume plump plums plumy plunk plush poach pocks pocky poddy poems poesy poets pogey pogge poilu point poise poked poker pokes pokey polar poled poler poles polio polis polit polka polls polyp polys pomes pommy ponce poncy ponds pones pongs pooch poods pooed poofs poohs pooka pools poons poops popes poppa poppy popup porch pored porer pores porgy porky porno ports posed poser poses posit posse posts potto potty pouch poufs poult pound pours pouts pouty power poxes prams prana prang prank prase prate prats prawn prays preen preps presa press prexy preys price prick pride pried prier pries prigs prime primo primp prink print prion prior prism privy prize probe prods proem profs prole promo prone prong proof propr props prose prosy proud prove prowl prows proxy prude prune psalm pseud pshaw psoas psych pubes pubic pubis pucka pucks pudgy puffs puffy puked pukes pukka pulas puled puler pules pulls pulps pulpy pulse pumas pumps punch pungs pungy punks punts pupae pupal pupil puppy puree purer purge purls purrs purse pursy pushy pussy putto putts putty pwned pygmy pylon pyoid pyres pyxes pyxie pzazz qibla qophs quack quads quaff quail quake quaky quale qualm quant quark quart quash quasi quass quays quean queen queer quell quern query quest queue quick quids quiet quiff quill quilt quine quins quint quips quipu quire quirk quirt quite quits quoin quoit quota quote quoth rabbi rabid raced racer races racks racon radar radii radio radix radon rafts ragas raged rages ragga ragis raids rails rains rainy raise rajah rajes raked raker rakes rales rally ramen ramie ramps rance ranch randy ranee range rangy ranks rants raped raper rapes rapid rared rarer rares rasps raspy ratal ratan rated ratel rater rates rathe ratio ratty raved ravel raven raver raves ravin rawer rayon razed razee razes razor reach react ready realm reals reams reaps rearm rears reata reave rebec rebel rebid rebus rebut recap recce recon recti recto recur recut redan redid redly redux redye reedy reefs reeks reeky reels reest reeve refer refit refix refry regal regex rehab reify reign reive rejig relax relay relic remap remex remit remix renal rends renew renin rents reorg repay repel reply repps repro reran rerun resat reset resew resin resit resow rests retch retie retro retry reuse revel revet revue rewed rheas rheum rhino rhomb rhumb rhyme rials riant riata riced ricer rices ricks rider rides ridge ridgy riels rifer riffs rifle rifts right rigid rigor riled riles rille rills rimed rimes rinds rings rinks rinse riots ripen riper risen riser rises rishi risks risky rites ritzy rival rived riven river rives rivet riyal roach roads roams roans roars roast robed robes robin roble robot rocks rocky rodeo roger rogue roils roily roles rolls roman romeo romps ronde rondo roods roofs rooks rooky rooms roomy roose roost roots roped roper ropes roque roses rosin rotas rotls rotor roues rouge rough round rouse roust route routs roved rover roves rowan rowdy rowed rowel rower royal rubel rubes ruble ruche rucks rudds ruddy ruder ruffs rugby ruing ruins ruled ruler rules rumal rumba rumen rummy rumor rumps runes rungs runic runny runts runty rupee rural ruses rushy rusks rusts rusty ruths rutty saber sabin sable sabot sabra sacks sacra sades sadhu sadly safer safes sagas sager sages saggy sahib saiga sails saint saith saker sakes salad salep sales sally salmi salol salon salpa salsa salts salty salve salvo samba sambo sames samey sands sandy saner sapid sapor sappy saran sards sarge saris sarky saros sasin sassy satay sated satem sates satin satyr sauce saucy sauna saury saute saved saver saves savor savoy savvy sawed sawer saxes sayer scabs scads scags scald scale scalp scaly scamp scams scans scant scape scare scarf scarp scars scary scats scend scene scent schmo schwa scion scoff scold scone scoop scoot scope score scorn scour scout scowl scows scrag scram scrap scree screw scrim scrip scrod scrog scrub scrum scuba scudo scuds scuff scull sculp scums scups scurf scuta scute scuts seals seams seamy sears seats sebum secco sects sedan sedge sedgy sedum seeds seedy seeks seels seems seeps seers segno segue seine seise seism seize selah sells semen semis sends senna senor sense sente sepal sepia sepoy septa septs serai serer serfs serge serif serin serow serum serve servo setae setts setup seven sever sewan sewed sewer sexed sexes sexts shack shade shads shady shaft shags shahs shake shako shaky shale shall shalt shame shams shank shape shard share shark sharp shave shawl shawm shays sheaf shear sheds sheen sheep sheer sheet shelf shell shend shewn shews shied shier shies shift shill shims shine shins shiny ships shire shirk shirr shirt shits shiva shive shivs shoal shoat shock shoes shone shook shool shoos shoot shops shore short shote shots shout shove shown shows showy shred shrew shrub shrug shuck shuns shunt shush shuts shyer shyly sibyl sicko sicks sided sides sidle siege sieve sifts sighs sight sigil sigma signs sikas silds silks silky sills silly silos silts silty silva simar simba since sines sinew singe sings sinks sinus sired siren sires sisal sises sissy sitar sited sites situs sixes sixth sixty sizar sized sizer sizes skald skate skean skeet skegs skein skelp skeps skews skids skied skier skies skiff skill skimp skims skink skins skint skips skirl skirr skirt skite skits skive skoal skosh skuas skulk skull skunk slabs slack slags slain slake slams slang slant slaps slash slate slats slaty slave slays sleds sleek sleep sleet slept slews slice slick slide slier slime slims slimy sling slink slips slits slobs sloes slogs sloop slope slops slosh sloth slots slows slubs slued slues sluff slugs slump slums slung slunk slurp slurs slush sluts slyly slype smack small smalt smarm smart smash smaze smear smell smelt smews smile smirk smite smith smock smogs smoke smoko smoky smolt smote smurf smuts snack snafu snags snail snake snaky snaps snare snarf snark snarl snath sneak sneck sneer snick snide sniff snipe snips snits snobs snogs snood snook snoop snoot snore snort snots snout snows snowy snubs snuff snugs soaks soaps soapy soars soave sober socks socle sodas sofar sofas softa softy soggy soils solan solar soldo soled soles solid solon solos solus solve somas sonar sonde sones songs sonic sonly sonny sooth sooty sopor soppy sorbs sorer sores sorgo sorry sorta sorts sorus sough souks souls sound soups soupy sours souse south sowed sower space spade spahi spake spall spams spang spank spans spare spark spars spasm spate spats spawn spays speak spear speck specs speed spell spend spent speos sperm spews spica spice spics spicy spied spiel spier spies spiff spike spiky spile spill spine spins spiny spire spiry spite spits spitz spivs splat splay split spoil spoke spoof spook spool spoon spoor spore sport spots spout sprag sprat spray spree sprig sprit sprog sprue spuds spued spues spume spumy spunk spurn spurs spurt sputa squab squad squat squaw squib squid sruti stabs stacc stack staff stage stags stagy staid stain stair stake stale stalk stall stamp stand stane stang stank staph stare stark stars start stash state stats stave stays stdio stead steak steal steam steed steel steep steer stein stela stele stems steno stent steps stere stern stets stews stich stick sties stiff stile still stilt sting stink stint stipe stirk stirs stoat stock stoic stoke stole stoma stomp stone stony stood stook stool stoop stope stops store stork storm story stoss stoup stout stove stows strap straw stray strep strew stria strip strop strow stroy strum strut stubs stuck studs study stuff stull stump stung stunk stuns stunt stupa stupe style styli suave sucks sucre sudor sudsy suede suety sugar suing suint suite suits sulci sulfa sulks sulky sully sumac summa sumps sunny sunup super suppl supra surah sural suras surds surer surfs surge surgy surly surra sushi sutra swabs swage swags swain swale swami swamp swank swans swaps sward swarm swart swash swath swats sways swear sweat swede sweep sweet swell swept swift swigs swill swims swine swing swink swipe swirl swish swizz swoon swoop sword swore sworn swots swung sycee sylph syncs synod synop synth syrup sysop tabby tabes tabla table taboo tabor tacet tache tacit tacks tacky tacos taffy tafia taiga tails taint takas taken taker takes takin talas taler tales talks talky tally talon taluk talus tamed tamer tames tamis tammy tamps tango tangs tangy tanka tanks tansy tanto tapas taped taper tapes tapir tapis tardy tared tares targe tarns taros tarot tarps tarry tarsi tarts tarty taser tasks tasse taste tasty tater tatty taunt taupe tawny taxed taxer taxes taxis taxon tayra tazza teach teaks teals teams tears teary tease teats techs techy teddy teems teens teeny teeth teleg telex telic tells telly tempo temps tempt tench tends tenet tenge tenia tenne tenno tenon tenor tense tenth tents tepee tepid terce terms terns terra terry terse tesla testa tests testy teths tetra texts thane thank thaws thebe theca thees theft thegn their theme theol there therm these theta thews thewy thick thief thigh thill thine thing think thins thiol third thole thong thorn thorp those thous three threw throb throe throw thrum thuds thugs thuja thumb thump thunk thuya thyme tiara tibia tical ticks tidal tided tides tiers tiffs tiger tight tigon tilde tiled tiler tiles tills tilth tilts timed timer times timid tinct tinea tined tines tinge tings tinny tints tipsy tired tires titan titch titer tithe titis title titty tizzy toads toady toast today toddy toeas toffs togas toile toils tokay toked token tokes tolan tolar tolls tolly tolus tolyl tombs tomes tonal toned toner tones tonga tongs tonic tonne tonus tools tooth toots topaz toped topee toper topes topic topog toque torch torii torrs torse torsk torso torte torts torus total toted totem toter totes touch tough tours touts towed towel tower towns toxic toxin toyed trace track tract trade trail train trait tramp trams trans traps trash trass trave trawl trays tread treas treat treed treen trees treks trend tress trews treys triad trial tribe trice trick tried trier tries trike trill trims trine trios tripe trips trite troat troll tromp trona trons troop trope troth trots trout trove trows troys truce truck trued truer trues trugs trull truly trump trunk truss trust truth tryma tryst tubal tubas tubby tubed tuber tubes tucks tufts tufty tulip tulle tumid tummy tumor tunas tuned tuner tunes tunic tunny tuple tuque turbo turds turfs turfy turns turps tushy tusks tutor tutti tutty tutus tuxes twain twang twats tweak tweed tween tweet twerk twerp twice twigs twill twine twink twins twirl twist twits twixt tying tykes typal typed types typos tyros udder uhlan ukase ulcer ulema ulnae ulnar ultra umbel umber umbra umiak umped unapt unarm unary unbar unbid unbox uncap uncle uncut under undid undue unfed unfit unfix unify union unite unity unjam unlay unlit unman unmet unpeg unpen unpin unrig unsay unset unsex untie until unwed unwon unzip upend upped upper upset urban uredo urged urger urges urial urine usage users usher using usual usurp usury uteri utile utter uveas uvula vagal vague vagus vales valet valid valor valse value valve vamps vampy vanda vanes vaped vapes vapid vapor varas varia varix varus varve vases vasts vasty vatic vault vaunt vedic veeps veers veery vegan veges veils veins veiny velar velds velum venae venal vends venge venin venom vents venue verbs verge versa verse verso verst vertu verve vesta vests vetch veter vexed vexes vials viand vibes vicar viced vices video views viewy vigil vigor viler villa villi vimen vines vinic vinyl viola viols viper viral vireo virga virtu virus visas vised vises visit visor vista vitae vital vitta vivas vivid vixen vocab vocal vodka vogue voice voids voila voile volar voles volts volva vomer vomit voted voter votes vouch vouge vowed vowel vower vulva vying wacke wacko wacks wacky waded wader wades wadge wadis wafer wafts waged wager wages wagon wahoo waifs wails wains waist waits waive waked waken wakes waldo waled wales walks walls wally waltz wands waned wanes wanks wanly wanna wants wards wares warez warms warns warps warts warty washy wasps waste watch water watts waved waver waves waxed waxen waxes wazoo weald weals weans wears weary weave webby weber wedge weeds weedy weeks weens weeny weeps weepy weest wefts weigh weird weirs wekas welds wells welly welsh welts wench wends wersh wetly whack whale whams whaps wharf whats wheal wheat wheel wheen whelk whelm whelp whens where whets which whiff while whims whine whins whiny whips whipt whirl whirs whish whisk whist white whits whity whole whomp whoop whops whore whorl whose whoso whsle whups wicks widen wider wides widow width wield wight wikis wilds wiled wiles wills willy wilts wimps wimpy wince winch winds windy wined wines wings winks winos winze wiped wiper wipes wired wirer wires wirra wised wiser wises wisps wispy witch withe withy witty wived wives wizen woald wodge woken wolds wolfs woman wombs women wonks wonky woods woody wooed wooer woofs wools woops woozy words wordy works world worms wormy worry worse worst worth would wound woven wowed wrack wraps wrath wreak wreck wrens wrest wring wrist write writs wrong wrote wroth wrung wryer wryly wurst wussy xcvii xebec xenia xenon xeric xerox xrefs xterm xviii xxiii xxvii xxxii xxxiv xxxix xxxvi xylem xylol yacht yahoo yakka yamen yanks yapok yapon yappy yards yarns yawed yawls yawns yawps yeahs yeans yearn years yeast yeggs yells yelps yenta yeses yetis yield yikes yobbo yodel yodle yogic yogis yoked yokel yokes yolks yonks young yours youth yowls yucca yucky yukky yulan yummy yurts zaire zamia zappy zarfs zayin zazen zebec zebra zebus zeros zests zesty zetas zibet zilch zincs zines zings zingy zippy zitis zloty zonal zoned zones zooid zooms zorch zoril ";
 
 // ---------- Sheet storage ----------
 function sheet_(name) {

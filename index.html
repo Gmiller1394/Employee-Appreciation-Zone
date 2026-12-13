@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Employee Appreciation Zone</title>
+<!-- Icons: a red stapler and a beer (home screen has a background; the browser tab is just the drawing) -->
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/svg+xml" href="icons/tab.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Star Board">
+<meta name="theme-color" content="#c8a074">
 <style>
   :root {
     --cork: #c8a074;
@@ -720,6 +727,86 @@
     font-size: 14px; line-height: 1.45; text-align: center; }
   .script-warn[hidden] { display: none; }
   .script-warn code { background: rgba(0,0,0,.07); padding: 1px 5px; border-radius: 3px; }
+  /* ---------- Solo games ---------- */
+  .solo-card { margin-bottom: 22px; }
+  .solo-card[hidden] { display: none; }
+  .solo-card h2 small { font-family: system-ui, sans-serif; font-size: 13px; font-weight: normal; color: var(--muted); margin-left: 6px; }
+  .solo-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .solo-tile { font: inherit; color: var(--ink); text-align: left; cursor: pointer; background: #fff; border: 2px solid #e5d7b9; border-radius: 8px;
+    padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; transition: transform .12s, box-shadow .12s; }
+  .solo-tile:hover { transform: translateY(-2px); box-shadow: 0 4px 0 #e5d7b9; }
+  .solo-tile.active { border-color: var(--red); background: #fff4f1; box-shadow: 0 2px 0 var(--red); }
+  .solo-tile .gi { font-size: 28px; line-height: 1.1; }
+  .solo-tile > b { font-size: 16px; }
+  .solo-tile small { color: var(--muted); font-size: 12px; }
+  .solo-tile .st-line { font-size: 12px; margin-top: 6px; }
+  .solo-tile .st-mine { font-size: 12px; color: var(--green); font-weight: bold; }
+  @media (max-width: 700px) {
+    .solo-tiles { grid-template-columns: 1fr; gap: 8px; }
+    .solo-tile { display: grid; grid-template-columns: 40px 1fr; column-gap: 10px; padding: 8px 10px; }
+    .solo-tile .gi { grid-row: span 4; align-self: center; }
+    .solo-tile .st-line { margin-top: 2px; }
+  }
+  .solo-board { margin-top: 18px; border-top: 2px dashed #e5d7b9; padding-top: 12px; }
+  .solo-board h3 { font-family: Georgia, serif; margin: 0 0 8px; }
+  .solo-board .seg { margin-bottom: 8px; }
+  .solo-board table { width: 100%; }
+  .solo-board td { padding: 5px 6px; }
+  .solo-board td small { color: var(--muted); }
+  .solo-board .me-row td { background: #fff4c2; }
+  .sb-who { display: inline-flex; align-items: center; gap: 7px; }
+  .solo-mine { font-size: 13px; margin-top: 8px; color: var(--muted); }
+  .solo-mine b { color: var(--ink); }
+  /* Beer Catcher */
+  .bc-wrap { position: relative; max-width: 400px; margin: 0 auto; border-radius: 8px; overflow: hidden; box-shadow: inset 0 0 0 2px #e5d7b9; }
+  #bcCanvas { display: block; width: 100%; aspect-ratio: 4 / 5; touch-action: none; cursor: none; }
+  .bc-hud { position: absolute; top: 8px; left: 10px; right: 10px; display: flex; justify-content: space-between; font-weight: bold; font-size: 16px; pointer-events: none; }
+  .bc-hud b { font-size: 20px; }
+  .bc-over { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    padding: 20px; background: rgba(255,253,244,.93); font-size: 15px; line-height: 1.5; }
+  .bc-over[hidden] { display: none; }
+  .bc-big { font-size: 56px; }
+  .bc-how { color: var(--muted); font-size: 13px; }
+  /* Daily Word */
+  .wd { max-width: 380px; margin: 0 auto; text-align: center; }
+  .wd-intro { font-size: 13px; color: var(--muted); margin: 0 0 10px; }
+  .wd-key { display: block; margin-top: 4px; }
+  .wd-key i { font-style: normal; display: inline-block; width: 18px; height: 18px; line-height: 18px; color: #fff; border-radius: 3px; font-weight: bold; font-size: 11px; margin: 0 2px 0 8px; }
+  .wd-grid { display: grid; gap: 5px; justify-content: center; }
+  .wd-row { display: grid; grid-template-columns: repeat(5, 52px); gap: 5px; }
+  .wd-row.shake { animation: wdShake .4s; }
+  @keyframes wdShake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+  .wd-tile { width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; font: bold 26px system-ui, sans-serif;
+    border: 2px solid #ddd2bd; background: #fff; border-radius: 4px; text-transform: uppercase; }
+  .wd-tile.typed { border-color: #8f7f69; animation: wdPop .1s; }
+  .wd-tile.g, .wd-tile.y, .wd-tile.x { color: #fff; border-color: transparent; animation: wdFlip .45s both; }
+  .wd-tile.g, .wd-key .g, .wd-kb .g { background: #3a9d5d; }
+  .wd-tile.y, .wd-key .y, .wd-kb .y { background: #d4a514; }
+  .wd-tile.x, .wd-key .x, .wd-kb .x { background: #8b8378; }
+  @keyframes wdPop { from { transform: scale(1.12); } }
+  @keyframes wdFlip { 0% { transform: rotateX(90deg); } 100% { transform: rotateX(0); } }
+  .wd-msg { min-height: 44px; margin: 10px 0; font-size: 15px; }
+  .wd-msg .btn { margin-top: 6px; }
+  .wd-kb { display: flex; flex-direction: column; gap: 6px; user-select: none; }
+  .wd-kr { display: flex; justify-content: center; gap: 5px; }
+  .wd-kb button { flex: 1; max-width: 38px; height: 48px; border: none; border-radius: 5px; background: #e6dccb; color: var(--ink); font: bold 15px system-ui, sans-serif;
+    cursor: pointer; padding: 0; touch-action: manipulation; }
+  .wd-kb button.wide { max-width: 60px; flex: 1.5; font-size: 12px; }
+  .wd-kb button.g, .wd-kb button.y, .wd-kb button.x { color: #fff; }
+  @media (max-width: 420px) { .wd-row { grid-template-columns: repeat(5, 46px); } .wd-tile { width: 46px; height: 46px; font-size: 23px; } .wd-kr { gap: 4px; } }
+  /* Typing Race */
+  .tr-text { font: 19px/1.6 Georgia, serif; background: #fff; border: 2px solid #e5d7b9; border-radius: 6px; padding: 12px 14px; min-height: 110px; }
+  .tr-text .ok { color: #2f9e5b; }
+  .tr-text .bad { color: #fff; background: #d64545; border-radius: 2px; }
+  .tr-text .cur { border-bottom: 3px solid var(--blue); }
+  .tr-wait { font: 15px/1.5 system-ui, sans-serif; color: var(--muted); }
+  .tr-count { display: block; text-align: center; font: bold 60px Impact, "Arial Black", sans-serif; color: var(--red); }
+  #trInput { width: 100%; box-sizing: border-box; margin-top: 8px; font: 17px/1.4 system-ui, sans-serif; padding: 8px 10px; border: 2px solid #d8c9a8; border-radius: 6px; resize: none; }
+  .tr-bar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 8px; font-size: 15px; }
+  .tr-bar b { font-size: 20px; }
+  .tr-bar .btn { margin-left: auto; }
+  .tr-msg { margin-top: 8px; min-height: 22px; font-weight: bold; }
+
   /* ---------- Chat ---------- */
   .tr-online { position: relative; }
   .tr-badge { position: absolute; top: -6px; right: -6px; background: var(--red); color: #fff; border-radius: 10px; min-width: 18px; height: 18px;
@@ -755,7 +842,11 @@
   .chat-form .btn { padding: 6px 12px; }
   .chat-note { font-size: 11px; color: var(--muted); text-align: center; padding: 0 8px 7px; }
   @media (max-width: 700px) {
-    .chatbox { left: 8px; right: 8px; bottom: 8px; width: auto; height: 72vh; }
+    .chatbox { left: 8px; right: 8px; bottom: 8px; width: auto; height: 72vh; height: 72dvh; }
+  }
+  /* iPhones zoom into any text box under 16px and leave the page zoomed in, so phones get 16px text boxes. */
+  @media (max-width: 700px), (pointer: coarse) {
+    input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), textarea, select { font-size: 16px !important; }
   }
   #toast {
     position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(120px);
@@ -1122,6 +1213,10 @@
   <!-- GAMES -->
   <section class="panel" id="panel-games">
     <div class="card empty-state" id="arcadeOff" hidden></div>
+    <div class="card solo-card" id="soloCard">
+      <h2>🕹️ Solo Games <small>Play anytime. Beat the board.</small></h2>
+      <div class="solo-tiles" id="soloTiles"></div>
+    </div>
     <div class="two-col" id="arcadeOn">
       <div class="card" id="gameView"></div>
       <div>
@@ -1273,12 +1368,12 @@
   // =====================================================================
   // GOOGLE SHEETS SYNC: paste your Apps Script Web App URL between the quotes.
   // See README.md for setup. Leave it "" to save in this browser only.
-  const API_URL = "https://script.google.com/macros/s/AKfycby3uPo8XIeN2JLZHoL8kas9GaL1C1MGYe8DeIeeUZwsniPX7aCldolS6DgABS2p618D/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbxhKNxI3c0ac2u7pNwVj6sLCv3JkhIJrbrvXYI-ST9XhtDUbnCFkHKPTtE4o2WxAVEe/exec";
   // =====================================================================
 
   const KEY = "employee-appreciation-zone-v1";
   // Must match SCRIPT_VERSION in google-apps-script/Code.gs. If it doesn't, admins see a warning to redeploy.
-  const SCRIPT_VERSION = "2026-12-13-chat";
+  const SCRIPT_VERSION = "2026-12-13-solo";
 
   // ===== Shared update logic (identical copy in index.html and google-apps-script/Code.gs) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -1616,6 +1711,7 @@
     if (chatWith) closeChat();
     chatUnread = {}; $("#chatBadge").hidden = true;
     arcade = { games: [], results: [], counts: { invites: 0, myTurn: 0 } }; viewGame = null; lastCounts = null;
+    stopSolo(); solo = null; soloBoards = null; $("#gameView").dataset.solo = "";
     $("#gamesBadge").hidden = true;
     if ($("#panel-profile").classList.contains("active")) showTab("stars");
     document.body.classList.remove("is-admin");
@@ -1712,12 +1808,26 @@
     if (chatWith !== id) { chatMsgs = []; chatSending = []; chatShown = ""; }
     chatWith = id;
     $("#chatBox").hidden = false;
+    fitChat();
     renderChat();
     pollChat();
     clearInterval(chatTimer);
     chatTimer = setInterval(() => { if (!document.hidden) pollChat(); }, 3000);
     setTimeout(() => $("#chatInput").focus(), 30);
   }
+  // On phones, keep the chat inside the part of the screen the keyboard isn't covering.
+  function fitChat() {
+    const box = $("#chatBox"), vv = window.visualViewport;
+    if (box.hidden || !vv || innerWidth > 700) { box.style.top = box.style.height = box.style.bottom = ""; return; }
+    const h = Math.min(vv.height - 16, Math.round(innerHeight * 0.72));
+    box.style.height = h + "px";
+    box.style.bottom = "auto";
+    box.style.top = Math.round(vv.offsetTop + vv.height - h - 8) + "px";
+    const msgs = $("#chatMsgs"); msgs.scrollTop = msgs.scrollHeight;
+  }
+  if (window.visualViewport) ["resize", "scroll"].forEach(e => visualViewport.addEventListener(e, () => { if (chatWith) fitChat(); }));
+  addEventListener("resize", () => { if (chatWith) fitChat(); });
+
   function closeChat() {
     chatWith = null; clearInterval(chatTimer); chatTimer = null;
     $("#chatBox").hidden = true;
@@ -2398,7 +2508,7 @@
     document.querySelectorAll("#drawerNav [data-tab]").forEach(x => x.classList.toggle("active", x.dataset.tab === tab));
     document.querySelectorAll("section.panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + tab));
     $("#appbarTitle").textContent = tab === "profile" ? "⚙️ Your profile" : (TAB_LABELS.find(t => t[0] === tab) || [, ""])[1];
-    if (tab === "games") { renderArcade(); arcadeCall({ cmd: "list" }); }
+    if (tab === "games") { renderArcade(); arcadeCall({ cmd: "list" }); if (me && me.id !== "admin") soloCall({ cmd: "boards" }); }
     if (tab === "profile") { renderProfile(); if (API_URL && me && me.id !== "admin") arcadeCall({ cmd: "list" }); }
     closeDrawer();
     const top = $("main").getBoundingClientRect().top;
@@ -3351,7 +3461,7 @@
       arcade.games = res.games;
       if (started) {
         toast(`🎮 ${pname(started.players[1])} accepted! ${GAME_INFO[started.type].name} is on.`);
-        if (!viewGame || viewGame.status !== "active") viewGame = started;
+        if (!solo && (!viewGame || viewGame.status !== "active")) viewGame = started;
       }
     }
     if (res.results) arcade.results = res.results;
@@ -3383,7 +3493,9 @@
     const why = !API_URL ? "🎮 Games need the Google Sheets connection, so everyone plays on the same board."
       : !me ? "" : me.id === "admin" ? "🎮 Log in as yourself to play. The admin login can't join games." : "";
     off.hidden = !why; on.hidden = !!why; off.textContent = why;
+    $("#soloCard").hidden = !!why || !me;
     if (why || !me) return;
+    renderSoloTiles();
 
     // challenge form
     const sel = $("#chOpp"), v = sel.value;
@@ -3435,6 +3547,8 @@
   }
 
   function renderGameView() {
+    if (solo && !viewGame) return renderSoloView();
+    $("#gameView").dataset.solo = "";
     const box = $("#gameView"), g = viewGame;
     if (!g) {
       const n = arcade.games.filter(x => x.status === "active" && isMyTurn(x)).length;
@@ -3920,12 +4034,13 @@
     const acc = ev.target.closest("[data-gacc]"), dec = ev.target.closest("[data-gdec]"), open = ev.target.closest("[data-gopen]");
     if (acc) {
       const res = await arcadeCall({ cmd: "accept", id: acc.dataset.gacc });
-      if (res && res.game) { viewGame = res.game; renderArcade(); toast("🎮 Game on!"); }
+      if (res && res.game) { stopSolo(); solo = null; viewGame = res.game; renderArcade(); toast("🎮 Game on!"); }
     } else if (dec) {
       const g = arcade.games.find(x => x.id === dec.dataset.gdec);
       if (g && confirm(myIdx(g) === 0 ? "Cancel this challenge?" : "Decline this challenge?")) arcadeCall({ cmd: "decline", id: g.id });
     } else if (open) {
       viewGame = arcade.games.find(x => x.id === open.dataset.gopen) || null;
+      if (viewGame) { stopSolo(); solo = null; }
       renderArcade();
       if (viewGame) arcadeCall({ cmd: "get", id: viewGame.id });
     }
@@ -3942,6 +4057,389 @@
     const res = await arcadeCall({ cmd: "create", game: gamePick, opponent: opp, stake: $("#chStake").checked });
     btn.disabled = false;
     if (res) toast(`⚔️ ${GAME_INFO[gamePick].name} challenge sent to ${opp ? pname(opp) : "everyone"}!`);
+  });
+
+  // ---------- 🕹️ Solo games (scores are checked by the server) ----------
+  const SOLO_INFO = {
+    catcher: { name: "Beer Catcher", icon: "🍺", tag: "Catch stars, dodge meetings", unit: "pts" },
+    word: { name: "Daily Word", icon: "🔤", tag: "One word a day, six tries", unit: "pts" },
+    typing: { name: "Typing Race", icon: "⌨️", tag: "How fast can you type?", unit: "WPM" }
+  };
+  let solo = null, soloBoards = null, soloPeriod = "today", soloStop = null, soloError = "";
+  const PERIODS = [["today", "Today"], ["week", "This week"], ["all", "All time"]];
+  const MEDALS = ["🥇", "🥈", "🥉"];
+  const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+
+  async function soloCall(body) {
+    if (!API_URL || !token) return null;
+    let res;
+    try { res = await api({ type: "solo", ...body }); } catch (e) { soloError = "Can't reach the server."; toast(soloError); return null; }
+    if (res.error === "login") { signedOut("Please clock in again."); return null; }
+    if (res.error === "mustChange") { showPinForm(true); return null; }
+    if (res.error === "bad request" && !res.version) { toast("🕹️ Solo games need the latest Google script. Ask the admin to redeploy it."); return null; }
+    checkScriptVersion({ ...res, counts: 1 });
+    if (res.boards) { soloBoards = res.boards; renderSoloTiles(); renderSoloBoard(); }
+    soloError = res.error || "";
+    if (res.error) { toast(res.error); return null; }
+    return res;
+  }
+
+  function renderSoloTiles() {
+    const box = $("#soloTiles");
+    if (!box) return;
+    box.innerHTML = Object.entries(SOLO_INFO).map(([k, info]) => {
+      const b = soloBoards && soloBoards[k];
+      let line = "Nobody's played today. Be first!";
+      if (b && b.today.length) {
+        const top = b.today[0];
+        line = k === "word" ? `${(n => n === 1 ? "1 person" : n + " people")(b.today.filter(x => x.d.won).length)} solved it today`
+          : `Today's best: <b>${esc(pname(top.id))}</b> · ${top.score} ${info.unit}`;
+      }
+      const mine = !b ? "" : k === "word" ? (b.mine.streak ? `🔥 Your streak: ${b.mine.streak}` : "")
+        : b.mine.best ? `Your best: ${b.mine.best} ${info.unit}` : "";
+      return `<button class="solo-tile ${solo === k ? "active" : ""}" data-solo="${k}"><span class="gi">${info.icon}</span>
+        <b>${info.name}</b><small>${info.tag}</small><span class="st-line">${line}</span>${mine ? `<span class="st-mine">${mine}</span>` : ""}</button>`;
+    }).join("");
+  }
+
+  function openSolo(game) {
+    stopSolo();
+    viewGame = null; solo = game;
+    $("#gameView").dataset.solo = "";
+    renderArcade();
+    soloCall({ cmd: "boards" });
+    const top = $("#gameView").getBoundingClientRect().top;
+    if (top < 0 || top > innerHeight * 0.6) window.scrollTo({ top: window.scrollY + top - 70, behavior: "smooth" });
+  }
+  function stopSolo() { if (soloStop) { const f = soloStop; soloStop = null; f(); } }
+  function closeSolo() { stopSolo(); solo = null; $("#gameView").dataset.solo = ""; renderArcade(); }
+
+  // Called from renderGameView: build the game once, then only refresh the leaderboard.
+  function renderSoloView() {
+    const box = $("#gameView");
+    if (box.dataset.solo === solo) { renderSoloBoard(); return; }
+    stopSolo();
+    box.dataset.solo = solo;
+    const info = SOLO_INFO[solo];
+    box.innerHTML = `<div class="game-head"><h2>${info.icon} ${info.name}</h2><button class="btn ghost" data-soloclose>✕ Close</button></div>
+      <div id="soloStage"></div>
+      <div class="solo-board"><h3>🏅 Leaderboard</h3><div class="seg" id="soloSeg"></div><table><tbody id="soloRows"></tbody></table><div class="solo-mine" id="soloMine"></div></div>`;
+    if (solo === "catcher") buildCatcher();
+    if (solo === "word") buildWord();
+    if (solo === "typing") buildTyping();
+    renderSoloBoard();
+  }
+
+  function renderSoloBoard() {
+    if (!solo || !$("#soloRows")) return;
+    $("#soloSeg").innerHTML = PERIODS.map(([k, l]) => `<button data-period="${k}" class="${soloPeriod === k ? "active" : ""}">${l}</button>`).join("");
+    const b = soloBoards && soloBoards[solo], info = SOLO_INFO[solo];
+    if (!b) { $("#soloRows").innerHTML = '<tr><td class="empty-state">Loading…</td></tr>'; $("#soloMine").textContent = ""; return; }
+    const rows = b[soloPeriod] || [];
+    const val = (x) => {
+      if (solo === "catcher") return `<b>${x.score}</b> pts`;
+      if (solo === "typing") return `<b>${x.score}</b> WPM <small>${x.d.acc}%</small>`;
+      if (soloPeriod === "today") return x.d.won ? `<b>${x.d.g}</b>/6 <small>${mmss(x.d.sec)}</small>` : "<b>✗</b> <small>missed</small>";
+      return `<b>${x.score}</b> pts <small>${x.d.won}/${x.d.played} solved</small>`;
+    };
+    $("#soloRows").innerHTML = rows.map((x, i) => `<tr class="${x.id === me.id ? "me-row" : ""}"><td>${MEDALS[i] || i + 1}</td>
+      <td><span class="sb-who">${avatarHTML(byId(x.id) || { name: pname(x.id) }, 22)}${esc(pname(x.id))}</span></td><td class="num">${val(x)}</td></tr>`).join("")
+      || `<tr><td class="empty-state">${soloPeriod === "today" ? "No scores yet today." : "No scores yet."}</td></tr>`;
+    const m = b.mine;
+    $("#soloMine").innerHTML = solo === "word"
+      ? `🔥 Your streak: <b>${m.streak}</b> · Solved <b>${m.won}</b> of ${m.played}<br><small>Points: 6 for one guess, down to 1 for six.</small>`
+      : m.played ? `Your best: <b>${m.best} ${info.unit}</b> · today: <b>${m.today || "—"}</b>` : "You haven't played yet.";
+  }
+
+  function soloResult(res, label) {
+    const r = res.result || {};
+    let msg = label;
+    if (r.officeRecord) { msg += " 🏆 New office record!"; confetti(["🏆", "⭐", "🎉"]); }
+    else if (r.personalBest) { msg += " 🎉 New personal best!"; confetti(["⭐", "🎉"]); }
+    const b = res.boards && res.boards[solo];
+    if (b && b.today) {
+      const i = b.today.findIndex(x => x.id === me.id);
+      if (i >= 0) msg += ` You're #${i + 1} today.`;
+    }
+    return msg;
+  }
+
+  // ----- 🍺 Beer Catcher -----
+  function buildCatcher() {
+    $("#soloStage").innerHTML = `<div class="bc-wrap" id="bcWrap">
+      <canvas id="bcCanvas" aria-label="Beer Catcher game"></canvas>
+      <div class="bc-hud"><span>Score <b id="bcScore">0</b></span><span id="bcLives">❤️❤️❤️</span></div>
+      <div class="bc-over" id="bcOver">
+        <div class="bc-big">🍺</div>
+        <p>Slide the mug to catch <b>⭐ +1</b>, <b>🌟 +3</b> and <b>💎 +5</b>.<br>Dodge the <b>📅 meetings</b> and <b>📠 faxes</b>: three hits and you're done.<br>It speeds up the longer you last.</p>
+        <p class="bc-how">Move with your mouse, finger, or ← → keys.</p>
+        <button class="btn red" id="bcStart">Start shift</button>
+      </div></div>`;
+    const cv = $("#bcCanvas"), W = 400, H = 500, ctx = cv.getContext("2d");
+    let items, player, score, lives, t, spawnIn, running = false, raf = 0, last = 0, keys = {}, run = null, floaters, flash, ended = false;
+    const size = () => {
+      const w = cv.clientWidth, dpr = Math.min(devicePixelRatio || 1, 2);
+      cv.width = Math.round(w * dpr); cv.height = Math.round(w * 1.25 * dpr);
+      ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+    };
+    const KINDS = [
+      { e: "⭐", pts: 1, w: 50 }, { e: "🌟", pts: 3, w: 12 }, { e: "💎", pts: 5, w: 5 },
+      { e: "📅", bad: true, w: 0 }, { e: "📠", bad: true, w: 0 }
+    ];
+    function spawn() {
+      const hazard = Math.random() < Math.min(0.45, 0.2 + t * 0.005);
+      let k;
+      if (hazard) k = KINDS[3 + (Math.random() < 0.5 ? 0 : 1)];
+      else { let r = Math.random() * 67; k = KINDS.find(x => !x.bad && (r -= x.w) < 0) || KINDS[0]; }
+      const v = Math.min(520, 150 + t * 6) * (0.85 + Math.random() * 0.3);
+      items.push({ x: 25 + Math.random() * (W - 50), y: -20, vy: v, k, rot: (Math.random() - 0.5) * 2 });
+    }
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, "#fdf6e3"); sky.addColorStop(1, "#f3e2c0");
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "#c8a074"; ctx.fillRect(0, H - 22, W, 22); // the bar top
+      ctx.fillStyle = "rgba(0,0,0,.08)"; for (let x = 0; x < W; x += 40) ctx.fillRect(x, H - 22, 2, 22);
+      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#2b2118";
+      ctx.font = "34px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";
+      items.forEach(it => { ctx.save(); ctx.translate(it.x, it.y); ctx.rotate(it.rot * 0.15); ctx.fillText(it.k.e, 0, 0); ctx.restore(); });
+      ctx.font = "60px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";
+      ctx.fillText("🍺", player.x, H - 52);
+      ctx.font = "bold 20px system-ui,sans-serif";
+      floaters.forEach(f => { ctx.globalAlpha = Math.max(0, f.life); ctx.fillStyle = f.c; ctx.fillText(f.txt, f.x, f.y); });
+      ctx.globalAlpha = 1;
+      if (flash > 0) { ctx.fillStyle = `rgba(214,69,69,${flash * 0.35})`; ctx.fillRect(0, 0, W, H); }
+    }
+    function step(now) {
+      raf = requestAnimationFrame(step);
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      if (document.hidden || !gamesTabOpen()) return; // paused while you look away
+      t += dt;
+      const sp = 430;
+      if (keys.l) player.tx = player.x - sp * dt * 3;
+      if (keys.r) player.tx = player.x + sp * dt * 3;
+      player.tx = Math.max(30, Math.min(W - 30, player.tx));
+      player.x += (player.tx - player.x) * Math.min(1, dt * 18);
+      spawnIn -= dt;
+      if (spawnIn <= 0) { spawn(); spawnIn = Math.max(0.32, 0.9 - t * 0.012); }
+      for (let i = items.length - 1; i >= 0; i--) {
+        const it = items[i];
+        it.y += it.vy * dt;
+        if (it.y > H - 85 && it.y < H - 25 && Math.abs(it.x - player.x) < 40) {
+          items.splice(i, 1);
+          if (it.k.bad) {
+            lives--; flash = 1; floaters.push({ txt: "Ouch!", x: it.x, y: it.y - 20, life: 1, c: "#d64545" });
+            $("#bcLives").textContent = "❤️".repeat(Math.max(0, lives)) + "🖤".repeat(3 - Math.max(0, lives));
+            if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) {}
+            if (lives <= 0) return end();
+          } else {
+            score += it.k.pts; floaters.push({ txt: "+" + it.k.pts, x: it.x, y: it.y - 20, life: 1, c: "#b98700" });
+            $("#bcScore").textContent = score;
+          }
+        } else if (it.y > H + 30) items.splice(i, 1);
+      }
+      floaters.forEach(f => { f.y -= 40 * dt; f.life -= dt * 1.4; });
+      floaters = floaters.filter(f => f.life > 0);
+      flash = Math.max(0, flash - dt * 3);
+      draw();
+    }
+    async function start() {
+      $("#bcStart").disabled = true;
+      const res = await soloCall({ cmd: "start", game: "catcher" });
+      run = res && res.run;
+      if (!run) toast("Practice round: this score won't be saved.");
+      items = []; floaters = []; score = 0; lives = 3; t = 0; spawnIn = 0.6; flash = 0; ended = false;
+      player = { x: W / 2, tx: W / 2 };
+      $("#bcScore").textContent = 0; $("#bcLives").textContent = "❤️❤️❤️";
+      $("#bcOver").hidden = true; size();
+      running = true; last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(step);
+    }
+    async function end() {
+      if (ended) return;
+      ended = true; running = false; cancelAnimationFrame(raf); draw();
+      const sec = Math.round(t), over = $("#bcOver");
+      over.hidden = false;
+      over.innerHTML = `<div class="bc-big">📅</div><p><b>Shift's over!</b><br>You caught <b>${score}</b> points in ${mmss(sec)}.</p><p id="bcMsg" class="bc-how">Saving…</p><button class="btn red" id="bcStart">Play again</button>`;
+      $("#bcStart").addEventListener("click", start);
+      if (!run) { $("#bcMsg").textContent = "Practice round, not saved."; return; }
+      const res = await soloCall({ cmd: "finish", game: "catcher", run, score, sec });
+      const m = $("#bcMsg");
+      if (m) m.textContent = res ? soloResult(res, "Saved!") : "Not saved: " + (soloError || "something went wrong.");
+    }
+    const move = (ev) => {
+      if (!running) return;
+      const r = cv.getBoundingClientRect();
+      player.tx = (ev.clientX - r.left) / r.width * W;
+    };
+    cv.addEventListener("pointermove", move);
+    cv.addEventListener("pointerdown", move);
+    const kd = (ev) => {
+      if (!running || ev.target.closest("input,textarea,select")) return;
+      if (ev.key === "ArrowLeft" || ev.key === "a" || ev.key === "A") { keys.l = true; ev.preventDefault(); }
+      if (ev.key === "ArrowRight" || ev.key === "d" || ev.key === "D") { keys.r = true; ev.preventDefault(); }
+    };
+    const ku = (ev) => {
+      if (ev.key === "ArrowLeft" || ev.key === "a" || ev.key === "A") keys.l = false;
+      if (ev.key === "ArrowRight" || ev.key === "d" || ev.key === "D") keys.r = false;
+    };
+    document.addEventListener("keydown", kd); document.addEventListener("keyup", ku);
+    addEventListener("resize", size);
+    $("#bcStart").addEventListener("click", start);
+    items = []; floaters = []; flash = 0; player = { x: W / 2, tx: W / 2 }; t = 0;
+    requestAnimationFrame(() => { size(); draw(); });
+    soloStop = () => {
+      running = false; cancelAnimationFrame(raf);
+      document.removeEventListener("keydown", kd); document.removeEventListener("keyup", ku);
+      removeEventListener("resize", size);
+    };
+  }
+
+  // ----- 🔤 Daily Word -----
+  function buildWord() {
+    $("#soloStage").innerHTML = `<div class="wd" id="wd">
+      <p class="wd-intro">Guess today's 5-letter word in six tries. Everyone gets the same word, and a new one comes at midnight.
+        <span class="wd-key"><i class="g">A</i> right spot <i class="y">B</i> wrong spot <i class="x">C</i> not in it</span></p>
+      <div class="wd-grid" id="wdGrid"></div><div class="wd-msg" id="wdMsg" aria-live="polite">Loading today's word…</div>
+      <div class="wd-kb" id="wdKb"></div></div>`;
+    let w = null, cur = "", busy = false;
+    const ROWS = ["qwertyuiop", "asdfghjkl", "⏎zxcvbnm⌫"];
+    const msg = (t) => { $("#wdMsg").innerHTML = t; };
+    const shake = (t) => { msg(t); const row = $(`#wdGrid .wd-row:nth-child(${(w ? w.guesses.length : 0) + 1})`); if (row) { row.classList.remove("shake"); void row.offsetWidth; row.classList.add("shake"); } };
+    function render() {
+      if (!w) return;
+      const rows = [];
+      for (let r = 0; r < 6; r++) {
+        const g = w.guesses[r], typing = !g && r === w.guesses.length && !w.done;
+        const word = g ? g.w : typing ? cur : "";
+        rows.push(`<div class="wd-row">${[0, 1, 2, 3, 4].map(i => {
+          const cls = g ? ({ g: "g", y: "y", "-": "x" })[g.m[i]] : word[i] ? "typed" : "";
+          return `<span class="wd-tile ${cls}" style="${g ? `animation-delay:${i * 90}ms` : ""}">${(word[i] || "").toUpperCase()}</span>`;
+        }).join("")}</div>`);
+      }
+      $("#wdGrid").innerHTML = rows.join("");
+      const best = {}; // keyboard colors: green beats yellow beats gray
+      w.guesses.forEach(g => [...g.w].forEach((ch, i) => {
+        const m = g.m[i], rank = { g: 3, y: 2, "-": 1 }[m];
+        if (!best[ch] || rank > best[ch].rank) best[ch] = { rank, cls: { g: "g", y: "y", "-": "x" }[m] };
+      }));
+      $("#wdKb").innerHTML = ROWS.map(row => `<div class="wd-kr">${[...row].map(ch => {
+        const k = ch === "⏎" ? "enter" : ch === "⌫" ? "back" : ch;
+        return `<button type="button" data-k="${k}" class="${best[ch] ? best[ch].cls : ""} ${ch === "⏎" || ch === "⌫" ? "wide" : ""}" aria-label="${k}">${ch === "⏎" ? "Enter" : ch === "⌫" ? "⌫" : ch.toUpperCase()}</button>`;
+      }).join("")}</div>`).join("");
+      if (w.done) {
+        const grid = w.guesses.map(g => [...g.m].map(m => ({ g: "🟩", y: "🟨", "-": "⬜" })[m]).join("")).join("\n");
+        msg((w.won ? `🎉 Got it in <b>${w.guesses.length}</b>! ${["Genius!", "Magnificent!", "Impressive!", "Splendid!", "Great!", "Phew!"][w.guesses.length - 1]}`
+          : `The word was <b>${esc(w.answer.toUpperCase())}</b>. Better luck tomorrow!`)
+          + `<br><button class="btn ghost" id="wdShare">📋 Copy my result</button> <small>New word at midnight.</small>`);
+        $("#wdShare").onclick = () => {
+          const txt = `Daily Word ${w.day} ${w.won ? w.guesses.length : "X"}/6\n${grid}`;
+          (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast("📋 Copied! Paste it in chat to brag."), () => toast("Couldn't copy"));
+        };
+      } else if (!busy) msg(w.guesses.length ? `${6 - w.guesses.length} tries left` : "Type a word and press Enter.");
+    }
+    async function submit() {
+      if (busy || !w || w.done) return;
+      if (cur.length < 5) return shake("Not enough letters");
+      busy = true; msg("Checking…");
+      const res = await soloCall({ cmd: "guess", game: "word", word: cur });
+      busy = false;
+      if (!res) { render(); return; }
+      if (res.notWord) return shake(`<b>${esc(cur.toUpperCase())}</b> isn't in the word list`);
+      w = res.word; cur = ""; render();
+      if (w.done && res.result) {
+        if (w.won) confetti(["🟩", "🎉", "⭐"]);
+        toast(soloResult(res, w.won ? "🔤 Solved!" : "🔤 So close."));
+      }
+    }
+    function key(k) {
+      if (!w || w.done || busy) return;
+      if (k === "enter") return submit();
+      if (k === "back") cur = cur.slice(0, -1);
+      else if (/^[a-z]$/.test(k) && cur.length < 5) cur += k;
+      render();
+    }
+    $("#wdKb").addEventListener("click", (ev) => { const b = ev.target.closest("[data-k]"); if (b) key(b.dataset.k); });
+    const kd = (ev) => {
+      if (solo !== "word" || !gamesTabOpen() || ev.ctrlKey || ev.metaKey || ev.altKey || ev.target.closest("input,textarea,select")) return;
+      if (!$("#chatBox").hidden && ev.target.closest("#chatBox")) return;
+      const k = ev.key === "Enter" ? "enter" : ev.key === "Backspace" ? "back" : ev.key.length === 1 ? ev.key.toLowerCase() : "";
+      if (k === "enter" || k === "back" || /^[a-z]$/.test(k)) { ev.preventDefault(); key(k); }
+    };
+    document.addEventListener("keydown", kd);
+    soloStop = () => document.removeEventListener("keydown", kd);
+    soloCall({ cmd: "start", game: "word" }).then(res => { if (res && res.word && solo === "word") { w = res.word; render(); } else if (!res) msg("Couldn't load today's word."); });
+  }
+
+  // ----- ⌨️ Typing Race -----
+  function buildTyping() {
+    $("#soloStage").innerHTML = `<div class="tr">
+      <div class="tr-text" id="trText"><span class="tr-wait">Press <b>Start</b> and a random passage appears after a 3-second countdown.
+        Type it exactly, with capitals and punctuation. The clock starts on your first key. Mistakes cost you speed.</span></div>
+      <textarea id="trInput" rows="2" disabled spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" placeholder="Type here…" aria-label="Type the passage"></textarea>
+      <div class="tr-bar"><span>⚡ <b id="trWpm">0</b> WPM</span><span>🎯 <b id="trAcc">100</b>%</span><span>⏱ <b id="trTime">0.0</b>s</span>
+        <button class="btn red" id="trStart">Start</button></div>
+      <div class="tr-msg" id="trMsg" aria-live="polite"></div></div>`;
+    let text = "", run = null, t0 = 0, timer = 0, done = true, cd = 0;
+    const input = $("#trInput");
+    function paint() {
+      const typed = input.value;
+      let right = 0, html = "";
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i], c = typed[i];
+        const cls = c == null ? (i === typed.length ? "cur" : "") : c === ch ? "ok" : "bad";
+        if (c === ch) right++;
+        html += `<span class="${cls}">${ch === " " && cls === "bad" ? "·" : esc(ch)}</span>`;
+      }
+      $("#trText").innerHTML = html;
+      const sec = t0 ? (performance.now() - t0) / 1000 : 0;
+      $("#trTime").textContent = sec.toFixed(1);
+      $("#trWpm").textContent = sec > 1 ? Math.round((right / 5) / (sec / 60)) : 0;
+      $("#trAcc").textContent = typed.length ? Math.round(right / Math.min(typed.length, text.length) * 100) : 100;
+      return right;
+    }
+    async function start() {
+      const btn = $("#trStart");
+      btn.disabled = true; $("#trMsg").textContent = "";
+      const res = await soloCall({ cmd: "start", game: "typing" });
+      if (!res || !res.text) { btn.disabled = false; return; }
+      text = res.text; run = res.run; done = false; t0 = 0; input.value = "";
+      let n = 3;
+      $("#trText").innerHTML = `<span class="tr-count">${n}</span>`;
+      clearInterval(cd);
+      cd = setInterval(() => {
+        n--;
+        if (n > 0) { $("#trText").innerHTML = `<span class="tr-count">${n}</span>`; return; }
+        clearInterval(cd);
+        input.disabled = false; input.focus(); paint();
+      }, 800);
+    }
+    async function finish() {
+      done = true; input.disabled = true; clearInterval(timer);
+      const ms = Math.round(performance.now() - t0), right = paint();
+      const btn = $("#trStart"); btn.textContent = "Race again"; btn.disabled = false;
+      $("#trMsg").textContent = "Saving…";
+      const res = await soloCall({ cmd: "finish", game: "typing", run, typed: input.value, ms });
+      if (!res || !res.result) { $("#trMsg").textContent = "Not saved: " + (soloError || "something went wrong."); return; }
+      $("#trMsg").innerHTML = esc(soloResult(res, `⌨️ ${res.result.score} WPM at ${res.result.detail.acc}% accuracy.`));
+    }
+    input.addEventListener("input", () => {
+      if (done) return;
+      if (!t0 && input.value) { t0 = performance.now(); timer = setInterval(paint, 200); }
+      if (input.value.length > text.length) input.value = input.value.slice(0, text.length);
+      paint();
+      if (input.value.length >= text.length) finish();
+    });
+    ["paste", "drop"].forEach(e => input.addEventListener(e, (ev) => { ev.preventDefault(); toast("No pasting. Type it like a champ! ⌨️"); }));
+    $("#trStart").addEventListener("click", start);
+    soloStop = () => { clearInterval(cd); clearInterval(timer); done = true; };
+  }
+
+  $("#soloTiles").addEventListener("click", (ev) => { const b = ev.target.closest("[data-solo]"); if (b) openSolo(b.dataset.solo); });
+  $("#gameView").addEventListener("click", (ev) => {
+    if (ev.target.closest("[data-soloclose]")) closeSolo();
+    const p = ev.target.closest("[data-period]");
+    if (p) { soloPeriod = p.dataset.period; renderSoloBoard(); }
   });
 
   // Fast updates while you're watching a game, slower ones for the game lists.
