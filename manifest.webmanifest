@@ -3,7 +3,7 @@
   "short_name": "Employee Zone",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#c8a074",
+  "background_color": "#121318",
   "theme_color": "#c8a074",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },

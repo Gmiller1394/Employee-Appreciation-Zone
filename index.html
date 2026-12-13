@@ -810,6 +810,21 @@
   .tr-bar .btn { margin-left: auto; }
   .tr-msg { margin-top: 8px; min-height: 22px; font-weight: bold; }
 
+  /* ---------- Reset picker ---------- */
+  .rs-presets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
+  .rs-presets .btn { background: #fff8e1; color: var(--ink); padding: 5px 10px; font-size: 13px; }
+  .rs-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .rs-item { display: flex; gap: 10px; align-items: flex-start; background: #fff; border: 2px solid #e5d7b9; border-radius: 6px; padding: 9px 10px; cursor: pointer; }
+  .rs-item:has(input:checked) { border-color: var(--red); background: #fff4f1; }
+  .rs-item input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--red); flex: none; }
+  .rs-item b { display: block; font-size: 15px; }
+  .rs-item small { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+  .rs-sum { margin: 12px 0 8px; font-size: 14px; min-height: 20px; }
+  .rs-confirm { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; }
+  .rs-confirm input { font: inherit; width: 110px; padding: 6px 8px; border: 2px solid #d8c9a8; border-radius: 4px; text-transform: uppercase; letter-spacing: 2px; }
+  #resetPanel .game-btns { flex-wrap: wrap; }
+  @media (max-width: 600px) { .rs-list { grid-template-columns: 1fr; } }
+
   /* ---------- Chat ---------- */
   .tr-online { position: relative; }
   .tr-badge { position: absolute; top: -6px; right: -6px; background: var(--red); color: #fff; border-radius: 10px; min-width: 18px; height: 18px;
@@ -974,6 +989,27 @@
 
 <div id="fx" aria-hidden="true"></div>
 <div id="decor" aria-hidden="true"></div>
+<div class="modal" id="resetPanel" hidden>
+  <div class="card" style="position:relative">
+    <button class="btn ghost close" id="resetClose" title="Close">✕</button>
+    <h2>🔄 Reset</h2>
+    <p class="note" style="margin-top:0">Pick what to wipe. Everyone's <b>name, title, photo and login</b> always stay, and so do the theme and rewards settings.</p>
+    <div class="rs-presets"><span class="note" style="margin:0">Quick picks:</span>
+      <button class="btn ghost" type="button" data-rs="season">🏁 New season</button>
+      <button class="btn ghost" type="button" data-rs="all">💣 Everything</button>
+      <button class="btn ghost" type="button" data-rs="none">Clear</button>
+    </div>
+    <div class="rs-list" id="rsList"></div>
+    <div class="rs-sum" id="rsSum"></div>
+    <label class="rs-confirm">Type <b>RESET</b> to confirm <input type="text" id="rsConfirm" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="5"></label>
+    <div class="game-btns">
+      <button class="btn ghost" type="button" id="rsBackup">⬇️ Export a backup first</button>
+      <button class="btn ghost" type="button" id="resetCancel">Cancel</button>
+      <button class="btn red" type="button" id="rsGo" disabled>Reset</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal" id="rewardsPanel" hidden>
   <div class="card" style="position:relative">
     <button class="btn ghost close" id="rewardsClose" title="Close">✕</button>
@@ -1341,6 +1377,7 @@
         <button class="btn" id="adminBtn">🛡️ Logins &amp; PINs</button>
         <button class="btn" id="rewardsBtn">🎁 Rewards</button>
         <button class="btn" id="themeBtn">🎨 Theme</button>
+        <button class="btn" id="resetBtn2">🔄 Reset…</button>
       </div>
     </div>
   </section>
@@ -1360,7 +1397,7 @@
   <button class="btn ghost admin-only" id="themeBtn2">🎨 Theme</button>
   <button class="btn ghost" id="exportBtn">Export backup</button>
   <button class="btn ghost admin-only" id="importBtn">Import backup</button>
-  <button class="btn ghost admin-only" id="resetBtn">Start new season (reset scores)</button>
+  <button class="btn ghost admin-only" id="resetBtn">🔄 Reset…</button>
   <input type="file" id="importFile" accept="application/json" hidden>
 </footer>
 
@@ -1376,7 +1413,7 @@
 
   const KEY = "employee-appreciation-zone-v1";
   // Must match SCRIPT_VERSION in google-apps-script/Code.gs. If it doesn't, admins see a warning to redeploy.
-  const SCRIPT_VERSION = "2026-12-13-solo";
+  const SCRIPT_VERSION = "2026-12-13-reset";
 
   // ===== Shared update logic (identical copy in index.html and google-apps-script/Code.gs) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -1567,6 +1604,19 @@
       case "deleteMatch":
         s.matches = s.matches.filter(function (m) { return m.id !== op.id; });
         break;
+      case "reset": { // admin: wipe only the parts that were picked (names, titles, photos and settings always stay)
+        var parts = Array.isArray(op.parts) ? op.parts : [];
+        var has = function (k) { return parts.indexOf(k) >= 0; };
+        s.employees.forEach(function (e) {
+          if (has("stars")) { e.gold = 0; e.plat = 0; }
+          if (has("rewards")) { e.beersClaimed = 0; e.packsClaimed = 0; e.mtgPacksClaimed = 0; }
+        });
+        if (has("pong")) s.matches = [];
+        if (has("mtg")) s.mtgGames = [];
+        if (has("pulls")) s.pulls = [];
+        if (has("feed")) s.feed = [];
+        break;
+      }
       case "replace": {
         var n = op.state || {};
         if (Array.isArray(n.employees)) {
@@ -2839,12 +2889,55 @@
     } catch (e) { toast("That file doesn't look like a backup"); }
     ev.target.value = "";
   });
-  $("#resetBtn").addEventListener("click", () => {
-    if (!confirm("Start a new season? Everyone keeps their name, title and pulled cards, but ALL stars, rewards owed, ping pong and Magic games, and history are wiped. This can't be undone.")) return;
-    const employees = state.employees.map(e => ({ id: e.id, name: e.name, title: e.title, gold: 0, plat: 0, beersClaimed: 0, packsClaimed: 0, mtgPacksClaimed: 0 }));
-    log("🔄 A new season has begun! All stars and ping pong records were reset.");
-    commit({ op: "replace", state: { employees, matches: [], feed: [], mtgGames: [], pulls: state.pulls } });
-    toast("🔄 New season started");
+  // ---------- 🔄 Reset (admin): pick exactly what to wipe ----------
+  const RESET_PARTS = [
+    ["stars", "⭐ Stars", () => { const n = state.employees.reduce((a, e) => a + e.gold + e.plat, 0); return `Everyone's gold and platinum stars go back to 0 (${n} on the board now).`; }],
+    ["rewards", "🎁 Rewards handed out", () => `The count of ${RW().gold.name.toLowerCase()}s and packs already claimed (used in Stats and profiles).`],
+    ["pong", "🏓 Ping pong", () => `All ${plural(state.matches.length, "match")} and the rankings.`],
+    ["mtg", "🧙 Magic games", () => `All ${plural(state.mtgGames.length, "game")} and the rankings.`],
+    ["pulls", "🃏 Card pulls", () => `All ${plural((state.pulls || []).length, "pulled card")} in everyone's collection.`],
+    ["arcade", "🎮 Arcade", () => "Chess and Battleship results, plus open challenges and games in progress."],
+    ["solo", "🕹️ Solo game scores", () => "Beer Catcher, Daily Word and Typing Race leaderboards and streaks."],
+    ["feed", "📜 Activity feed", () => `The history list (${state.feed.length} ${state.feed.length === 1 ? "entry" : "entries"}).`]
+  ];
+  const RESET_PRESETS = { season: ["stars", "rewards", "pong", "mtg", "arcade", "solo", "feed"], all: RESET_PARTS.map(p => p[0]), none: [] };
+  const resetPicked = () => [...document.querySelectorAll("#rsList input:checked")].map(x => x.value);
+  function resetUpdate() {
+    const picked = resetPicked(), names = RESET_PARTS.filter(p => picked.includes(p[0])).map(p => p[1].replace(/^\S+\s/, ""));
+    $("#rsSum").innerHTML = picked.length ? `<b>This wipes:</b> ${esc(names.join(", "))}. It can't be undone.` : "Nothing picked yet.";
+    $("#rsGo").disabled = !picked.length || $("#rsConfirm").value.trim().toUpperCase() !== "RESET";
+    $("#rsGo").textContent = picked.length === RESET_PARTS.length ? "Reset everything" : `Reset ${plural(picked.length, "thing")}`;
+  }
+  function openReset() {
+    if (!me || !me.admin) { toast("Admins only"); return; }
+    $("#rsList").innerHTML = RESET_PARTS.map(([k, label, desc]) => `<label class="rs-item"><input type="checkbox" value="${k}">
+      <span><b>${label}</b><small>${esc(desc())}</small></span></label>`).join("");
+    $("#rsConfirm").value = "";
+    resetUpdate();
+    $("#resetPanel").hidden = false;
+  }
+  const closeReset = () => { $("#resetPanel").hidden = true; };
+  ["#resetBtn", "#resetBtn2"].forEach(sel => $(sel).addEventListener("click", openReset));
+  $("#resetClose").addEventListener("click", closeReset);
+  $("#resetCancel").addEventListener("click", closeReset);
+  $("#resetPanel").addEventListener("click", (ev) => {
+    if (ev.target.id === "resetPanel") return closeReset();
+    const b = ev.target.closest("[data-rs]");
+    if (b) { const want = RESET_PRESETS[b.dataset.rs]; document.querySelectorAll("#rsList input").forEach(x => x.checked = want.includes(x.value)); resetUpdate(); }
+  });
+  $("#rsList").addEventListener("change", resetUpdate);
+  $("#rsConfirm").addEventListener("input", resetUpdate);
+  $("#rsBackup").addEventListener("click", () => $("#exportBtn").click());
+  $("#rsGo").addEventListener("click", () => {
+    const parts = resetPicked();
+    if (!parts.length || $("#rsConfirm").value.trim().toUpperCase() !== "RESET") return;
+    const names = RESET_PARTS.filter(p => parts.includes(p[0])).map(p => p[1].replace(/^\S+\s/, "").toLowerCase());
+    log(parts.length === RESET_PARTS.length ? "🔄 The admin reset everything. Fresh start!" : `🔄 The admin reset: ${names.join(", ")}.`);
+    commit({ op: "reset", parts });
+    if (parts.includes("arcade")) { arcade = { games: [], results: [], counts: { invites: 0, myTurn: 0 } }; viewGame = null; setCounts(arcade.counts); }
+    if (parts.includes("solo")) soloBoards = null;
+    closeReset();
+    toast(parts.length === RESET_PARTS.length ? "🔄 Everything was reset" : `🔄 Reset: ${names.join(", ")}`);
   });
 
   // ---------- Stats ----------

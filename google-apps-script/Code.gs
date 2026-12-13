@@ -37,7 +37,7 @@ var TEXT_COLS = {
 };
 
 // Bump this together with SCRIPT_VERSION in index.html. The page warns admins when they don't match.
-var SCRIPT_VERSION = "2026-12-13-solo";
+var SCRIPT_VERSION = "2026-12-13-reset";
 
 var SESSION_DAYS = 30;
 var CACHE_SECONDS = 600;   // edits typed straight into the Sheet show up on the site within 10 minutes     // how long "stay logged in" lasts
@@ -91,7 +91,7 @@ function doPost(e) {
 function op_(me, action) {
   if (me.mustChange) return { error: "mustChange" };
   if (!action || typeof action !== "object") return { error: "bad request" };
-  if ((action.op === "replace" || action.op === "removeEmployee") && !me.admin) return { error: "forbidden" };
+  if ((action.op === "replace" || action.op === "removeEmployee" || action.op === "reset") && !me.admin) return { error: "forbidden" };
 
   var lock = LockService.getScriptLock();
   lock.waitLock(20000); HOLDING_LOCK_ = true; // one change at a time, so simultaneous clicks don't clobber each other
@@ -113,11 +113,22 @@ function op_(me, action) {
     }
     applyOp(state, action);
     saveState_(state);
+    if (action.op === "reset") resetExtras_(action.parts, state);
     if (action.op === "removeEmployee") PropertiesService.getScriptProperties().deleteProperty("acct_" + action.id);
     return reply_(me, state);
   } finally {
     HOLDING_LOCK_ = false;
     lock.releaseLock();
+  }
+}
+
+// Parts of a reset that live outside the board: arcade games and solo-game scores.
+function resetExtras_(parts, state) {
+  parts = Array.isArray(parts) ? parts : [];
+  if (parts.indexOf("arcade") >= 0) saveGames_([], state.employees);
+  if (parts.indexOf("solo") >= 0) {
+    saveScores_([], state.employees);
+    // Today's Daily Word can't be replayed, but streaks and totals start over.
   }
 }
 
@@ -1010,6 +1021,19 @@ function applyOp(s, op) {
     case "deleteMatch":
       s.matches = s.matches.filter(function (m) { return m.id !== op.id; });
       break;
+    case "reset": { // admin: wipe only the parts that were picked (names, titles, photos and settings always stay)
+      var parts = Array.isArray(op.parts) ? op.parts : [];
+      var has = function (k) { return parts.indexOf(k) >= 0; };
+      s.employees.forEach(function (e) {
+        if (has("stars")) { e.gold = 0; e.plat = 0; }
+        if (has("rewards")) { e.beersClaimed = 0; e.packsClaimed = 0; e.mtgPacksClaimed = 0; }
+      });
+      if (has("pong")) s.matches = [];
+      if (has("mtg")) s.mtgGames = [];
+      if (has("pulls")) s.pulls = [];
+      if (has("feed")) s.feed = [];
+      break;
+    }
     case "replace": {
       var n = op.state || {};
       if (Array.isArray(n.employees)) {
