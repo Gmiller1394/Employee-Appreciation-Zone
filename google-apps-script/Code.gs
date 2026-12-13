@@ -13,7 +13,7 @@
  */
 
 var SHEETS = {
-  Employees: ["id", "name", "title", "gold", "plat", "beersClaimed", "packsClaimed", "mtgPacksClaimed"],
+  Employees: ["id", "name", "title", "gold", "plat", "beersClaimed", "packsClaimed", "mtgPacksClaimed", "avatar"],
   Matches: ["id", "t", "date", "type", "winners", "losers", "winnerScore", "loserScore", "winnerNames", "loserNames"],
   Feed: ["t", "date", "message", "by"],
   Pulls: ["id", "t", "date", "emp", "pulledBy", "game", "name", "setName", "rarity", "price", "cardId", "image", "imageLarge", "url"],
@@ -23,7 +23,7 @@ var SHEETS = {
 };
 // Columns stored as plain text so ids, names and scores are never turned into numbers, dates or formulas.
 var TEXT_COLS = {
-  Employees: ["id", "name", "title"],
+  Employees: ["id", "name", "title", "avatar"],
   Matches: ["id", "date", "type", "winners", "losers", "winnerScore", "loserScore", "winnerNames", "loserNames"],
   Feed: ["date", "message", "by"],
   Pulls: ["id", "date", "emp", "pulledBy", "game", "name", "setName", "rarity", "cardId", "image", "imageLarge", "url"],
@@ -116,6 +116,8 @@ function permissionProblem_(me, action, state) {
       return me.admin ? "" : "Only an admin can change the theme.";
     case "setRewards":
       return me.admin ? "" : "Only an admin can change the rewards.";
+    case "setAvatar":
+      return me.admin || action.id === self ? "" : "You can only change your own photo.";
     case "editEmployee":
       return me.admin || action.id === self ? "" : "You can only edit your own name and title.";
     case "adjust":
@@ -345,7 +347,7 @@ function loadState_() {
     return { id: String(r.id), name: String(r.name), title: String(r.title || ""),
       gold: Number(r.gold) || 0, plat: Number(r.plat) || 0,
       beersClaimed: Number(r.beersClaimed) || 0, packsClaimed: Number(r.packsClaimed) || 0,
-      mtgPacksClaimed: Number(r.mtgPacksClaimed) || 0 };
+      mtgPacksClaimed: Number(r.mtgPacksClaimed) || 0, avatar: String(r.avatar || "") };
   });
   var matches = readSheet_("Matches").map(function (r) {
     return normMatch({ id: String(r.id), t: Number(r.t) || 0, type: String(r.type || ""),
@@ -462,10 +464,15 @@ function applyOp(s, op) {
   var str = function (v, n) { return String(v == null ? "" : v).slice(0, n); };
   var num = function (v) { return Math.max(0, Math.floor(Number(v) || 0)); };
   var find = function (id) { return s.employees.find(function (e) { return e.id === id; }); };
+  // Profile photos: small JPEG/PNG/WebP pictures stored as text, nothing else.
+  var cleanAvatar = function (v) {
+    v = String(v || "");
+    return v.length <= 45000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(v) ? v : "";
+  };
   var cleanEmp = function (e) {
     return { id: str(e.id, 20), name: str(e.name, 40), title: str(e.title, 60),
       gold: num(e.gold), plat: num(e.plat), beersClaimed: num(e.beersClaimed), packsClaimed: num(e.packsClaimed),
-      mtgPacksClaimed: num(e.mtgPacksClaimed) };
+      mtgPacksClaimed: num(e.mtgPacksClaimed), avatar: cleanAvatar(e.avatar) };
   };
   var https = function (u) { u = str(u, 500); return /^https:\/\//.test(u) ? u : ""; };
   var cleanPull = function (p) {
@@ -555,6 +562,10 @@ function applyOp(s, op) {
       if (s.pulls.length > 1000) s.pulls = s.pulls.slice(-1000);
       break;
     }
+    case "setAvatar":
+      e = find(op.id);
+      if (e) e.avatar = cleanAvatar(op.avatar);
+      break;
     case "setRewards":
       s.settings.rewards = cleanRewards(op.rewards);
       break;

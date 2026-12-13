@@ -382,7 +382,7 @@
   .bs-title small { font-family: inherit; font-weight: normal; color: var(--muted); font-size: 12px; }
   .bs-news { text-align: center; font-weight: bold; min-height: 22px; margin-bottom: 10px; }
   /* ---------- Themes (the admin picks one for everyone) ---------- */
-  header, main, footer, .userbar { position: relative; z-index: 1; }
+  header, main, footer, .userbar, nav.tabs { position: relative; z-index: 1; }
   #fx { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
   #fx span { position: absolute; top: -8vh; animation: fx-fall linear infinite; will-change: transform; line-height: 1; }
   @keyframes fx-fall {
@@ -516,6 +516,172 @@
   @keyframes pc-stamp { 0%, 70% { opacity: 0; transform: rotate(-8deg) scale(2.2); } 78% { opacity: 1; transform: rotate(-8deg) scale(.95); } 100% { opacity: 1; transform: rotate(-8deg) scale(1); } }
   @keyframes pc-msg { 0%, 72% { opacity: 0; transform: translateY(8px); } 82%, 100% { opacity: 1; transform: none; } }
   @keyframes pc-flash { 0%, 43% { color: #6bff8f; } 44% { color: #fff; } 50%, 100% { color: #6bff8f; } }
+  /* ---------- Phones & small tablets ---------- */
+  .ub-menu { display: none; }
+  @media (max-width: 700px) {
+    header { padding: 14px 10px 4px; z-index: 6; } /* lets the ☰ menu open over the tab strip */
+    .banner { padding: 10px 16px 12px; }
+    .banner h1 { font-size: clamp(18px, 5.6vw, 30px); letter-spacing: .5px; }
+    .banner p { font-size: 12px; }
+    /* reward notes: one swipeable row */
+    /* reward notes: wrap to fit the screen (long ones get two lines instead of running off the edge) */
+    .rates { flex-wrap: wrap; justify-content: center; gap: 8px; padding: 0 4px; margin: 12px 0 0; }
+    .rate { flex: 0 1 auto; max-width: 100%; font-size: 12px; line-height: 1.35; padding: 6px 10px; white-space: normal; text-align: center; }
+    .rate:nth-child(n) { transform: rotate(0deg); }
+    .rate:nth-child(4) { display: none; } /* "Ping Pong glory = priceless" is just for fun; skip it on phones */
+    /* compact top bar with a ☰ menu */
+    .userbar { margin-top: 10px; padding: 0 10px; gap: 8px; flex-wrap: nowrap; position: relative; z-index: 6; }
+    .userbar .online { flex: 1; min-width: 0; padding: 6px 10px; flex-wrap: nowrap; overflow: hidden; cursor: pointer; }
+    .userbar #onlineList { display: none; }
+    .userbar.show-online #onlineList { display: flex; flex-wrap: wrap; gap: 4px; position: absolute; left: 10px; right: 10px; top: calc(100% + 6px);
+      background: var(--paper); box-shadow: var(--shadow); padding: 10px; border-radius: 4px; z-index: 7; }
+    .userbar .who { padding: 6px 8px 6px 12px; flex-wrap: nowrap; white-space: nowrap; max-width: 62%; }
+    .userbar #meName { overflow: hidden; text-overflow: ellipsis; }
+    .ub-menu { display: inline-block; padding: 4px 10px; font-size: 18px; line-height: 1; }
+    .ub-actions { display: none; }
+    .userbar.menu-open .ub-actions { display: flex; flex-direction: column; align-items: stretch; position: absolute; right: 10px; top: calc(100% + 6px);
+      background: var(--paper); box-shadow: var(--shadow); border-radius: 4px; padding: 6px; z-index: 7; min-width: 190px; }
+    .userbar.menu-open .ub-actions .btn { text-align: left; padding: 10px 12px; font-size: 15px; }
+    body.is-admin .userbar.menu-open .ub-actions button.admin-only { display: block !important; }
+    /* tabs: one row you swipe sideways, pinned to the top while scrolling */
+    nav.tabs { position: sticky; position: -webkit-sticky; top: 0; z-index: 5; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; gap: 6px; margin: 10px 0 0;
+      padding: 8px 10px; scrollbar-width: none; scroll-snap-type: x proximity;
+      background: color-mix(in srgb, var(--cork) 88%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+      box-shadow: 0 4px 10px rgba(0,0,0,.12);
+      -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 22px), transparent 100%);
+      mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 22px), transparent 100%); }
+    nav.tabs::-webkit-scrollbar { display: none; }
+    nav.tabs button { flex: 0 0 auto; font-size: 14px; padding: 8px 12px; box-shadow: 0 2px 0 rgba(0,0,0,.15); scroll-snap-align: center; white-space: nowrap; }
+    body.theme-christmas nav.tabs { background: rgba(29,77,44,.9); }
+    body.theme-snow nav.tabs { background: rgba(214,232,245,.92); }
+    body.theme-easter nav.tabs { background: rgba(243,236,255,.92); }
+    body.theme-halloween nav.tabs { background: rgba(34,18,46,.92); }
+    /* content */
+    main { padding: 14px 10px 50px; }
+    .card { padding: 14px 14px; }
+    .grid { gap: 16px; grid-template-columns: 1fr; }
+    .emp { transform: none; }
+    .toolbar input[type=text] { flex: 1 1 100% !important; min-width: 0 !important; }
+    .toolbar .btn { flex: 1 1 auto; }
+    h2 { font-size: 20px; }
+    .section-title { font-size: 19px; margin: 20px 0 10px; }
+    .tiles { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .tile .v { font-size: 26px; }
+    .awards { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .award { padding: 10px 8px; }
+    .award .em { font-size: 26px; }
+    .award .who { font-size: 17px; }
+    .bar-row { grid-template-columns: 84px 1fr; }
+    .wall { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .results { grid-template-columns: repeat(3, 1fr); }
+    .fun { gap: 14px; }
+    table { font-size: 14px; }
+    th, td { padding: 7px 5px; }
+    th { font-size: 11px; letter-spacing: .5px; }
+    .mtg-row { grid-template-columns: 1fr 1fr 40px; }
+    .mtg-head { grid-template-columns: 1fr 1fr 40px; }
+    .vs .x { font-size: 20px; }
+    .modal { padding: 16px 8px; }
+    .modal .card { padding: 16px 12px; }
+    .rw-row input[type=number] { width: 90px; }
+    footer { padding: 0 10px 30px; line-height: 2.2; }
+    #toast { bottom: 14px; font-size: 14px; }
+    .bs-boards { gap: 12px; }
+    .bs-grid.small { width: min(330px, 86vw); }
+    .game-picks .gi { font-size: 22px; }
+  }
+  @media (max-width: 380px) {
+    .awards { grid-template-columns: 1fr; }
+    nav.tabs button { font-size: 13px; padding: 7px 10px; }
+  }
+  /* ---------- Top-right controls ---------- */
+  @media (min-width: 701px) { header { padding-top: 52px; } }
+  .topright { position: absolute; top: 10px; right: 12px; z-index: 40; display: flex; gap: 6px; align-items: center; }
+  .topright[hidden] { display: none; }
+  .tr-btn { font: inherit; font-size: 13px; font-weight: bold; border: none; cursor: pointer; background: rgba(255,253,244,.92); color: var(--ink);
+    padding: 6px 10px; border-radius: 16px; box-shadow: 0 2px 6px rgba(0,0,0,.2); display: inline-flex; gap: 5px; align-items: center; line-height: 1.1; }
+  .tr-btn:hover { background: #fff; }
+  .tr-btn .gear { font-size: 15px; }
+  .tr-name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tr-out { color: var(--red); }
+  .dotg { width: 9px; height: 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px rgba(47,158,91,.25); }
+  .tr-pop { position: absolute; top: calc(100% + 8px); right: 0; background: var(--paper); box-shadow: var(--shadow); border-radius: 6px; padding: 10px 12px; min-width: 190px; max-width: 280px; }
+  .tr-pop[hidden] { display: none; }
+  .tr-pop b { display: block; font-size: 13px; margin-bottom: 6px; }
+  #onlineList { display: flex; flex-wrap: wrap; gap: 4px; }
+  /* ---------- Profile ---------- */
+  .profile-top { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; margin-bottom: 18px; }
+  .pf-id { display: flex; gap: 12px; align-items: center; min-width: 0; }
+  .pf-avatar { width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: Impact, "Arial Black", sans-serif;
+    font-size: 24px; color: #fff; background: linear-gradient(135deg, var(--red), var(--gold)); box-shadow: 0 3px 0 rgba(0,0,0,.15); flex-shrink: 0; }
+  .pf-rank { text-align: right; font-weight: bold; color: var(--muted); font-size: 14px; }
+  .pf-rank b { display: block; font-family: Impact, "Arial Black", sans-serif; font-size: 30px; color: var(--ink); }
+  .pf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+  .pf-card h3 { margin: 0 0 10px; font-family: Georgia, serif; font-size: 18px; }
+  .pf-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+  .pf-stats div { background: #fff8e1; border-radius: 6px; padding: 8px 4px; }
+  .pf-stats b { display: block; font-family: Impact, "Arial Black", sans-serif; font-size: 24px; }
+  .pf-stats small { color: var(--muted); font-size: 11px; font-weight: bold; }
+  .pf-line { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  .pf-awards { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pf-awards span { background: #fff4c2; border: 2px dashed #e8cf86; border-radius: 6px; padding: 6px 10px; font-weight: bold; font-size: 14px; }
+  .pf-pulls { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 8px; }
+  .pf-pulls img { width: 100%; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,.25); aspect-ratio: 63/88; object-fit: cover; background: #eee3c9; }
+  .pf-account { display: grid; gap: 14px; }
+  .pf-edit { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+  .pf-edit label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: bold; color: var(--muted); flex: 1; min-width: 180px; }
+  .pf-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+  body.is-admin .pf-buttons button.admin-only { display: inline-block !important; }
+  /* ---------- Phone app bar + drawer ---------- */
+  .appbar, .drawer, .drawer-shade { display: none; }
+  @media (max-width: 700px) {
+    nav.tabs { display: none; }
+    .appbar { display: flex; position: sticky; top: 0; z-index: 30; height: 50px; align-items: center; gap: 10px; padding: 0 140px 0 8px;
+      background: color-mix(in srgb, var(--paper) 94%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+    .appbar-menu { width: 42px; height: 42px; border: none; background: none; display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 0 9px; cursor: pointer; }
+    .appbar-menu span { display: block; height: 3px; background: var(--ink); border-radius: 2px; }
+    .appbar-title { font-weight: bold; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .topright { position: fixed; top: 9px; right: 8px; }
+    .tr-name, .tr-label { display: none; }
+    .tr-btn { padding: 7px 10px; }
+    .drawer-shade { display: block; position: fixed; inset: 0; background: rgba(20,14,8,.45); z-index: 80; opacity: 0; transition: opacity .2s; }
+    .drawer-shade.open { opacity: 1; }
+    .drawer-shade[hidden] { display: none; }
+    .drawer { display: flex; flex-direction: column; position: fixed; top: 0; bottom: 0; left: 0; width: min(78vw, 300px); z-index: 85; background: var(--paper);
+      box-shadow: 4px 0 20px rgba(0,0,0,.3); transform: translateX(-105%); transition: transform .22s ease-out; overflow-y: auto; }
+    .drawer.open { transform: none; }
+    .drawer-head { font-family: Impact, "Arial Black", sans-serif; font-size: 20px; color: var(--red); padding: 18px 18px 12px; border-bottom: 2px dashed #e5d7b9; }
+    .drawer-nav { display: flex; flex-direction: column; padding: 8px; gap: 2px; }
+    .drawer-nav button { font: inherit; font-size: 17px; font-weight: bold; text-align: left; border: none; background: none; padding: 13px 14px; border-radius: 8px; cursor: pointer;
+      color: var(--ink); display: flex; align-items: center; gap: 8px; }
+    .drawer-nav button.active { background: var(--ink); color: var(--paper); }
+    .drawer-nav hr { border: none; border-top: 2px dashed #e5d7b9; margin: 6px 4px; }
+    .profile-top { grid-template-columns: 1fr auto; }
+    .profile-top #profileBack { grid-column: 1 / -1; justify-self: start; padding: 4px 0; }
+    .pf-stats b { font-size: 20px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .drawer, .drawer-shade { transition: none; } }
+  .av { border-radius: 50%; object-fit: cover; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-weight: bold;
+    font-family: "Trebuchet MS", sans-serif; flex-shrink: 0; vertical-align: middle; box-shadow: 0 1px 3px rgba(0,0,0,.25); line-height: 1; }
+  .emp h3 .nm { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .emp h3 .nm > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+  .pf-avatar { cursor: pointer; position: relative; background: none; box-shadow: none; }
+  .pf-avatar .av { width: 64px !important; height: 64px !important; font-size: 26px !important; box-shadow: 0 3px 0 rgba(0,0,0,.15); }
+  .pf-avatar.can::after { content: "📸"; position: absolute; right: -4px; bottom: -4px; font-size: 18px; background: var(--paper); border-radius: 50%; padding: 2px; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+  .chip .av { margin-left: -6px; }
+  #profileBtn .av { margin: -2px 0; }
+  /* ---------- Photo cropper ---------- */
+  .crop-card { width: min(380px, 100%) !important; text-align: center; }
+  .crop-box { position: relative; width: 280px; aspect-ratio: 1 / 1; max-width: 100%; margin: 6px auto 0; overflow: hidden; border-radius: 10px;
+    background: #2b2118; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; outline: none; }
+  .crop-box:focus-visible { box-shadow: 0 0 0 3px var(--gold); }
+  .crop-box.dragging { cursor: grabbing; }
+  .crop-box img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; pointer-events: none; }
+  .crop-ring { position: absolute; inset: 0; pointer-events: none; border-radius: 50%; box-shadow: 0 0 0 999px rgba(20,14,8,.55); border: 2px dashed rgba(255,255,255,.8); }
+  .crop-zoom { display: flex; align-items: center; gap: 10px; margin: 14px auto 6px; width: 280px; max-width: 100%; font-size: 13px; }
+  .crop-zoom input { flex: 1; accent-color: var(--red); }
+  .crop-preview { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 4px; }
+  .crop-preview canvas { border-radius: 50%; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
   #toast {
     position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(120px);
     background: var(--ink); color: var(--paper); padding: 12px 20px; border-radius: 6px;
@@ -553,6 +719,26 @@
   </div>
   <div class="pc-msg" id="pcMsg"></div>
 </div>
+<!-- Phone app bar + pull-out menu (hidden on desktop) -->
+<div class="appbar" id="appbar">
+  <button class="appbar-menu" id="drawerBtn" aria-label="Open menu" aria-expanded="false"><span></span><span></span><span></span></button>
+  <span class="appbar-title" id="appbarTitle">⭐ Star Board</span>
+  <span class="badge" id="appbarBadge" hidden></span>
+</div>
+<div class="drawer-shade" id="drawerShade" hidden></div>
+<aside class="drawer" id="drawer" aria-label="Sections">
+  <div class="drawer-head">📌 Appreciation Zone</div>
+  <nav class="drawer-nav" id="drawerNav"></nav>
+</aside>
+
+<!-- Top-right controls -->
+<div class="topright" id="topright" hidden>
+  <button class="tr-btn tr-online" id="onlineBtn" title="Who's online"><span class="dotg"></span><span id="onlineCount">0</span></button>
+  <div class="tr-pop" id="onlinePop" hidden><b>🟢 Online now</b><div id="onlineList"></div></div>
+  <button class="tr-btn" id="profileBtn" title="Your profile"><span id="meAv"></span><span class="gear">⚙️</span><span class="tr-name" id="meName"></span></button>
+  <button class="tr-btn tr-out" id="logoutBtn" title="Clock out">⏏ <span class="tr-label">Clock out</span></button>
+</div>
+
 <!-- LOGIN -->
 <div class="splash" id="splash" hidden>
   <div class="timecard">
@@ -609,7 +795,7 @@
     <button class="btn ghost close" id="rewardsClose" title="Close">✕</button>
     <h2>🎁 Rewards</h2>
     <p class="note" style="margin-top:0">Choose what stars can be cashed in for. Stars people already have count toward the new rewards right away.
-      The price is only used for the joke "liability" totals on the Stats tab.</p>
+</p>
     <div class="rw-presets"><span class="note" style="margin:0">Quick ideas:</span>
       <button class="btn ghost" data-preset="default">🍺 Beer &amp; booster packs</button>
       <button class="btn ghost" data-preset="coffee">☕ Coffee &amp; lunch</button>
@@ -621,18 +807,18 @@
         <label>Icon<input type="text" id="rwGoldIcon" maxlength="8" class="rw-icon"></label>
         <label class="grow">Name<input type="text" id="rwGoldName" maxlength="30" placeholder="e.g. Light Beer"></label>
         <label>Costs (gold ⭐)<input type="number" id="rwGoldCost" min="1" max="50"></label>
-        <label>Price $<input type="number" id="rwGoldPrice" min="0" max="10000" step="0.01"></label>
+
       </div>
       <h3>💠 Platinum star rewards <small>(each costs 1 💠)</small></h3>
       <div class="rw-row">
         <label>Icon<input type="text" id="rwP1Icon" maxlength="8" class="rw-icon"></label>
         <label class="grow">Choice 1<input type="text" id="rwP1Name" maxlength="30" placeholder="e.g. Pokémon Booster Pack"></label>
-        <label>Price $<input type="number" id="rwP1Price" min="0" max="10000" step="0.01"></label>
+
       </div>
       <div class="rw-row">
         <label>Icon<input type="text" id="rwP2Icon" maxlength="8" class="rw-icon"></label>
         <label class="grow">Choice 2 <small>(leave blank for just one choice)</small><input type="text" id="rwP2Name" maxlength="30" placeholder="optional"></label>
-        <label>Price $<input type="number" id="rwP2Price" min="0" max="10000" step="0.01"></label>
+
       </div>
       <h3>🔁 Trading</h3>
       <div class="rw-row">
@@ -641,6 +827,29 @@
       <div class="rw-preview" id="rwPreview"></div>
       <div class="game-btns"><button class="btn ghost" type="button" id="rewardsCancel">Cancel</button><button class="btn green" type="submit">Save rewards</button></div>
     </form>
+  </div>
+</div>
+<div class="modal" id="cropPanel" hidden>
+  <div class="card crop-card" style="position:relative">
+    <button class="btn ghost close" id="cropClose" title="Cancel">✕</button>
+    <h2>📸 Crop your photo</h2>
+    <p class="note" style="margin-top:0">Drag to move · Zoom with the slider, mouse wheel or pinch</p>
+    <div class="crop-box" id="cropBox" tabindex="0" aria-label="Photo crop area. Use arrow keys to move, plus and minus to zoom.">
+      <img id="cropImg" alt="" draggable="false">
+      <div class="crop-ring"></div>
+    </div>
+    <div class="crop-zoom">
+      <span>🔍−</span>
+      <input type="range" id="cropZoom" min="1" max="5" step="0.01" value="1" aria-label="Zoom">
+      <span>🔍+</span>
+    </div>
+    <div class="crop-preview"><span class="note" style="margin:0">Preview:</span> <canvas id="cropPrev" width="64" height="64"></canvas>
+      <canvas id="cropPrevSm" width="34" height="34"></canvas></div>
+    <div class="game-btns">
+      <button class="btn ghost" id="cropReset">↺ Reset</button>
+      <button class="btn ghost" id="cropCancel">Cancel</button>
+      <button class="btn green" id="cropSave">Save photo</button>
+    </div>
   </div>
 </div>
 <div class="modal" id="themePanel" hidden>
@@ -664,15 +873,7 @@
     <div class="rate" id="rateTrade"></div>
     <div class="rate">🏓 Ping Pong glory = priceless</div>
   </div>
-  <div class="userbar" id="userbar" hidden>
-    <div class="online"><b id="onlineCount">🟢 online</b> <span id="onlineList"></span></div>
-    <div class="who">👋 <b id="meName"></b>
-      <button class="btn ghost admin-only" id="adminBtn">🛡️ Admin</button>
-      <button class="btn ghost admin-only" id="rewardsBtn">🎁 Rewards</button>
-      <button class="btn ghost admin-only" id="themeBtn">🎨 Theme</button>
-      <button class="btn ghost" id="changePinBtn">🔑 Change PIN</button>
-      <button class="btn ghost" id="logoutBtn">Clock out</button></div>
-  </div>
+</header>
   <nav class="tabs">
     <button data-tab="stars" class="active">⭐ Star Board</button>
     <button data-tab="pong">🏓 Ping Pong</button>
@@ -682,7 +883,7 @@
     <button data-tab="stats">📊 Stats</button>
     <button data-tab="feed">📜 Hall of Records</button>
   </nav>
-</header>
+
 
 <main>
   <!-- STAR BOARD -->
@@ -917,6 +1118,40 @@
     </div>
   </section>
 
+  <!-- PROFILE -->
+  <section class="panel" id="panel-profile">
+    <div class="profile-top card">
+      <button class="btn ghost" id="profileBack">← Back</button>
+      <div class="pf-id">
+        <div class="pf-avatar" id="pfAvatar"></div>
+        <div style="min-width:0">
+          <h2 id="pfName" style="margin:0"></h2>
+          <div class="note" id="pfTitle" style="margin:2px 0 0"></div>
+        </div>
+      </div>
+      <div class="pf-rank" id="pfRank"></div>
+    </div>
+    <div id="pfBody"></div>
+    <h3 class="section-title">⚙️ Account</h3>
+    <div class="card pf-account">
+      <form id="pfEdit" class="pf-edit">
+        <label>Name (also your login)<input type="text" id="pfEditName" maxlength="40"></label>
+        <label>Official title<input type="text" id="pfEditTitle" maxlength="60" placeholder="e.g. Keeper of the Stapler"></label>
+        <button class="btn green" type="submit">Save</button>
+      </form>
+      <div class="pf-buttons">
+        <button class="btn" id="pfPhotoBtn">📸 Change photo</button>
+        <button class="btn ghost" id="pfPhotoRemove">Remove photo</button>
+        <input type="file" id="pfPhotoFile" accept="image/*" hidden>
+        <button class="btn" id="changePinBtn">🔑 Change PIN</button>
+        <button class="btn admin-only" id="adminBtn">🛡️ Admin panel</button>
+        <button class="btn admin-only" id="rewardsBtn">🎁 Rewards</button>
+        <button class="btn admin-only" id="themeBtn">🎨 Theme</button>
+        <button class="btn red" id="logoutBtn2">⏏ Clock out</button>
+      </div>
+    </div>
+  </section>
+
   <!-- FEED -->
   <section class="panel" id="panel-feed">
     <div class="card">
@@ -943,7 +1178,7 @@
   // =====================================================================
   // GOOGLE SHEETS SYNC: paste your Apps Script Web App URL between the quotes.
   // See README.md for setup. Leave it "" to save in this browser only.
-  const API_URL = "https://script.google.com/macros/s/AKfycbyGVUp1Yp9UkWsZyn3D0sFSue8xaRSBVivq6K0FLxolTD0WVCrkbDYCSBeueQQMaA5T/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbxtfWJP8A22QZTW_78UI84D8iuzRhhu8yjTJ9orhU6h4x8MaTyzEhRKzCu4AHhcehg/exec";
   // =====================================================================
 
   const KEY = "employee-appreciation-zone-v1";
@@ -1005,10 +1240,15 @@
     var str = function (v, n) { return String(v == null ? "" : v).slice(0, n); };
     var num = function (v) { return Math.max(0, Math.floor(Number(v) || 0)); };
     var find = function (id) { return s.employees.find(function (e) { return e.id === id; }); };
+    // Profile photos: small JPEG/PNG/WebP pictures stored as text, nothing else.
+    var cleanAvatar = function (v) {
+      v = String(v || "");
+      return v.length <= 45000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(v) ? v : "";
+    };
     var cleanEmp = function (e) {
       return { id: str(e.id, 20), name: str(e.name, 40), title: str(e.title, 60),
         gold: num(e.gold), plat: num(e.plat), beersClaimed: num(e.beersClaimed), packsClaimed: num(e.packsClaimed),
-        mtgPacksClaimed: num(e.mtgPacksClaimed) };
+        mtgPacksClaimed: num(e.mtgPacksClaimed), avatar: cleanAvatar(e.avatar) };
     };
     var https = function (u) { u = str(u, 500); return /^https:\/\//.test(u) ? u : ""; };
     var cleanPull = function (p) {
@@ -1098,6 +1338,10 @@
         if (s.pulls.length > 1000) s.pulls = s.pulls.slice(-1000);
         break;
       }
+      case "setAvatar":
+        e = find(op.id);
+        if (e) e.avatar = cleanAvatar(op.avatar);
+        break;
       case "setRewards":
         s.settings.rewards = cleanRewards(op.rewards);
         break;
@@ -1243,7 +1487,12 @@
     if (!res.ok) throw new Error("HTTP " + res.status);
     return res.json();
   }
-  function saveToken(t) { token = t || ""; try { t ? localStorage.setItem(KEY + "-token", t) : localStorage.removeItem(KEY + "-token"); } catch (e) {} }
+  function saveToken(t) {
+    token = t || "";
+    try { t ? localStorage.setItem(KEY + "-token", t) : (localStorage.removeItem(KEY + "-token"), localStorage.removeItem(KEY + "-me")); } catch (e) {}
+  }
+  // Remember who's logged in, so a refresh shows you right away while Google wakes up.
+  function rememberMe() { try { if (me) localStorage.setItem(KEY + "-me", JSON.stringify({ id: me.id, name: me.name, admin: !!me.admin })); } catch (e) {} }
 
   function adopt(remote) {
     const next = normState(remote);
@@ -1253,7 +1502,7 @@
 
   // Every answer from the server carries the board, who I am, and who's online.
   function applyReply(res) {
-    if (res.me) { me = res.me; document.body.classList.toggle("is-admin", !!me.admin); }
+    if (res.me) { me = res.me; document.body.classList.toggle("is-admin", !!me.admin); rememberMe(); }
     if (res.online) online = res.online;
     if (res.arcade) setCounts(res.arcade);
     renderUserbar();
@@ -1266,6 +1515,7 @@
     saveToken(""); me = null; online = [];
     arcade = { games: [], results: [], counts: { invites: 0, myTurn: 0 } }; viewGame = null; lastCounts = null;
     $("#gamesBadge").hidden = true;
+    if ($("#panel-profile").classList.contains("active")) showTab("stars");
     document.body.classList.remove("is-admin");
     try { localStorage.removeItem(CACHE_KEY); } catch (e) {}
     state = normState(null); renderAll(); renderUserbar();
@@ -1405,16 +1655,20 @@
 
   // ---------- Who's here ----------
   function renderUserbar() {
-    const bar = $("#userbar");
-    if (!API_URL || !me) { bar.hidden = true; return; }
-    bar.hidden = false;
+    const box = $("#topright");
+    if (!API_URL || !me) { box.hidden = true; $("#onlinePop").hidden = true; return; }
+    box.hidden = false;
     const nameOf = (id) => id === "admin" ? "Admin" : (byId(id) || {}).name;
     const people = online.map(id => ({ id, name: nameOf(id) })).filter(p => p.name)
       .sort((a, b) => (b.id === me.id) - (a.id === me.id) || a.name.localeCompare(b.name));
-    $("#onlineList").innerHTML = people.map(p => `<span class="chip ${p.id === me.id ? "me" : ""}">${esc(p.name)}${p.id === me.id ? " (you)" : ""}</span>`).join("")
+    $("#onlineList").innerHTML = people.map(p => `<span class="chip ${p.id === me.id ? "me" : ""}">${avatarHTML(byId(p.id) || { name: p.name }, 18)} ${esc(p.name)}${p.id === me.id ? " (you)" : ""}</span>`).join("")
       || '<span class="note" style="margin:0">Just you</span>';
-    $("#onlineCount").textContent = `🟢 ${people.length} online`;
+    $("#onlineCount").textContent = people.length;
+    $("#onlineBtn").title = `${people.length} online`;
     $("#meName").textContent = me.name;
+    const myEmp = byId(me.id);
+    $("#meAv").innerHTML = myEmp && myEmp.avatar ? avatarHTML(myEmp, 20) : "";
+    $("#profileBtn").title = `${me.name}: your profile`;
   }
   $("#logoutBtn").addEventListener("click", () => {
     if (token) api({ type: "logout" }).catch(() => {});
@@ -1527,7 +1781,7 @@
             <button class="btn green" data-act="saveEdit">Save</button>
           </div>
         </div>` : `
-        <h3>${esc(e.name)} <span class="acts">
+        <h3><span class="nm">${avatarHTML(e, 34)}<span>${esc(e.name)}</span></span> <span class="acts">
           ${canEditPerson(e.id) ? '<button class="btn ghost" data-act="edit" title="Edit name and title">✏️</button>' : ""}
           <button class="btn ghost admin-only" data-act="remove" title="Remove employee">✕</button></span></h3>
         <div class="title">${esc(e.title || "Valued Team Member")}</div>`}
@@ -1900,11 +2154,319 @@
   }
 
   // ---------- Tabs ----------
-  document.querySelectorAll("nav.tabs button").forEach(b => b.addEventListener("click", () => {
-    document.querySelectorAll("nav.tabs button").forEach(x => x.classList.toggle("active", x === b));
-    document.querySelectorAll("section.panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + b.dataset.tab));
-    if (b.dataset.tab === "games") { renderArcade(); arcadeCall({ cmd: "list" }); }
-  }));
+  // ---------- Sections (tabs on desktop, pull-out menu on phones) ----------
+  const TAB_LABELS = [...document.querySelectorAll("nav.tabs button")].map(b => [b.dataset.tab, b.childNodes[0].textContent.trim()]);
+  let lastTab = "stars";
+  function showTab(tab) {
+    if (tab !== "profile") lastTab = tab;
+    document.querySelectorAll("nav.tabs button").forEach(x => x.classList.toggle("active", x.dataset.tab === tab));
+    document.querySelectorAll("#drawerNav [data-tab]").forEach(x => x.classList.toggle("active", x.dataset.tab === tab));
+    document.querySelectorAll("section.panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + tab));
+    $("#appbarTitle").textContent = tab === "profile" ? "⚙️ Your profile" : (TAB_LABELS.find(t => t[0] === tab) || [, ""])[1];
+    if (tab === "games") { renderArcade(); arcadeCall({ cmd: "list" }); }
+    if (tab === "profile") { renderProfile(); if (API_URL && me && me.id !== "admin") arcadeCall({ cmd: "list" }); }
+    closeDrawer();
+    const top = $("main").getBoundingClientRect().top;
+    if (top < 0) window.scrollTo({ top: window.scrollY + top - 60, behavior: "smooth" });
+  }
+  document.querySelectorAll("nav.tabs button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
+
+  $("#drawerNav").innerHTML = TAB_LABELS.map(([t, l]) => `<button data-tab="${t}" class="${t === "stars" ? "active" : ""}">${l}${t === "games" ? '<span class="badge" id="drawerBadge" hidden></span>' : ""}</button>`).join("")
+    + '<hr><button data-tab="profile">⚙️ Your profile</button>';
+  $("#drawerNav").addEventListener("click", (ev) => { const b = ev.target.closest("[data-tab]"); if (b) showTab(b.dataset.tab); });
+  function openDrawer() {
+    $("#drawerShade").hidden = false;
+    requestAnimationFrame(() => { $("#drawer").classList.add("open"); $("#drawerShade").classList.add("open"); });
+    $("#drawerBtn").setAttribute("aria-expanded", "true");
+  }
+  function closeDrawer() {
+    if (!$("#drawer").classList.contains("open")) return;
+    $("#drawer").classList.remove("open"); $("#drawerShade").classList.remove("open");
+    $("#drawerBtn").setAttribute("aria-expanded", "false");
+    setTimeout(() => { if (!$("#drawer").classList.contains("open")) $("#drawerShade").hidden = true; }, 220);
+  }
+  $("#drawerBtn").addEventListener("click", openDrawer);
+  $("#drawerShade").addEventListener("click", closeDrawer);
+  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { closeDrawer(); $("#onlinePop").hidden = true; } });
+  // swipe the menu closed
+  let dx0 = null;
+  $("#drawer").addEventListener("touchstart", (ev) => { dx0 = ev.touches[0].clientX; }, { passive: true });
+  $("#drawer").addEventListener("touchend", (ev) => { if (dx0 != null && ev.changedTouches[0].clientX - dx0 < -60) closeDrawer(); dx0 = null; });
+
+  // ---------- Top-right controls ----------
+  $("#onlineBtn").addEventListener("click", (ev) => { ev.stopPropagation(); $("#onlinePop").hidden = !$("#onlinePop").hidden; });
+  document.addEventListener("click", (ev) => { if (!ev.target.closest("#onlinePop")) $("#onlinePop").hidden = true; });
+  $("#profileBtn").addEventListener("click", () => showTab($("#panel-profile").classList.contains("active") ? lastTab : "profile"));
+  $("#profileBack").addEventListener("click", () => showTab(lastTab));
+
+  // ---------- Profile photos ----------
+  // A photo is shrunk to a small square in the browser before saving, so the board stays quick to load.
+  function avatarHTML(e, size, extra = "") {
+    const name = (e && e.name) || "?";
+    if (e && e.avatar) return `<img class="av ${extra}" src="${esc(e.avatar)}" alt="" style="width:${size}px;height:${size}px">`;
+    const ini = name === "Admin" ? "🛡️" : name.split(/\s+/).map(w => w[0] || "").join("").slice(0, 2).toUpperCase();
+    const hue = [...name].reduce((a, c) => a + c.charCodeAt(0), 0) * 47 % 360;
+    return `<span class="av av-ini ${extra}" style="width:${size}px;height:${size}px;font-size:${Math.round(size * .42)}px;background:hsl(${hue},55%,47%)">${esc(ini)}</span>`;
+  }
+  function shrinkImage(file) {
+    return new Promise((resolve, reject) => {
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => {
+        const S = 128, c = document.createElement("canvas"); c.width = c.height = S;
+        const ctx = c.getContext("2d"), m = Math.min(img.width, img.height);
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, S, S);
+        ctx.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, S, S); // center square crop
+        let q = .85, d = c.toDataURL("image/jpeg", q);
+        while (d.length > 30000 && q > .35) { q -= .1; d = c.toDataURL("image/jpeg", q); }
+        URL.revokeObjectURL(url);
+        d.length <= 40000 ? resolve(d) : reject(new Error("too big"));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("not an image")); };
+      img.src = url;
+    });
+  }
+  function pickPhoto() { const e = me && byId(me.id); if (e) $("#pfPhotoFile").click(); }
+  $("#pfPhotoBtn").addEventListener("click", pickPhoto);
+  $("#pfAvatar").addEventListener("click", pickPhoto);
+  $("#pfPhotoFile").addEventListener("change", async (ev) => {
+    const f = ev.target.files[0]; ev.target.value = "";
+    const e = me && byId(me.id);
+    if (!f || !e) return;
+    if (!/^image\//.test(f.type || "image/")) { toast("Couldn't use that file. Try a JPG or PNG photo."); return; }
+    openCropper(f); // crop & position first, then save
+  });
+  $("#pfPhotoRemove").addEventListener("click", () => {
+    const e = me && byId(me.id);
+    if (!e || !e.avatar || !confirm("Remove your profile photo?")) return;
+    commit({ op: "setAvatar", id: e.id, avatar: "" });
+    toast("Photo removed");
+  });
+
+  // ---------- Photo cropper: drag to move, zoom with slider / wheel / pinch ----------
+  const cropper = { img: null, url: "", V: 280, base: 1, zoom: 1, x: 0, y: 0, pointers: new Map(), pinch: null };
+  const cropScale = () => cropper.base * cropper.zoom;
+  function cropClamp() {
+    const c = cropper, s = cropScale(), w = c.img.naturalWidth * s, h = c.img.naturalHeight * s;
+    c.x = Math.min(0, Math.max(c.V - w, c.x));   // the photo always covers the whole circle
+    c.y = Math.min(0, Math.max(c.V - h, c.y));
+  }
+  function cropDraw() {
+    const c = cropper; if (!c.img) return;
+    cropClamp();
+    $("#cropImg").style.transform = `translate(${c.x}px, ${c.y}px) scale(${cropScale()})`;
+    $("#cropZoom").value = c.zoom;
+    ["#cropPrev", "#cropPrevSm"].forEach(sel => renderCrop($(sel)));
+  }
+  function renderCrop(canvas) {
+    const c = cropper, s = cropScale(), ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(c.img, -c.x / s, -c.y / s, c.V / s, c.V / s, 0, 0, canvas.width, canvas.height);
+  }
+  // zoom around a point in the box (the center, the mouse, or between two fingers)
+  function cropZoomTo(z, px = cropper.V / 2, py = cropper.V / 2) {
+    const c = cropper, s0 = cropScale();
+    const ix = (px - c.x) / s0, iy = (py - c.y) / s0;
+    c.zoom = Math.min(5, Math.max(1, z));
+    const s1 = cropScale();
+    c.x = px - ix * s1; c.y = py - iy * s1;
+    cropDraw();
+  }
+  function cropReset() {
+    const c = cropper;
+    c.zoom = 1;
+    c.x = (c.V - c.img.naturalWidth * cropScale()) / 2;
+    c.y = (c.V - c.img.naturalHeight * cropScale()) / 2;
+    cropDraw();
+  }
+  function openCropper(file) {
+    const url = URL.createObjectURL(file), img = $("#cropImg");
+    img.onload = () => {
+      if (!img.naturalWidth) { URL.revokeObjectURL(url); toast("Couldn't use that file. Try a JPG or PNG photo."); return; }
+      cropper.img = img; cropper.url = url;
+      $("#cropPanel").hidden = false;
+      cropper.V = $("#cropBox").clientWidth || 280;
+      cropper.base = Math.max(cropper.V / img.naturalWidth, cropper.V / img.naturalHeight); // "cover" the circle
+      img.style.width = img.naturalWidth + "px"; img.style.height = img.naturalHeight + "px";
+      cropReset();
+      $("#cropBox").focus();
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); toast("Couldn't use that file. Try a JPG or PNG photo."); };
+    img.src = url;
+  }
+  function closeCropper() {
+    $("#cropPanel").hidden = true;
+    if (cropper.url) URL.revokeObjectURL(cropper.url);
+    cropper.url = ""; cropper.img = null; cropper.pointers.clear(); cropper.pinch = null;
+    $("#cropImg").removeAttribute("src");
+  }
+  const box = $("#cropBox");
+  const local = (ev) => { const r = box.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+  box.addEventListener("pointerdown", (ev) => {
+    if (!cropper.img) return;
+    try { box.setPointerCapture(ev.pointerId); } catch (e) {}
+    cropper.pointers.set(ev.pointerId, local(ev));
+    box.classList.add("dragging");
+    if (cropper.pointers.size === 2) {
+      const [a, b] = [...cropper.pointers.values()];
+      cropper.pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: cropper.zoom };
+    }
+  });
+  box.addEventListener("pointermove", (ev) => {
+    if (!cropper.pointers.has(ev.pointerId)) return;
+    const prev = cropper.pointers.get(ev.pointerId), now = local(ev);
+    cropper.pointers.set(ev.pointerId, now);
+    if (cropper.pointers.size === 2 && cropper.pinch) {
+      const [a, b] = [...cropper.pointers.values()];
+      const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      cropZoomTo(cropper.pinch.z * d / cropper.pinch.d, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+    } else if (cropper.pointers.size === 1) {
+      cropper.x += now[0] - prev[0]; cropper.y += now[1] - prev[1];
+      cropDraw();
+    }
+  });
+  const endPointer = (ev) => {
+    cropper.pointers.delete(ev.pointerId);
+    if (cropper.pointers.size < 2) cropper.pinch = null;
+    if (!cropper.pointers.size) box.classList.remove("dragging");
+  };
+  box.addEventListener("pointerup", endPointer);
+  box.addEventListener("pointercancel", endPointer);
+  box.addEventListener("wheel", (ev) => {
+    if (!cropper.img) return;
+    ev.preventDefault();
+    const [px, py] = local(ev);
+    cropZoomTo(cropper.zoom * (ev.deltaY < 0 ? 1.1 : 1 / 1.1), px, py);
+  }, { passive: false });
+  box.addEventListener("keydown", (ev) => {
+    if (!cropper.img) return;
+    const step = ev.shiftKey ? 30 : 8, k = ev.key;
+    if (k === "ArrowLeft") cropper.x += step; else if (k === "ArrowRight") cropper.x -= step;
+    else if (k === "ArrowUp") cropper.y += step; else if (k === "ArrowDown") cropper.y -= step;
+    else if (k === "+" || k === "=") return cropZoomTo(cropper.zoom * 1.1);
+    else if (k === "-") return cropZoomTo(cropper.zoom / 1.1);
+    else return;
+    ev.preventDefault(); cropDraw();
+  });
+  $("#cropZoom").addEventListener("input", (ev) => cropZoomTo(+ev.target.value));
+  $("#cropReset").addEventListener("click", cropReset);
+  $("#cropCancel").addEventListener("click", closeCropper);
+  $("#cropClose").addEventListener("click", closeCropper);
+  $("#cropSave").addEventListener("click", () => {
+    const e = me && byId(me.id);
+    if (!cropper.img || !e) return closeCropper();
+    const out = document.createElement("canvas"); out.width = out.height = 128;
+    renderCrop(out);
+    let q = .85, data = out.toDataURL("image/jpeg", q);
+    while (data.length > 30000 && q > .35) { q -= .1; data = out.toDataURL("image/jpeg", q); }
+    closeCropper();
+    if (data.length > 40000) { toast("That photo is too detailed to save. Try another one."); return; }
+    log(`📸 ${e.name} has a new profile picture. Looking sharp!`);
+    commit({ op: "setAvatar", id: e.id, avatar: data });
+    toast("📸 Photo updated");
+    confetti(["📸", "✨"]);
+  });
+
+  // ---------- Profile page ----------
+  function renderProfile() {
+    if (!$("#panel-profile").classList.contains("active")) return;
+    const body = $("#pfBody");
+    if (!me) { body.innerHTML = ""; return; }
+    const e = byId(me.id), initials = me.name.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
+    $("#pfAvatar").innerHTML = avatarHTML(e || { name: "Admin" }, 64);
+    $("#pfAvatar").classList.toggle("can", !!e);
+    $("#pfAvatar").title = e ? "Change your photo" : "";
+    $("#pfPhotoBtn").hidden = !e; $("#pfPhotoRemove").hidden = !(e && e.avatar);
+    $("#pfName").textContent = me.name;
+    $("#pfTitle").textContent = me.id === "admin" ? "Built-in admin account" : (e && e.title) || "Valued Team Member";
+    const form = $("#pfEdit");
+    form.hidden = !e;
+    if (e && !form.contains(document.activeElement)) { $("#pfEditName").value = e.name; $("#pfEditTitle").value = e.title || ""; }
+    if (!e) {
+      $("#pfRank").innerHTML = "";
+      body.innerHTML = `<div class="card empty-state">The admin login doesn't have stars or stats. Log in as yourself to see your own profile.</div>`;
+      return;
+    }
+    const R = RW(), id = e.id;
+    // rank on the Appreciation Index
+    const ranked = [...state.employees].sort((a, b) => lifetime(b) - lifetime(a));
+    const rank = ranked.findIndex(x => x.id === id) + 1;
+    $("#pfRank").innerHTML = `<b>#${rank}</b>of ${state.employees.length} · ${lifetime(e)} pts`;
+    // ping pong
+    const pong = { singles: [0, 0], doubles: [0, 0] };
+    let streak = 0, streakType = "";
+    [...state.matches].sort((a, b) => a.t - b.t).forEach(m => {
+      const won = m.w.includes(id), lost = m.l.includes(id);
+      if (!won && !lost) return;
+      pong[m.type === "doubles" ? "doubles" : "singles"][won ? 0 : 1]++;
+      const t = won ? "W" : "L"; streak = t === streakType ? streak + 1 : 1; streakType = t;
+    });
+    // magic
+    const mtg = mtgStats().find(x => x.e.id === id) || { games: 0, wins: 0, decks: {} };
+    const favDeck = Object.entries(mtg.decks).sort((a, b) => b[1] - a[1])[0];
+    // arcade
+    const ar = { w: 0, l: 0, d: 0 };
+    arcade.results.forEach(r => { if (!r.players.includes(id)) return; if (r.winner === "draw") ar.d++; else if (r.winner === id) ar.w++; else ar.l++; });
+    // pulls
+    const pulls = state.pulls.filter(p => p.emp === id).sort((a, b) => b.price - a.price || b.t - a.t);
+    const pullValue = pulls.reduce((a, p) => a + p.price, 0);
+    // awards currently held
+    const held = currentAwards.filter(a => a.res && a.res.who.some(w => w && w.id === id));
+    // recent activity
+    const mine = state.feed.filter(f => f.msg.includes(e.name)).slice(0, 8);
+    const given = state.feed.filter(f => f.by === e.name).length;
+    const pct = (w, l) => w + l ? Math.round(w / (w + l) * 100) + "%" : "—";
+    const owed = Math.floor(e.gold / R.gold.cost);
+    body.innerHTML = `
+      <div class="pf-grid">
+        <div class="card pf-card"><h3>⭐ Stars & Rewards</h3>
+          <div class="pf-stats"><div><b>${e.gold}</b><small>gold stars</small></div><div><b>${e.plat}</b><small>platinum</small></div>
+            <div><b>${owed}</b><small>${esc(many(owed, R.gold.name))} owed</small></div></div>
+          <div class="pf-line">${e.gold % R.gold.cost}/${R.gold.cost} toward your next ${esc(R.gold.icon)} ${esc(R.gold.name)}</div>
+          <div class="pf-line">Lifetime: ${e.beersClaimed} ${esc(many(e.beersClaimed, R.gold.name))} claimed · ${e.packsClaimed + e.mtgPacksClaimed} platinum prizes claimed</div>
+        </div>
+        <div class="card pf-card"><h3>🏓 Ping Pong</h3>
+          <div class="pf-stats"><div><b>${pong.singles[0]}–${pong.singles[1]}</b><small>singles</small></div><div><b>${pong.doubles[0]}–${pong.doubles[1]}</b><small>doubles</small></div>
+            <div><b>${pct(pong.singles[0] + pong.doubles[0], pong.singles[1] + pong.doubles[1])}</b><small>win rate</small></div></div>
+          <div class="pf-line">${streakType ? `Current streak: <b>${streakType}${streak}</b>${streak >= 3 ? (streakType === "W" ? " 🔥" : " 🧊") : ""}` : "No matches yet. The table awaits."}</div>
+        </div>
+        <div class="card pf-card"><h3>🧙 Magic</h3>
+          <div class="pf-stats"><div><b>${mtg.games}</b><small>games</small></div><div><b>${mtg.wins}</b><small>wins</small></div><div><b>${pct(mtg.wins, mtg.games - mtg.wins)}</b><small>win rate</small></div></div>
+          <div class="pf-line">${favDeck ? `Go-to deck: <b>${esc(favDeck[0])}</b>` : "No deck on record yet."}</div>
+        </div>
+        <div class="card pf-card"><h3>🎮 Arcade</h3>
+          <div class="pf-stats"><div><b>${ar.w}</b><small>wins</small></div><div><b>${ar.l}</b><small>losses</small></div><div><b>${ar.d}</b><small>ties</small></div></div>
+          <div class="pf-line">${ar.w + ar.l + ar.d ? `Win rate ${pct(ar.w, ar.l)}` : `No games yet. <a href="#" data-goto="games">Challenge someone!</a>`}</div>
+        </div>
+      </div>
+      <h3 class="section-title">🏅 Awards You Hold</h3>
+      <div class="card">${held.length ? `<div class="pf-awards">${held.map(a => `<span>${a.em} ${esc(a.title)}</span>`).join("")}</div>`
+        : '<div class="note" style="margin:0">None right now. Go earn one!</div>'}</div>
+      <h3 class="section-title">🎴 Your Pulls <small style="font-size:13px; font-weight:normal">${plural(pulls.length, "card")} · ${usd(pullValue) || "$0.00"}</small></h3>
+      <div class="card">${pulls.length ? `<div class="pf-pulls">${pulls.slice(0, 24).map(p => `<a href="${esc(p.url || p.imageLarge)}" target="_blank" rel="noopener"
+          title="${esc(p.name + (p.price ? " · " + usd(p.price) : ""))}"><img src="${esc(p.image || p.imageLarge)}" alt="${esc(p.name)}" loading="lazy"></a>`).join("")}</div>`
+        : '<div class="note" style="margin:0">No pulls logged yet. <a href="#" data-goto="pulls">Log one</a>.</div>'}</div>
+      <h3 class="section-title">📜 Recent Activity <small style="font-size:13px; font-weight:normal">You've handed out ${plural(given, "thing")} in the Hall of Records</small></h3>
+      <div class="card"><ul class="log feed">${mine.length ? mine.map(f => `<li><time>${fmt(f.t)}</time><br>${esc(f.msg)}</li>`).join("")
+        : '<li class="empty-state">Nothing yet.</li>'}</ul></div>`;
+  }
+  $("#pfEdit").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const e = me && byId(me.id);
+    if (!e) return;
+    const name = cleanName($("#pfEditName").value), title = $("#pfEditTitle").value.trim();
+    const problem = name === cleanName(e.name) ? "" : nameProblem(state.employees, name, e.id);
+    if (problem) { toast(problem); return; }
+    if (name === e.name && title === (e.title || "")) { toast("Nothing changed"); return; }
+    if (name !== e.name) log(`📛 ${e.name} is now known as ${name}.`);
+    if (title !== (e.title || "")) log(`🎖️ ${name} has been ${title ? `promoted to ${title}` : "stripped of their title"}.`);
+    commit({ op: "editEmployee", id: e.id, name, title });
+    if (me) { me.name = name; rememberMe(); }
+    renderUserbar();
+    toast("✏️ Profile saved");
+  });
+  $("#logoutBtn2").addEventListener("click", () => $("#logoutBtn").click());
+
 
   // ---------- Backup ----------
   $("#exportBtn").addEventListener("click", () => {
@@ -1938,6 +2500,7 @@
   });
 
   // ---------- Stats ----------
+  let currentAwards = [];
   const lifetime = (e) => e.gold + e.beersClaimed * RW().gold.cost + (e.plat + e.packsClaimed + e.mtgPacksClaimed) * RW().trade;
 
   function playerRecords() {
@@ -1972,9 +2535,9 @@
     const tiles = [
       ["⭐", sum(e => e.gold), "Gold stars in circulation", "The office's real currency"],
       ["💠", sum(e => e.plat), "Platinum stars", "Rarer than a working printer"],
-      [G.icon, beersOwed, `${many(2, G.name)} owed`, `Liability: ${money(beersOwed * G.price)}*`],
+      [G.icon, beersOwed, `${many(2, G.name)} owed`, beersOwed ? "Pay up, management" : "All caught up"],
       ["🧾", sum(e => e.beersClaimed), `${many(2, G.name)} claimed (all-time)`, boozy() ? "Hydration (sort of)" : "Living the dream"],
-      ["💠", sum(e => e.plat), "Platinum prizes owed", `Liability: up to ${money(sum(e => e.plat) * platPrice)}*`],
+      ["💠", sum(e => e.plat), "Platinum prizes owed", "Shiny and waiting"],
       ["🎁", sum(e => e.packsClaimed + e.mtgPacksClaimed), "Platinum prizes claimed (all-time)",
         R.plat.map((p, k) => p ? `${sum(e => k ? e.mtgPacksClaimed : e.packsClaimed)} ${p.icon}` : "").filter(Boolean).join(" · ")],
       ["🖼️", state.pulls.length, "Cards on the Pull Wall", `${money(state.pulls.reduce((a, p) => a + p.price, 0))} of cardboard`],
@@ -1983,8 +2546,7 @@
       ["👥", E.length, "Valued team members", "Each one irreplaceable-ish"]
     ];
     $("#statTiles").innerHTML = tiles.map(([em, v, k, s]) =>
-      `<div class="tile"><div class="k">${em} ${k}</div><div class="v">${v}</div><div class="s">${esc(s)}</div></div>`).join("") +
-      `<div class="tile"><div class="k">ℹ️ *Liability math</div><div class="s" style="margin-top:6px">${esc(`${money(G.price)} per ${G.name}, ${R.plat.filter(Boolean).map(p => `${money(p.price)} per ${p.name}`).join(", ")}.`)} Prices set by the admin.</div></div>`;
+      `<div class="tile"><div class="k">${em} ${k}</div><div class="v">${v}</div><div class="s">${esc(s)}</div></div>`).join("");
 
     // Awards
     const weekAgo = Date.now() - 7 * 864e5;
@@ -2048,6 +2610,7 @@
     add("🦗", "Still Waiting for Recognition", E.length > 1 && ghosts.length < E.length ? { who: ghosts, v: lowest } : null,
       `${plural(lowest, "lifetime point")}. Somebody give them a star.`);
 
+    currentAwards = awards;
     $("#awards").innerHTML = awards.map(a => a.res ? `
       <div class="award"><div class="em">${a.em}</div><div class="t">${a.title}</div>
         <div class="who">${esc(names(a.res.who))}</div><div class="d">${esc(a.detail)}</div></div>` : `
@@ -2533,6 +3096,7 @@
     lastCounts = c; arcade.counts = c;
     const n = c.invites + c.myTurn, b = $("#gamesBadge");
     b.hidden = !n; b.textContent = n;
+    ["#appbarBadge", "#drawerBadge"].forEach(sel => { const x = $(sel); if (x) { x.hidden = !n; x.textContent = n; } });
   }
 
   async function arcadeCall(body) {
@@ -3001,17 +3565,17 @@
 
   function fillRewardsForm(r) {
     const set = (id, v) => { $(id).value = v == null ? "" : v; };
-    set("#rwGoldIcon", r.gold.icon); set("#rwGoldName", r.gold.name); set("#rwGoldCost", r.gold.cost); set("#rwGoldPrice", r.gold.price);
+    set("#rwGoldIcon", r.gold.icon); set("#rwGoldName", r.gold.name); set("#rwGoldCost", r.gold.cost);
     const [a, b] = r.plat;
-    set("#rwP1Icon", a ? a.icon : ""); set("#rwP1Name", a ? a.name : ""); set("#rwP1Price", a ? a.price : "");
-    set("#rwP2Icon", b ? b.icon : ""); set("#rwP2Name", b ? b.name : ""); set("#rwP2Price", b ? b.price : "");
+    set("#rwP1Icon", a ? a.icon : ""); set("#rwP1Name", a ? a.name : "");
+    set("#rwP2Icon", b ? b.icon : ""); set("#rwP2Name", b ? b.name : "");
     set("#rwTrade", r.trade);
     previewRewards();
   }
   function readRewardsForm() {
     const v = (id) => $(id).value;
-    return cleanRewards({ gold: { name: v("#rwGoldName"), icon: v("#rwGoldIcon"), cost: v("#rwGoldCost"), price: v("#rwGoldPrice") },
-      plat: [{ name: v("#rwP1Name"), icon: v("#rwP1Icon"), price: v("#rwP1Price") }, { name: v("#rwP2Name"), icon: v("#rwP2Icon"), price: v("#rwP2Price") }],
+    return cleanRewards({ gold: { name: v("#rwGoldName"), icon: v("#rwGoldIcon"), cost: v("#rwGoldCost"), price: RW().gold.price },
+      plat: [{ name: v("#rwP1Name"), icon: v("#rwP1Icon"), price: (RW().plat[0] || {}).price }, { name: v("#rwP2Name"), icon: v("#rwP2Icon"), price: (RW().plat[1] || {}).price }],
       trade: v("#rwTrade") });
   }
   function previewRewards() {
@@ -3046,11 +3610,17 @@
     confetti([r.gold.icon, ...r.plat.filter(Boolean).map(p => p.icon), "🎉"]);
   });
 
-  function renderAll() { if (me || !API_URL) applyTheme(state.settings.theme); renderRates(); renderEmployees(); renderPong(); renderMtg(); renderPulls(); renderStats(); renderFeed(); if (gamesTabOpen()) renderArcade(); }
+  function renderAll() { if (me || !API_URL) applyTheme(state.settings.theme); renderRates(); renderEmployees(); renderPong(); renderMtg(); renderPulls(); renderStats(); renderFeed(); if (gamesTabOpen()) renderArcade(); renderProfile(); }
   renderMtgRows();
   renderAll();
   if (API_URL) {
-    if (token) { setStatus("loading"); refresh(true); }
+    if (token) {
+      try {
+        const cached = JSON.parse(localStorage.getItem(KEY + "-me") || "null");
+        if (cached && cached.id) { me = cached; document.body.classList.toggle("is-admin", !!me.admin); renderUserbar(); renderAll(); }
+      } catch (e) {}
+      setStatus("loading"); refresh(true);
+    }
     else signedOut();
     setInterval(() => { if (!document.hidden) refresh(); }, 20000); // pick up changes + tell others you're here
     document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
