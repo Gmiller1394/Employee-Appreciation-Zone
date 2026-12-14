@@ -123,13 +123,15 @@
   .donate-foot .pn-deco::after { display: none; }
   .donate-foot .pn-deco .pn-c1 { top: 8px; left: 10px; } .donate-foot .pn-deco .pn-c2 { bottom: 8px; right: 12px; }
   .donate-foot { display: none; }
-  @media (max-width: 700px) {
+  /* below the big-desktop size (tablets, phones, small laptops) the note is a footer, never above the boards */
+  @media (max-width: 1439.98px) {
     .donate-note { display: none; }
     .donate-foot { display: flex; flex-direction: column; gap: 4px; margin: 26px 0 0; padding: 16px 18px 18px; background: var(--pbg, #ffd6e5); color: var(--ink);
       text-decoration: none; font-size: 14px; line-height: 1.45; text-align: center; border-top: 3px dashed var(--pa, #f3a3bf); box-shadow: 0 -2px 8px rgba(0,0,0,.08); }
     .donate-foot b { font-family: Georgia, serif; font-size: 18px; color: var(--pa, #a3123f); }
     .donate-foot .pr-cta, .donate-foot .pr-head { justify-content: center; }
     .donate-foot .pr-link { align-items: center; }
+    .donate-foot > span:not(.pn-deco) { max-width: 640px; margin-inline: auto; } /* keep lines readable on wide tablets */
   }
   @media (min-width: 1440px) {
     .donate-note { position: absolute; top: 64px; right: 26px; width: 210px; transform: rotate(3.5deg); z-index: 2; }
