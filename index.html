@@ -599,6 +599,23 @@
   @keyframes bdCheck { from { transform: translateX(-50%) scale(0); } to { transform: translateX(-50%) scale(1); } }
   @keyframes bdRing { from { box-shadow: 0 0 0 0 rgba(107,255,143,.6); } to { box-shadow: 0 0 0 26px rgba(107,255,143,0); } }
   @keyframes bdMsg { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  /* Rejected badge (wrong name or PIN) */
+  .bd-screen.bad { color: #ff6b6b; background: #1d0b0b; }
+  .bd-led.bad { animation: bdBlink .22s steps(1) 6; }
+  @keyframes bdBlink { 50% { background: #3a1212; box-shadow: none; } }
+  .bd-badge.visitor .top { background: linear-gradient(90deg, #8b8378, #b5aca0); }
+  #punchFx.deny .bd-check { background: #d64545; }
+  #punchFx.deny .pc-msg { font-size: 22px; line-height: 1.3; max-width: 560px; }
+  #punchFx.run.deny .bd-badge { animation: bdReject 2s cubic-bezier(.5,0,.3,1) both; }
+  #punchFx.run.deny .bd-check { animation: bdCheck .45s 1.6s cubic-bezier(.3,1.6,.5,1) both, bdRingRed 1s 1.75s ease-out; }
+  #punchFx.run.deny .pc-msg { animation: bdMsg .4s 1.5s both; }
+  #punchFx.run.deny .bd-reader { animation: bdBuzz .4s 1.05s; }
+  @keyframes bdReject { 0% { transform: translate(-260px, -60px) rotate(-18deg); opacity: 1; } 28% { transform: translate(-20px, -70px) rotate(-4deg); }
+    36% { transform: translate(0, -70px) rotate(0); } 52% { transform: translate(0, 40px) rotate(0); } 58% { transform: translate(-7px, 40px) rotate(-2deg); }
+    62% { transform: translate(7px, 40px) rotate(2deg); } 66% { transform: translate(-5px, 40px) rotate(-1deg); } 70% { transform: translate(0, 40px) rotate(0); opacity: 1; }
+    100% { transform: translate(-300px, -20px) rotate(-28deg); opacity: 0; } }
+  @keyframes bdRingRed { from { box-shadow: 0 0 0 0 rgba(255,90,90,.6); } to { box-shadow: 0 0 0 26px rgba(255,90,90,0); } }
+  @keyframes bdBuzz { 25% { transform: translateX(-4px); } 50% { transform: translateX(4px); } 75% { transform: translateX(-2px); } }
   /* ---------- Phones & small tablets ---------- */
   .ub-menu { display: none; }
   @media (max-width: 700px) {
@@ -974,8 +991,8 @@
 <div id="punchFx" hidden aria-hidden="true">
   <div class="bd-stage">
     <div class="bd-reader"><div class="bd-screen" id="pcScreen"></div><div class="bd-led" id="pcLed"></div><div class="bd-slot"></div></div>
-    <div class="bd-badge"><div class="top">EMPLOYEE ZONE</div><div class="bd-av" id="pcAv"></div><div class="nm" id="pcName"></div><div class="ti" id="pcTitle"></div><div class="bar"></div></div>
-    <div class="bd-check">✓</div>
+    <div class="bd-badge" id="pcBadge"><div class="top" id="pcTop">EMPLOYEE ZONE</div><div class="bd-av" id="pcAv"></div><div class="nm" id="pcName"></div><div class="ti" id="pcTitle"></div><div class="bar"></div></div>
+    <div class="bd-check" id="pcCheck">✓</div>
   </div>
   <div class="pc-msg" id="pcMsg"></div>
   <div class="pc-skip">tap to skip</div>
@@ -1906,10 +1923,12 @@
       $("#pcName").textContent = name || "";
       $("#pcTitle").textContent = isAdmin ? "Administrator" : (emp && emp.title) || "Staff";
       $("#pcScreen").innerHTML = '<span class="wait">TAP OR<br>SWIPE<br>BADGE</span>';
-      $("#pcLed").classList.remove("ok");
+      $("#pcScreen").classList.remove("bad");
+      $("#pcLed").classList.remove("ok", "bad");
+      $("#pcTop").textContent = "EMPLOYEE ZONE"; $("#pcBadge").classList.remove("visitor"); $("#pcCheck").textContent = "✓";
       $("#pcMsg").textContent = dir === "in" ? `Clocked in. Welcome, ${name}!` : `Clocked out. See ya, ${name}!`;
       fx.hidden = false;
-      fx.classList.remove("run", "show");
+      fx.classList.remove("run", "show", "deny");
       void fx.offsetWidth; // restart the animation
       fx.classList.add("show", "run");
       timers.push(setTimeout(() => {
@@ -1926,6 +1945,46 @@
       };
       timers.push(setTimeout(() => finish(280), 2800));
       fx.onclick = () => finish(250); // click to skip
+    });
+  }
+
+  // Wrong name or PIN: the badge swipes, the reader buzzes red, and the badge gets spat back out with a joke.
+  // kind: "noname" (not on the board), "badlogin" (wrong PIN) or "locked" (too many tries).
+  function punchDenied(kind, name, joke) {
+    return new Promise(resolve => {
+      if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return resolve();
+      const fx = $("#punchFx"), timers = [];
+      const shown = name.length > 22 ? name.slice(0, 21) + "…" : name;
+      $("#pcAv").textContent = shown.split(/\s+/).map(w => w[0] || "").join("").slice(0, 2).toUpperCase() || "?";
+      $("#pcName").textContent = shown;
+      $("#pcTitle").textContent = kind === "noname" ? "Not on the board" : kind === "locked" ? "Badge suspended" : "PIN rejected";
+      $("#pcTop").textContent = kind === "noname" ? "VISITOR" : "EMPLOYEE ZONE";
+      $("#pcBadge").classList.toggle("visitor", kind === "noname");
+      $("#pcCheck").textContent = kind === "locked" ? "🔒" : "✗";
+      $("#pcScreen").innerHTML = '<span class="wait">TAP OR<br>SWIPE<br>BADGE</span>';
+      $("#pcScreen").classList.remove("bad");
+      $("#pcLed").classList.remove("ok", "bad");
+      $("#pcMsg").textContent = joke;
+      fx.hidden = false;
+      fx.classList.remove("run", "show");
+      fx.classList.add("deny");
+      void fx.offsetWidth;
+      fx.classList.add("show", "run");
+      timers.push(setTimeout(() => {
+        $("#pcLed").classList.add("bad");
+        $("#pcScreen").classList.add("bad");
+        $("#pcScreen").innerHTML = kind === "noname" ? '<span class="big">✗</span><span>UNKNOWN<br>BADGE</span>'
+          : kind === "locked" ? '<span class="big">🔒</span><span>LOCKED<br>OUT</span>' : '<span class="big">✗</span><span>ACCESS<br>DENIED</span>';
+      }, 1000));
+      let done = false;
+      const finish = (fade) => {
+        if (done) return; done = true;
+        timers.forEach(clearTimeout);
+        fx.classList.remove("show");
+        setTimeout(() => { fx.hidden = true; fx.classList.remove("run", "deny"); resolve(); }, fade);
+      };
+      timers.push(setTimeout(() => finish(280), 3600));
+      fx.onclick = () => finish(200); // click to skip
     });
   }
 
@@ -2137,13 +2196,22 @@
     const slow = setTimeout(() => { btn.textContent = "Waking up the time clock…"; }, 3500);
     try {
       const res = await api({ type: "login", name, pin });
+      // Wrong name / wrong PIN / locked: play the rejected badge swipe, then leave the joke on the card.
+      const denied = async (kind, joke, hint, field) => {
+        clearTimeout(slow); btn.textContent = "Scanning badge…";
+        await punchDenied(kind, name, joke);
+        loginOops(`<b>${esc(joke)}</b><small>${hint}</small>`, field);
+      };
       if (res.error === "noname") {
         const typed = name.length > 24 ? name.slice(0, 23) + "…" : name;
-        loginOops(`<b>${esc(loginJoke(NAME_JOKES).replace("{n}", typed))}</b><small>That name isn't on the board. Type it just like it shows there (e.g. “Dave S.”), or ask the admin to hire you.</small>`, "#loginName");
+        await denied("noname", loginJoke(NAME_JOKES).replace("{n}", typed),
+          "That name isn't on the board. Type it just like it shows there (e.g. “Dave S.”), or ask the admin to hire you.", "#loginName");
       }
-      else if (res.error === "badlogin") loginOops(`<b>${esc(loginJoke(LOGIN_JOKES))}</b><small>That PIN didn't work. Typo? Try again. Forgot it? Ask the admin for a new starting PIN.</small>`);
+      else if (res.error === "badlogin") await denied("badlogin", loginJoke(LOGIN_JOKES),
+        "That PIN didn't work. Typo? Try again. Forgot it? Ask the admin for a new starting PIN.");
       else if (res.error === "dupename") err.textContent = "Two people on the board share that name. Ask the admin to rename one of you.";
-      else if (res.error === "locked") loginOops(`<b>🚨 Too many wrong tries. Security has escorted this login out of the building.</b><small>It can try again in ${res.minutes} minutes. Grab a coffee.</small>`);
+      else if (res.error === "locked") await denied("locked", "🚨 Too many wrong tries. Security has escorted this login out of the building.",
+        `It can try again in ${res.minutes} minutes. Grab a coffee.`);
       else if (res.error) err.textContent = "Something went wrong: " + res.error;
       else {
         saveToken(res.token);
