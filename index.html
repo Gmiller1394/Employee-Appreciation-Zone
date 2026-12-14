@@ -302,6 +302,13 @@
   body.is-admin .pf-admin.admin-only, body.is-admin .pf-admin-h.admin-only { display: block !important; }
   .pf-sub { font-family: Georgia, serif; font-size: 17px; margin: 0 0 8px; }
   .pf-admin #hireBar, .pf-admin #renBar { margin-bottom: 18px; }
+  /* Looking at someone else's profile: hide your own account and admin sections */
+  #panel-profile.viewing .pf-mine { display: none !important; }
+  #panel-profile.viewing .pf-avatar { cursor: default; }
+  #pfMessage[hidden] { display: none; }
+  .emp h3 .nm.link { cursor: pointer; border-radius: 6px; }
+  .emp h3 .nm.link:hover span:last-child, .emp h3 .nm.link:focus-visible span:last-child { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  .chat-head #chatWho { cursor: pointer; }
   #renWho { font: inherit; font-size: 15px; padding: 8px; border: 2px solid #d8c9a8; border-radius: 4px; background: #fff; max-width: 200px; }
   body.is-admin .admin-only { display: inline-flex !important; }
   body.is-admin button.admin-only { display: inline-block !important; }
@@ -1440,13 +1447,14 @@
         <div style="min-width:0">
           <h2 id="pfName" style="margin:0"></h2>
           <div class="note" id="pfTitle" style="margin:2px 0 0"></div>
+          <button class="btn green mini" id="pfMessage" hidden style="margin-top:6px">💬 Message</button>
         </div>
       </div>
       <div class="pf-rank" id="pfRank"></div>
     </div>
     <div id="pfBody"></div>
-    <h3 class="section-title">⚙️ Account</h3>
-    <div class="card pf-account">
+    <h3 class="section-title pf-mine">⚙️ Account</h3>
+    <div class="card pf-account pf-mine">
       <form id="pfEdit" class="pf-edit">
         <label>Name (also your login)<input type="text" id="pfEditName" maxlength="40"></label>
         <label>Official title<input type="text" id="pfEditTitle" maxlength="60" placeholder="e.g. Keeper of the Stapler"></label>
@@ -1460,8 +1468,8 @@
         <button class="btn red" id="logoutBtn2">⏏ Clock out</button>
       </div>
     </div>
-    <h3 class="section-title admin-only pf-admin-h">🛡️ Admin Settings</h3>
-    <div class="card pf-admin admin-only">
+    <h3 class="section-title admin-only pf-admin-h pf-mine">🛡️ Admin Settings</h3>
+    <div class="card pf-admin admin-only pf-mine">
       <h3 class="pf-sub">👥 Hire Employee</h3>
       <div class="toolbar" id="hireBar">
         <input type="text" id="newName" placeholder="Name + last initial, e.g. Dave S." maxlength="40">
@@ -2154,6 +2162,7 @@
   });
   $("#chatInput").addEventListener("input", (ev) => { const t = ev.target; t.style.height = ""; t.style.height = Math.min(t.scrollHeight, 90) + "px"; });
   $("#chatClose").addEventListener("click", closeChat);
+  $("#chatWho").addEventListener("click", () => { if (chatWith && byId(chatWith)) openProfile(chatWith); });
   $("#onlineList").addEventListener("click", (ev) => {
     const b = ev.target.closest("[data-chat]");
     if (b) { ev.stopPropagation(); openChat(b.dataset.chat); }
@@ -2445,7 +2454,7 @@
             <button class="btn green" data-act="saveEdit">Save</button>
           </div>
         </div>` : `
-        <h3><span class="nm">${avatarHTML(e, 34)}<span>${esc(e.name)}</span></span> <span class="acts">
+        <h3><span class="nm ${API_URL ? "link" : ""}" ${API_URL ? `data-act="profile" role="button" tabindex="0" title="View ${esc(e.name)}'s profile"` : ""}>${avatarHTML(e, 34)}<span>${esc(e.name)}</span></span> <span class="acts">
           <button class="btn ghost admin-only" data-act="remove" title="Remove employee">✕</button></span></h3>
         <div class="title">${esc(e.title || "Valued Team Member")}</div>`}
 
@@ -2576,6 +2585,15 @@
     if (ev.key === "Escape") { editingId = null; renderAll(); }
   });
 
+  // Click (or press Enter on) a name or photo to see that person's profile.
+  $("#empGrid").addEventListener("click", (ev) => {
+    const who = ev.target.closest('[data-act="profile"]');
+    if (who) openProfile(who.closest("[data-id]").dataset.id);
+  });
+  $("#empGrid").addEventListener("keydown", (ev) => {
+    const who = ev.target.closest('[data-act="profile"]');
+    if (who && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); openProfile(who.closest("[data-id]").dataset.id); }
+  });
   $("#empGrid").addEventListener("click", (ev) => {
     const btn = ev.target.closest("button[data-act]");
     if (!btn) return;
@@ -2859,8 +2877,19 @@
   // ---------- Top-right controls ----------
   $("#onlineBtn").addEventListener("click", (ev) => { ev.stopPropagation(); $("#onlinePop").hidden = !$("#onlinePop").hidden; });
   document.addEventListener("click", (ev) => { if (!ev.target.closest("#onlinePop")) $("#onlinePop").hidden = true; });
-  $("#profileBtn").addEventListener("click", () => showTab($("#panel-profile").classList.contains("active") ? lastTab : "profile"));
+  // pfView: whose profile is showing (null = your own)
+  let pfView = null;
+  function openProfile(id) {
+    pfView = me && id && id !== me.id ? id : null;
+    if ($("#panel-profile").classList.contains("active")) renderProfile(); else showTab("profile");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  $("#profileBtn").addEventListener("click", () => {
+    const open = $("#panel-profile").classList.contains("active");
+    if (open && !pfView) showTab(lastTab); else openProfile(null);
+  });
   $("#profileBack").addEventListener("click", () => showTab(lastTab));
+  $("#pfMessage").addEventListener("click", () => { if (pfView) openChat(pfView); });
 
   // ---------- Profile photos ----------
   // A photo is shrunk to a small square in the browser before saving, so the board stays quick to load.
@@ -2890,7 +2919,7 @@
   }
   function pickPhoto() { const e = me && byId(me.id); if (e) $("#pfPhotoFile").click(); }
   $("#pfPhotoBtn").addEventListener("click", pickPhoto);
-  $("#pfAvatar").addEventListener("click", pickPhoto);
+  $("#pfAvatar").addEventListener("click", () => { if (!pfView) pickPhoto(); });
   $("#pfPhotoFile").addEventListener("change", async (ev) => {
     const f = ev.target.files[0]; ev.target.value = "";
     const e = me && byId(me.id);
@@ -3035,19 +3064,25 @@
     if (!$("#panel-profile").classList.contains("active")) return;
     const body = $("#pfBody");
     if (!me) { body.innerHTML = ""; return; }
-    const e = byId(me.id), initials = me.name.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
+    if (pfView && (pfView === me.id || !byId(pfView))) pfView = null; // yourself, or someone who was let go
+    const other = !!pfView, e = byId(pfView || me.id);
+    $("#panel-profile").classList.toggle("viewing", other);
+    $("#pfMessage").hidden = !other;
     $("#pfAvatar").innerHTML = avatarHTML(e || { name: "Admin" }, 64);
-    $("#pfAvatar").classList.toggle("can", !!e);
-    $("#pfAvatar").title = e ? "Change your photo" : "";
+    $("#pfAvatar").classList.toggle("can", !!e && !other);
+    $("#pfAvatar").title = e && !other ? "Change your photo" : "";
     $("#pfPhotoBtn").hidden = !e; $("#pfPhotoRemove").hidden = !(e && e.avatar);
-    $("#pfName").textContent = me.name;
-    $("#pfTitle").textContent = me.id === "admin" ? "Built-in admin account" : (e && e.title) || "Valued Team Member";
+    $("#pfName").textContent = other ? e.name : me.name;
+    $("#pfTitle").textContent = !other && me.id === "admin" ? "Built-in admin account" : (e && e.title) || "Valued Team Member";
     if (me.admin) fillRenameBar();
     const form = $("#pfEdit");
-    form.hidden = !e;
-    if (e && !form.contains(document.activeElement)) { $("#pfEditName").value = e.name; $("#pfEditTitle").value = e.title || ""; }
+    form.hidden = !e || other;
+    if (e && !other && !form.contains(document.activeElement)) { $("#pfEditName").value = e.name; $("#pfEditTitle").value = e.title || ""; }
+    // wording: "you" on your own profile, their first name on someone else's
+    const first = e ? e.name.split(/\s+/)[0] : "", your = other ? `${first}'s` : "Your", yourL = other ? "their" : "your";
     if (!e) {
       $("#pfRank").innerHTML = "";
+      $("#panel-profile").classList.remove("viewing");
       body.innerHTML = `<div class="card empty-state">The admin login doesn't have stars or stats. Log in as yourself to see your own profile.</div>`;
       return;
     }
@@ -3086,7 +3121,7 @@
         <div class="card pf-card"><h3>⭐ Stars & Rewards</h3>
           <div class="pf-stats"><div><b>${e.gold}</b><small>gold stars</small></div><div><b>${e.plat}</b><small>platinum</small></div>
             <div><b>${owed}</b><small>${esc(many(owed, R.gold.name))} owed</small></div></div>
-          <div class="pf-line">${e.gold % R.gold.cost}/${R.gold.cost} toward your next ${esc(R.gold.icon)} ${esc(R.gold.name)}</div>
+          <div class="pf-line">${e.gold % R.gold.cost}/${R.gold.cost} toward ${yourL} next ${esc(R.gold.icon)} ${esc(R.gold.name)}</div>
           <div class="pf-line">Lifetime: ${e.beersClaimed} ${esc(many(e.beersClaimed, R.gold.name))} claimed · ${e.packsClaimed + e.mtgPacksClaimed} platinum prizes claimed</div>
         </div>
         <div class="card pf-card"><h3>🏓 Ping Pong</h3>
@@ -3100,18 +3135,18 @@
         </div>
         <div class="card pf-card"><h3>🎮 Arcade</h3>
           <div class="pf-stats"><div><b>${ar.w}</b><small>wins</small></div><div><b>${ar.l}</b><small>losses</small></div><div><b>${ar.d}</b><small>ties</small></div></div>
-          <div class="pf-line">${ar.w + ar.l + ar.d ? `Win rate ${pct(ar.w, ar.l)}` : `No games yet. <a href="#" data-goto="games">Challenge someone!</a>`}</div>
+          <div class="pf-line">${ar.w + ar.l + ar.d ? `Win rate ${pct(ar.w, ar.l)}` : `No games yet. <a href="#" data-goto="games">${other ? `Challenge ${esc(first)}!` : "Challenge someone!"}</a>`}</div>
         </div>
       </div>
-      <h3 class="section-title">🏅 Awards You Hold</h3>
-      <div class="card">${held.length ? `<div class="pf-awards">${held.map(a => `<span>${a.em} ${esc(a.title)}</span>`).join("")}</div>`
-        : '<div class="note" style="margin:0">None right now. Go earn one!</div>'}</div>
-      <h3 class="section-title">🎴 Your Pulls <small style="font-size:13px; font-weight:normal">${plural(pulls.length, "card")} · ${usd(pullValue) || "$0.00"}</small></h3>
+      <h3 class="section-title">🏅 ${other ? `Awards ${esc(first)} Holds` : "Awards You Hold"}</h3>
+      <div class="card">${held.length ? `<div class="pf-awards">${held.map(a => `<span>${blueStars(a.em)} ${esc(a.title)}</span>`).join("")}</div>`
+        : `<div class="note" style="margin:0">${other ? "None right now." : "None right now. Go earn one!"}</div>`}</div>
+      <h3 class="section-title">🎴 ${esc(your)} Pulls <small style="font-size:13px; font-weight:normal">${plural(pulls.length, "card")} · ${usd(pullValue) || "$0.00"}</small></h3>
       <div class="card">${pulls.length ? `<div class="pf-pulls">${pulls.slice(0, 24).map(p => `<a href="${esc(p.url || p.imageLarge)}" target="_blank" rel="noopener"
           title="${esc(p.name + (p.price ? " · " + usd(p.price) : ""))}"><img src="${esc(p.image || p.imageLarge)}" alt="${esc(p.name)}" loading="lazy"></a>`).join("")}</div>`
-        : '<div class="note" style="margin:0">No pulls logged yet. <a href="#" data-goto="pulls">Log one</a>.</div>'}</div>
-      <h3 class="section-title">📜 Recent Activity <small style="font-size:13px; font-weight:normal">You've handed out ${plural(given, "thing")} in the Hall of Records</small></h3>
-      <div class="card"><ul class="log feed">${mine.length ? mine.map(f => `<li><time>${fmt(f.t)}</time><br>${esc(f.msg)}</li>`).join("")
+        : `<div class="note" style="margin:0">No pulls logged yet.${other ? "" : ' <a href="#" data-goto="pulls">Log one</a>.'}</div>`}</div>
+      <h3 class="section-title">📜 Recent Activity <small style="font-size:13px; font-weight:normal">${other ? `${esc(first)} has` : "You've"} handed out ${plural(given, "thing")} in the Hall of Records</small></h3>
+      <div class="card"><ul class="log feed">${mine.length ? mine.map(f => `<li><time>${fmt(f.t)}</time><br>${blueStars(esc(f.msg))}</li>`).join("")
         : '<li class="empty-state">Nothing yet.</li>'}</ul></div>`;
   }
   $("#pfEdit").addEventListener("submit", (ev) => {
