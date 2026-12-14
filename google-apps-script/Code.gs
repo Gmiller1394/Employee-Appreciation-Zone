@@ -21,7 +21,8 @@ var SHEETS = {
   Games: ["id", "type", "status", "created", "updated", "date", "playerA", "playerB", "names", "winner", "stake", "paid", "state"],
   Settings: ["key", "value"],
   Chat: ["id", "t", "date", "from", "fromName", "to", "toName", "text", "readAt"],
-  Scores: ["id", "t", "date", "day", "game", "emp", "name", "score", "detail"]
+  Scores: ["id", "t", "date", "day", "game", "emp", "name", "score", "detail"],
+  Traffic: ["t", "date", "type", "who", "name", "device"]
 };
 // Columns stored as plain text so ids, names and scores are never turned into numbers, dates or formulas.
 var TEXT_COLS = {
@@ -33,11 +34,12 @@ var TEXT_COLS = {
   Games: ["id", "type", "status", "date", "playerA", "playerB", "names", "winner", "stake", "paid", "state"],
   Settings: ["key", "value"],
   Chat: ["id", "date", "from", "fromName", "to", "toName", "text"],
-  Scores: ["id", "date", "day", "game", "emp", "name", "detail"]
+  Scores: ["id", "date", "day", "game", "emp", "name", "detail"],
+  Traffic: ["date", "type", "who", "name", "device"]
 };
 
 // Bump this together with SCRIPT_VERSION in index.html. The page warns admins when they don't match.
-var SCRIPT_VERSION = "2026-12-13-autotheme";
+var SCRIPT_VERSION = "2026-12-14-traffic";
 
 var SESSION_DAYS = 30;
 var CACHE_SECONDS = 600;   // edits typed straight into the Sheet show up on the site within 10 minutes     // how long "stay logged in" lasts
@@ -64,8 +66,13 @@ function doPost(e) {
   var body;
   try { body = JSON.parse(e.postData.contents); } catch (err) { return json_({ error: "bad request" }); }
   try {
-    if (body.type === "login") return json_(login_(body));
-    if (body.type === "logout") { endSession_(body.token); return json_({ ok: true }); }
+    if (body.type === "login") { var res = login_(body); trafficLogin_(body, res); return json_(res); }
+    if (body.type === "logout") {
+      var out = session_(body.token);
+      endSession_(body.token);
+      if (out) logTraffic_("logout", out.who, body.device);
+      return json_({ ok: true });
+    }
     // The login page pings this while you type, so Google is awake and the board is cached by the time you press Clock in.
     // It returns nothing from the board.
     if (body.type === "warm") { loadState_(true); loadGames_(true); loadChat_(true); loadScores_(true); return json_({ ok: true }); }
@@ -73,7 +80,9 @@ function doPost(e) {
     var me = session_(body.token);
     if (!me) return json_({ error: "login" });
     switch (body.type) {
-      case "sync": return json_(reply_(me, loadState_(true)));
+      case "sync":
+        if (body.visit) logVisit_(me, body.device); // first refresh after the page opens = one visit
+        return json_(reply_(me, loadState_(true)));
       case "setPin": return json_(setPin_(me, body));
       case "op": return json_(op_(me, body.action));
       case "admin": return json_(admin_(me, body));
@@ -154,6 +163,10 @@ function permissionProblem_(me, action, state) {
       var p = (state.pulls || []).filter(function (x) { return x.id === action.id; })[0];
       return !p || me.admin || p.emp === self ? "" : "You can only remove your own pulls.";
     }
+    case "deleteMatch":
+      return me.admin ? "" : "Only the admin can delete ping pong scores.";
+    case "deleteMtgGame":
+      return me.admin ? "" : "Only the admin can delete Magic games.";
   }
   return "";
 }
@@ -192,7 +205,7 @@ function login_(body) {
   cache.remove(failKey);
   if (who !== "admin") { acct.lastLogin = Date.now(); saveAccount_(who, acct); }
 
-  if (!cache.get("cleaned")) { cleanupSessions_(); pruneChat_(state); cache.put("cleaned", "1", 21600); } // tidy expired sessions a few times a day, not every login
+  if (!cache.get("cleaned")) { cleanupSessions_(); pruneChat_(state); pruneTraffic_(); cache.put("cleaned", "1", 21600); } // tidy expired sessions a few times a day, not every login
   var token = Utilities.getUuid().replace(/-/g, "") + Utilities.getUuid().replace(/-/g, "");
   var sess = JSON.stringify({ who: who, exp: Date.now() + SESSION_DAYS * 864e5, v: acct.v || 0 });
   props.setProperty("sess_" + token, sess);
@@ -264,6 +277,8 @@ function admin_(me, body) {
   switch (body.cmd) {
     case "accounts":
       break;
+    case "traffic":
+      return { version: SCRIPT_VERSION, traffic: trafficReport_(state) };
     case "setTempPin": {
       if (!emp) return { error: "That person isn't on the board." };
       var pin = String(body.pin || "");
@@ -334,6 +349,91 @@ function hash_(salt, pin) {
       .map(function (b) { return ("0" + ((b + 256) % 256).toString(16)).slice(-2); }).join("");
   }
   return h;
+}
+
+// ---------- Site traffic (admin only) ----------
+// One row per visit, login, failed login and clock out, in the Traffic tab. Kept for 90 days.
+var TRAFFIC_KEEP_DAYS = 90;
+var DEVICES = ["phone", "tablet", "desktop"];
+function logTraffic_(type, who, device, typedName) {
+  try {
+    var state = loadState_(true), e = state.employees.filter(function (x) { return x.id === who; })[0];
+    var name = who === "admin" ? "Admin" : e ? e.name : String(typedName || "").slice(0, 40);
+    if (/^[=+\-@]/.test(name)) name = "'" + name; // typed names are shown as text in the Sheet, never run as formulas
+    var now = Date.now();
+    sheet_("Traffic").appendRow([now, Utilities.formatDate(new Date(now), Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm"),
+      type, who || "", name, DEVICES.indexOf(device) >= 0 ? device : "desktop"]);
+  } catch (err) {} // traffic is nice to have; it never blocks a login
+}
+function trafficLogin_(body, res) {
+  var device = body.device, typed = cleanName(body.name);
+  if (res.token && res.me) {
+    CacheService.getScriptCache().put("visit_" + res.me.id, "1", 120); // a reload right after clocking in isn't another visit
+    return logTraffic_("login", res.me.id, device);
+  }
+  if (res.error === "badlogin" || res.error === "locked" || res.error === "noname") {
+    var who = "", key = typed.toLowerCase();
+    if (key === "admin") who = "admin";
+    else {
+      var e = loadState_(true).employees.filter(function (x) { return cleanName(x.name).toLowerCase() === key; })[0];
+      if (e) who = e.id;
+    }
+    logTraffic_(res.error === "noname" ? "unknown" : res.error === "locked" ? "locked" : "failed", who, device, typed);
+  }
+}
+function logVisit_(me, device) {
+  var cache = CacheService.getScriptCache(), key = "visit_" + me.who;
+  if (cache.get(key)) return; // refreshing the page a few times in a row counts once
+  cache.put(key, "1", 120);
+  logTraffic_("visit", me.who, device);
+}
+function pruneTraffic_() {
+  try {
+    var sh = sheet_("Traffic"), n = sh.getLastRow() - 1;
+    if (n < 1) return;
+    var cutoff = Date.now() - TRAFFIC_KEEP_DAYS * 864e5, ts = sh.getRange(2, 1, n, 1).getValues(), old = 0;
+    while (old < ts.length && Number(ts[old][0]) < cutoff) old++;
+    if (old) sh.deleteRows(2, old);
+  } catch (err) {}
+}
+// The numbers behind the admin's traffic page: the last 30 days.
+function trafficReport_(state) {
+  var tz = Session.getScriptTimeZone(), now = Date.now(), since = now - 30 * 864e5;
+  var rows = readSheet_("Traffic").map(function (r) {
+    return { t: Number(r.t) || 0, type: String(r.type), who: String(r.who), name: String(r.name).replace(/^'/, ""), device: String(r.device) };
+  }).filter(function (r) { return r.t >= since; });
+  var day = function (t) { return Utilities.formatDate(new Date(t), tz, "yyyy-MM-dd"); };
+  var today = day(now), days = {}, hours = [], people = {}, devices = { phone: 0, tablet: 0, desktop: 0 };
+  for (var h = 0; h < 24; h++) hours.push(0);
+  for (var i = 29; i >= 0; i--) days[day(now - i * 864e5)] = { visits: 0, logins: 0, failed: 0, people: {} };
+  rows.forEach(function (r) {
+    var d = days[day(r.t)];
+    var seen = r.type === "visit" || r.type === "login";
+    if (d) {
+      if (seen) { d.visits++; if (r.who && r.who !== "admin") d.people[r.who] = 1; } // people = employees, not the admin login
+      if (r.type === "login") d.logins++;
+      if (r.type === "failed" || r.type === "unknown" || r.type === "locked") d.failed++;
+    }
+    if (seen) {
+      hours[Number(Utilities.formatDate(new Date(r.t), tz, "H")) || 0]++;
+      if (devices[r.device] != null) devices[r.device]++;
+      if (r.who) {
+        var p = people[r.who] = people[r.who] || { id: r.who, name: r.name, visits: 0, last: 0 };
+        p.visits++; p.last = Math.max(p.last, r.t); p.name = r.name || p.name;
+      }
+    }
+  });
+  var week = {};
+  Object.keys(days).slice(-7).forEach(function (k) { Object.keys(days[k].people).forEach(function (w) { week[w] = 1; }); });
+  var list = Object.keys(days).map(function (k) { var d = days[k]; return { day: k, visits: d.visits, logins: d.logins, failed: d.failed, people: Object.keys(d.people).length }; });
+  return {
+    tz: tz, today: today, days: list, hours: hours, devices: devices,
+    week: { people: Object.keys(week).length, visits: list.slice(-7).reduce(function (a, d) { return a + d.visits; }, 0),
+      failed: list.slice(-7).reduce(function (a, d) { return a + d.failed; }, 0) },
+    staff: state.employees.length,
+    top: Object.keys(people).map(function (k) { return people[k]; }).sort(function (a, b) { return b.visits - a.visits; }).slice(0, 10),
+    recent: rows.slice(-40).reverse().map(function (r) { return { t: r.t, type: r.type, name: r.name, device: r.device }; })
+  };
 }
 
 // ---------- Chat ----------
@@ -794,6 +894,7 @@ function readState_() {
   readSheet_("Settings").forEach(function (r) {
     if (String(r.key) === "theme" && THEMES.indexOf(String(r.value)) >= 0) settings.theme = String(r.value);
     if (String(r.key) === "themeLead" && THEME_LEADS.indexOf(Number(r.value)) >= 0) settings.lead = Number(r.value);
+    if (String(r.key) === "awards") { try { var aw = JSON.parse(String(r.value)); if (aw && typeof aw === "object") settings.awards = aw; } catch (e) {} }
     if (String(r.key) === "rewards") { try { settings.rewards = cleanRewards(JSON.parse(String(r.value))); } catch (e) {} }
   });
   return { employees: employees, matches: matches, feed: feed, pulls: pulls, mtgGames: mtgGames, settings: settings };
@@ -824,9 +925,12 @@ function saveState_(s) {
       playerNames: g.players.map(function (p) { return names([p.id]) + (p.deck ? " (" + p.deck + ")" : ""); }).join(", "),
       players: JSON.stringify(g.players) };
   }));
-  writeSheet_("Settings", [{ key: "theme", value: (s.settings && s.settings.theme) || "default" },
+  var settingRows = [{ key: "theme", value: (s.settings && s.settings.theme) || "default" },
     { key: "themeLead", value: s.settings && THEME_LEADS.indexOf(s.settings.lead) >= 0 ? s.settings.lead : 7 },
-    { key: "rewards", value: JSON.stringify(rewards(s)) }]);
+    { key: "rewards", value: JSON.stringify(rewards(s)) }];
+  // award history: only saved once it exists, so awards held before it began are labelled that way
+  if (s.settings && s.settings.awards) settingRows.push({ key: "awards", value: JSON.stringify(s.settings.awards) });
+  writeSheet_("Settings", settingRows);
   cachePut_("state", s);
 }
 
@@ -875,6 +979,8 @@ function nameProblem(employees, name, exceptId) {
   var n = cleanName(name);
   if (!n) return "Everyone needs a name.";
   if (n.length > 40) return "That name is too long (40 characters max).";
+  // "admin" is the built-in admin login, so nobody else can use it (or "Admin S.", "Administrator B.", and so on)
+  if (/^admin/.test(n.toLowerCase().replace(/[^a-z]/g, ""))) return "Nice try. “Admin” is reserved for the real admin. Pick another name.";
   var parts = n.split(" ");
   if (parts.length < 2 || !/[^\d.,'\u2019-]/.test(parts.slice(1).join(""))) return "Add a last name or last initial, like \u201cDave S.\u201d";
   var key = n.toLowerCase();
@@ -1025,6 +1131,20 @@ function applyOp(s, op) {
     case "deleteMatch":
       s.matches = s.matches.filter(function (m) { return m.id !== op.id; });
       break;
+    case "awardSince": { // remember when an award changed hands (shown on profile badges)
+      if (!s.settings) s.settings = {};
+      var aw = s.settings.awards && typeof s.settings.awards === "object" ? s.settings.awards : {};
+      var key = String(op.key || "").slice(0, 60);
+      var who = Array.isArray(op.who) ? op.who.map(String).slice(0, 4).sort() : [];
+      if (key) {
+        var cur = aw[key];
+        if (!who.length) delete aw[key];
+        else if (!cur || !Array.isArray(cur.who) || cur.who.join("+") !== who.join("+"))
+          aw[key] = { who: who, t: op.t === 0 ? 0 : Math.min(Number(op.t) || Date.now(), Date.now() + 60000) }; // 0 = held before tracking began
+        if (Object.keys(aw).length <= 40) s.settings.awards = aw;
+      }
+      break;
+    }
     case "reset": { // admin: wipe only the parts that were picked (names, titles, photos and settings always stay)
       var parts = Array.isArray(op.parts) ? op.parts : [];
       var has = function (k) { return parts.indexOf(k) >= 0; };
@@ -1036,6 +1156,7 @@ function applyOp(s, op) {
       if (has("mtg")) s.mtgGames = [];
       if (has("pulls")) s.pulls = [];
       if (has("feed")) s.feed = [];
+      if (s.settings) s.settings.awards = {}; // award history starts over
       break;
     }
     case "replace": {
@@ -1053,6 +1174,7 @@ function applyOp(s, op) {
         s.mtgGames = (n.mtgGames || []).map(cleanGame).filter(Boolean);
         if (n.settings && THEMES.indexOf(n.settings.theme) >= 0) s.settings.theme = n.settings.theme;
         if (n.settings && THEME_LEADS.indexOf(n.settings.lead) >= 0) s.settings.lead = n.settings.lead;
+        if (n.settings && n.settings.awards && typeof n.settings.awards === "object" && !Array.isArray(n.settings.awards)) s.settings.awards = n.settings.awards;
         if (n.settings && n.settings.rewards) s.settings.rewards = cleanRewards(n.settings.rewards);
       }
       break;
