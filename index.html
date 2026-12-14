@@ -606,7 +606,7 @@
   @keyframes bdBlink { 50% { background: #3a1212; box-shadow: none; } }
   .bd-badge.visitor .top { background: linear-gradient(90deg, #8b8378, #b5aca0); }
   #punchFx.deny .bd-check { background: #d64545; }
-  #punchFx.deny .pc-msg { font-size: 22px; line-height: 1.3; max-width: 560px; }
+  #punchFx.deny .pc-msg, .pc-msg.long { font-size: 22px; line-height: 1.3; max-width: 560px; }
   #punchFx.run.deny .bd-badge { animation: bdReject 2s cubic-bezier(.5,0,.3,1) both; }
   #punchFx.run.deny .bd-check { animation: bdCheck .45s 1.6s cubic-bezier(.3,1.6,.5,1) both, bdRingRed 1s 1.75s ease-out; }
   #punchFx.run.deny .pc-msg { animation: bdMsg .4s 1.5s both; }
@@ -1919,6 +1919,49 @@
   }
 
   // ---------- Punch-clock animation ----------
+  // Clock in / out jokes. {n} is the person's first name. A few only show up at certain times.
+  const CLOCKIN_JOKES = [
+    "Welcome back, {n}! The stapler missed you.",
+    "{n} has entered the building. Productivity is up 0.3%.",
+    "Clocked in! {n}, your chair has been keeping your seat warm.",
+    "Good to see you, {n}. The coffee is fresh(ish).",
+    "{n} is on the clock. Somebody alert the gold star committee.",
+    "Badge accepted. Welcome, {n}! Please look busy.",
+    "Clocked in! Remember, {n}: it's not a meeting, it's a “quick sync.”",
+    "Welcome, {n}! Your inbox has been waiting very patiently.",
+    "{n} is here! Quick, everyone pretend the ping pong table is a standing desk.",
+    "Access granted. {n}, the printer has been asking about you."
+  ];
+  const CLOCKOUT_JOKES = [
+    "Clocked out. See ya, {n}! Don't take the red stapler.",
+    "{n} has left the building. 🎤",
+    "Goodbye, {n}! Your desk will be here tomorrow. Probably.",
+    "Clocked out! {n}, go touch some grass.",
+    "Shift complete. {n} is now legally allowed to ignore emails.",
+    "See ya, {n}! What happens at the ping pong table stays at the ping pong table.",
+    "Clocked out. Rest up, {n}, those gold stars won't earn themselves.",
+    "Peace out, {n}! The printer will jam less without you. (It won't.)",
+    "{n} is off the clock. Out-of-office reply: activated. 🏖️",
+    "Clocked out! {n}, the coffee machine will remember this betrayal."
+  ];
+  function clockJoke(dir, name) {
+    const n = String(name || "").split(/\s+/)[0] || "friend", d = new Date(), h = d.getHours(), day = d.getDay();
+    const special = [];
+    if (dir === "in") {
+      if (day === 1 && h < 12) special.push("Clocked in on a Monday morning, {n}. Bravery noted. ⭐");
+      if (day === 5) special.push("It's Friday, {n}! Just a few more hours of looking productive.");
+      if (h < 8) special.push("{n} is here before 8? Who are you trying to impress?");
+      if (h >= 16) special.push("Clocking in at this hour, {n}? Bold strategy.");
+    } else {
+      if (day === 5 && h >= 12) special.push("Have a great weekend, {n}! See you Monday. (Sorry.)");
+      if (h < 12) special.push("Leaving already, {n}? Half day, huh? 👀");
+      if (h >= 18) special.push("Clocking out at this hour, {n}? Go home, you overachiever!");
+    }
+    // Situational jokes get a 50% chance, so the regular ones still show up on Fridays.
+    const joke = special.length && Math.random() < .5 ? pick(special) : loginJoke(dir === "in" ? CLOCKIN_JOKES : CLOCKOUT_JOKES);
+    return joke.split("{n}").join(n);
+  }
+
   // Clock in / out: your badge swipes through a card reader. Resolves when it's done (or skipped).
   function punchClock(dir, name) {
     return new Promise(resolve => {
@@ -1934,7 +1977,9 @@
       $("#pcScreen").classList.remove("bad");
       $("#pcLed").classList.remove("ok", "bad");
       $("#pcTop").textContent = "EMPLOYEE ZONE"; $("#pcBadge").classList.remove("visitor"); $("#pcCheck").textContent = "✓";
-      $("#pcMsg").textContent = dir === "in" ? `Clocked in. Welcome, ${name}!` : `Clocked out. See ya, ${name}!`;
+      const msg = clockJoke(dir, name);
+      $("#pcMsg").textContent = msg;
+      $("#pcMsg").classList.toggle("long", msg.length > 34);
       fx.hidden = false;
       fx.classList.remove("run", "show", "deny");
       void fx.offsetWidth; // restart the animation
@@ -1951,7 +1996,7 @@
         fx.classList.remove("show");
         setTimeout(() => { fx.hidden = true; fx.classList.remove("run"); resolve(); }, fade);
       };
-      timers.push(setTimeout(() => finish(280), 2800));
+      timers.push(setTimeout(() => finish(280), 3300));
       fx.onclick = () => finish(250); // click to skip
     });
   }
