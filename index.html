@@ -313,10 +313,14 @@
   .pf-badge.locked svg { filter: grayscale(1) brightness(1.15); opacity: .38; }
   .pf-badge.locked b { color: #a3978a; }
   .pf-badge.locked::after { content: "🔒"; position: absolute; top: 2px; right: calc(50% - 48px); font-size: 15px; }
-  .pf-badge .tip { position: absolute; left: 50%; bottom: calc(100% - 4px); transform: translateX(-50%); width: 190px; background: #2b2118; color: #fff; font-size: 12px;
-    padding: 7px 9px; border-radius: 6px; opacity: 0; pointer-events: none; transition: opacity .15s; z-index: 5; line-height: 1.35; }
-  .pf-badge:hover .tip, .pf-badge:focus .tip { opacity: 1; }
-  @media (max-width: 600px) { .pf-badges { grid-template-columns: repeat(3, 1fr); } .pf-badge svg { width: 84px; height: 84px; } }
+  .pf-badge .tip { display: none; position: absolute; left: 50%; bottom: calc(100% - 4px); transform: translateX(-50%); width: 190px; max-width: 80vw; background: #2b2118; color: #fff;
+    font-size: 12px; padding: 7px 9px; border-radius: 6px; pointer-events: none; z-index: 5; line-height: 1.35; }
+  .pf-badge:hover .tip, .pf-badge:focus .tip { display: block; }
+  @media (max-width: 600px) {
+    .pf-badges { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pf-badge svg { width: 84px; height: 84px; max-width: 100%; }
+    .pf-badge:nth-child(3n+1) .tip { left: 0; transform: none; }
+    .pf-badge:nth-child(3n) .tip { left: auto; right: 0; transform: none; }
+  }
 
   /* Looking at someone else's profile: hide your own account and admin sections */
   #panel-profile.viewing .pf-mine { display: none !important; }
@@ -944,6 +948,8 @@
   @media (prefers-reduced-motion: reduce) { .timecard.nope { animation: none; } }
 
   /* ---------- Site traffic (admin) ---------- */
+  html, body { overflow-x: clip; } /* the page never scrolls sideways, even if something is too wide */
+  #panel-profile, #pfBody, .tf-two > div, .pf-grid > * { min-width: 0; }
   .tf-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 18px; }
   .tf-tile { background: #fff8e1; border-radius: 8px; padding: 10px 12px; }
   .tf-tile small { display: block; color: var(--muted); font-size: 12.5px; }
@@ -959,9 +965,11 @@
   .tf-bar.today i { background: #2f5fa8; }
   .tf-bar.zero i { background: #e6dccb; }
   .tf-bar:hover i, .tf-bar:focus i { background: #1d4a8f; }
-  .tf-bar::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap; background: #2b2118; color: #fff;
-    font-size: 12px; padding: 5px 8px; border-radius: 5px; opacity: 0; pointer-events: none; transition: opacity .12s; z-index: 3; }
-  .tf-bar:hover::after, .tf-bar:focus::after { opacity: 1; }
+  /* bar tips only exist while hovered (a hidden tip still takes up room and can widen the page on phones) */
+  .tf-bar:hover::after, .tf-bar:focus::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap;
+    background: #2b2118; color: #fff; font-size: 12px; padding: 5px 8px; border-radius: 5px; pointer-events: none; z-index: 3; }
+  .tf-bar:nth-child(-n+6):hover::after, .tf-bar:nth-child(-n+6):focus::after { left: 0; transform: none; }
+  .tf-bar:nth-last-child(-n+6):hover::after, .tf-bar:nth-last-child(-n+6):focus::after { left: auto; right: 0; transform: none; }
   .tf-axis { display: flex; gap: 3px; padding: 4px 2px 0; font-size: 11px; color: var(--muted); }
   .tf-axis span { flex: 1; min-width: 4px; text-align: center; white-space: nowrap; overflow: visible; }
   .tf-two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
