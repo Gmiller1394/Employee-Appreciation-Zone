@@ -44,6 +44,96 @@
   header {
     text-align: center;
     padding: 28px 16px 10px;
+    position: relative;
+  }
+  /* Donation sticky note: pinned top right on wide screens, in the row of notes otherwise */
+  .donate-note { display: flex; flex-direction: column; gap: 4px; position: relative; width: 300px; max-width: 100%; padding: 16px 14px 12px; text-align: left;
+    background: var(--pbg, #ffd6e5); color: var(--ink); text-decoration: none; font-size: 13px; line-height: 1.4; transform: rotate(1.8deg);
+    box-shadow: 0 3px 0 rgba(0,0,0,.12), 0 8px 16px rgba(0,0,0,.2); transition: transform .15s, box-shadow .15s; }
+  .donate-note:hover, .donate-note:focus-visible { transform: rotate(0deg) translateY(-3px); box-shadow: 0 5px 0 rgba(0,0,0,.12), 0 12px 22px rgba(0,0,0,.25); outline: none; }
+  .donate-note[hidden], .donate-foot[hidden] { display: none !important; }
+  .donate-note b { font-family: Georgia, serif; font-size: 17px; color: var(--pa, #a3123f); }
+  /* the note's button: a pill in the note's accent color */
+  .donate-note em, .donate-foot em { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; font: bold 13.5px system-ui, sans-serif;
+    font-style: normal; color: #fff; background: var(--pa, #a3123f); padding: 7px 14px; border-radius: 999px; text-decoration: none; white-space: nowrap;
+    box-shadow: 0 2px 0 rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.25); letter-spacing: .2px; transition: filter .12s, transform .12s; }
+  .donate-note:hover em, .donate-note:focus-visible em, .donate-foot:hover em, .donate-foot:focus-visible em { filter: brightness(1.15); transform: translateY(-1px); }
+  .donate-note:active em, .donate-foot:active em { transform: translateY(1px); box-shadow: 0 1px 0 rgba(0,0,0,.25); }
+  .donate-foot em { align-self: center; font-size: 15px; padding: 9px 20px; }
+  .pr-link small { margin-top: 3px; }
+  .donate-note:not([href]) { cursor: default; }
+  .donate-note:not([href]) em, .donate-foot:not([href]) em { display: none; }
+  .pr-cta { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+  .pr-cta .pr-link { display: flex; flex-direction: column; min-width: 0; }
+  .pr-head { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .pr-head b { min-width: 0; overflow-wrap: anywhere; line-height: 1.15; }
+  .donate-note .pin { top: -9px; }
+  .donate-note small, .donate-foot small { font-size: 11.5px; color: var(--pa, #7a4a5c); opacity: .8; overflow-wrap: anywhere; }
+  /* the note's picture or logo sits beside the title (it hides itself if it can't load) */
+  .dn-logo { display: block; flex: none; max-width: 84px; max-height: 42px; width: auto; height: auto; object-fit: contain; }
+  .donate-foot .dn-logo { max-width: 110px; max-height: 50px; }
+  /* Holiday trim around the sticky note: a string of lights / dots in the theme's colors, plus a sticker in two corners */
+  .pn-deco { display: none; position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+  body[class*="theme-"] .pn-deco { display: block; }
+  .pn-deco::before, .pn-deco::after { content: ""; position: absolute; filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
+  .pn-deco::before { left: 2px; right: 2px; top: -6px; bottom: -6px;
+    background: radial-gradient(circle, var(--d1) 0 3.5px, transparent 4.5px) 0 0 / 88px 12px repeat-x,
+      radial-gradient(circle, var(--d2) 0 3.5px, transparent 4.5px) 22px 0 / 88px 12px repeat-x,
+      radial-gradient(circle, var(--d3) 0 3.5px, transparent 4.5px) 44px 0 / 88px 12px repeat-x,
+      radial-gradient(circle, var(--d4) 0 3.5px, transparent 4.5px) 66px 0 / 88px 12px repeat-x,
+      radial-gradient(circle, var(--d3) 0 3.5px, transparent 4.5px) 11px 100% / 88px 12px repeat-x,
+      radial-gradient(circle, var(--d4) 0 3.5px, transparent 4.5px) 33px 100% / 88px 12px repeat-x,
+      radial-gradient(circle, var(--d1) 0 3.5px, transparent 4.5px) 55px 100% / 88px 12px repeat-x,
+      radial-gradient(circle, var(--d2) 0 3.5px, transparent 4.5px) 77px 100% / 88px 12px repeat-x,
+      linear-gradient(var(--dw), var(--dw)) 0 4px / 100% 1.5px no-repeat, linear-gradient(var(--dw), var(--dw)) 0 calc(100% - 4px) / 100% 1.5px no-repeat; }
+  .pn-deco::after { top: 14px; bottom: 14px; left: -6px; right: -6px;
+    background: radial-gradient(circle, var(--d2) 0 3.5px, transparent 4.5px) 0 0 / 12px 88px repeat-y,
+      radial-gradient(circle, var(--d3) 0 3.5px, transparent 4.5px) 0 22px / 12px 88px repeat-y,
+      radial-gradient(circle, var(--d4) 0 3.5px, transparent 4.5px) 0 44px / 12px 88px repeat-y,
+      radial-gradient(circle, var(--d1) 0 3.5px, transparent 4.5px) 0 66px / 12px 88px repeat-y,
+      radial-gradient(circle, var(--d4) 0 3.5px, transparent 4.5px) 100% 11px / 12px 88px repeat-y,
+      radial-gradient(circle, var(--d1) 0 3.5px, transparent 4.5px) 100% 33px / 12px 88px repeat-y,
+      radial-gradient(circle, var(--d2) 0 3.5px, transparent 4.5px) 100% 55px / 12px 88px repeat-y,
+      radial-gradient(circle, var(--d3) 0 3.5px, transparent 4.5px) 100% 77px / 12px 88px repeat-y,
+      linear-gradient(var(--dw), var(--dw)) 4px 0 / 1.5px 100% no-repeat, linear-gradient(var(--dw), var(--dw)) calc(100% - 4px) 0 / 1.5px 100% no-repeat; }
+  .pn-deco i { position: absolute; font-style: normal; font-size: 24px; line-height: 1; filter: drop-shadow(0 2px 2px rgba(0,0,0,.3)); }
+  .pn-deco i::before { content: var(--c1, ""); }
+  .pn-deco .pn-c1 { top: -14px; left: -12px; transform: rotate(-14deg); }
+  .pn-deco .pn-c2 { bottom: -12px; right: -10px; transform: rotate(10deg); }
+  .pn-deco .pn-c2::before { content: var(--c2, ""); }
+  .pn-deco { --dw: transparent; }
+  body.theme-christmas .pn-deco { --d1: #ff3b3b; --d2: #ffd84d; --d3: #3bd16f; --d4: #4da3ff; --dw: #24402a; --c2: "🎁"; }
+  body.theme-snow .pn-deco { --d1: #fff; --d2: #cfe6ff; --d3: #fff; --d4: #9cc8ec; --c1: "❄️"; --c2: "⛄"; }
+  body.theme-easter .pn-deco { --d1: #ff9cc6; --d2: #ffe27a; --d3: #9be8b4; --d4: #c3abff; --c1: "🐣"; --c2: "🌷"; }
+  body.theme-halloween .pn-deco { --d1: #ff7a00; --d2: #a35bff; --d3: #ff9d2e; --d4: #6fd36f; --dw: #2b0f3a; --c1: "🕸️"; --c2: "🎃"; }
+  body.theme-newyear .pn-deco { --d1: #d4af37; --d2: #e6e6e6; --d3: #ff5ea8; --d4: #5ec8ff; --c1: "🎉"; --c2: "🥂"; }
+  body.theme-valentine .pn-deco { --d1: #e0245e; --d2: #ffb3c9; --d3: #fff; --d4: #ff6f97; --c1: "💘"; --c2: "🌹"; }
+  body.theme-stpatrick .pn-deco { --d1: #1f8a43; --d2: #f5c518; --d3: #6fd38a; --d4: #f5c518; --c1: "☘️"; --c2: "🌈"; }
+  body.theme-july4 .pn-deco { --d1: #b22234; --d2: #fff; --d3: #3c5bd6; --d4: #fff; --c1: "🎆"; --c2: "⭐"; }
+  body.theme-oktoberfest .pn-deco { --d1: #1e5aa8; --d2: #fff; --d3: #1e5aa8; --d4: #fff; --c1: "🥨"; --c2: "🍺"; }
+  body.theme-thanksgiving .pn-deco { --d1: #b5521b; --d2: #e8a33a; --d3: #7a4a1f; --d4: #d9772f; --c1: "🍂"; --c2: "🦃"; }
+  /* the light-up themes twinkle */
+  body:is(.theme-christmas, .theme-halloween, .theme-newyear, .theme-july4) .pn-deco::before { animation: twinkle 1.4s steps(2) infinite; }
+  body:is(.theme-christmas, .theme-halloween, .theme-newyear, .theme-july4) .pn-deco::after { animation: twinkle 1.4s steps(2) infinite .7s; }
+  @keyframes twinkle { 0% { opacity: 1; } 100% { opacity: .55; } }
+  @media (prefers-reduced-motion: reduce) { .pn-deco::before, .pn-deco::after { animation: none !important; } }
+  /* the phone footer is a full-width band: lights along the top only */
+  .donate-foot { position: relative; }
+  .donate-foot .pn-deco::after, .donate-foot .pn-deco::before { bottom: auto; height: 12px; }
+  .donate-foot .pn-deco::after { display: none; }
+  .donate-foot .pn-deco .pn-c1 { top: 8px; left: 10px; } .donate-foot .pn-deco .pn-c2 { bottom: 8px; right: 12px; }
+  .donate-foot { display: none; }
+  @media (max-width: 700px) {
+    .donate-note { display: none; }
+    .donate-foot { display: flex; flex-direction: column; gap: 4px; margin: 26px 0 0; padding: 16px 18px 18px; background: var(--pbg, #ffd6e5); color: var(--ink);
+      text-decoration: none; font-size: 14px; line-height: 1.45; text-align: center; border-top: 3px dashed var(--pa, #f3a3bf); box-shadow: 0 -2px 8px rgba(0,0,0,.08); }
+    .donate-foot b { font-family: Georgia, serif; font-size: 18px; color: var(--pa, #a3123f); }
+    .donate-foot .pr-cta, .donate-foot .pr-head { justify-content: center; }
+    .donate-foot .pr-link { align-items: center; }
+  }
+  @media (min-width: 1440px) {
+    .donate-note { position: absolute; top: 64px; right: 26px; width: 210px; transform: rotate(3.5deg); z-index: 2; }
+    .donate-note .dn-logo { max-width: 64px; max-height: 34px; }
   }
   .banner {
     display: inline-block;
@@ -730,7 +820,7 @@
   }
   /* ---------- Top-right controls ---------- */
   @media (min-width: 701px) { header { padding-top: 52px; } }
-  .topright { position: absolute; top: 10px; right: 12px; z-index: 40; display: flex; gap: 6px; align-items: center; }
+  .topright { position: absolute; top: calc(10px + var(--warn-h, 0px)); right: 12px; z-index: 40; /* drops below the out-of-date banner */ display: flex; gap: 6px; align-items: center; }
   .topright[hidden] { display: none; }
   .tr-btn { font: inherit; font-size: 13px; font-weight: bold; border: none; cursor: pointer; background: rgba(255,253,244,.92); color: var(--ink);
     padding: 6px 10px; border-radius: 16px; box-shadow: 0 2px 6px rgba(0,0,0,.2); display: inline-flex; gap: 5px; align-items: center; line-height: 1.1; }
@@ -853,7 +943,7 @@
   .promo .cp { font-size: 38px; }
   .chess-moves { display: flex; flex-wrap: wrap; gap: 4px 12px; list-style: none; padding: 8px 10px; margin: 10px 0 0; max-height: 110px; overflow-y: auto;
     background: #fff; border-radius: 6px; font-family: "Courier New", monospace; font-size: 13px; box-shadow: inset 0 0 0 1px #eadfc6; }
-  .script-warn { position: relative; z-index: 45; background: #fff0c4; color: #5a3d00; border-bottom: 3px solid #e0a800; padding: 10px 16px;
+  .script-warn { position: relative; z-index: 20; /* under the top-right buttons and the phone bar */ background: #fff0c4; color: #5a3d00; border-bottom: 3px solid #e0a800; padding: 10px 16px;
     font-size: 14px; line-height: 1.45; text-align: center; }
   .script-warn[hidden] { display: none; }
   .script-warn code { background: rgba(0,0,0,.07); padding: 1px 5px; border-radius: 3px; }
@@ -1000,6 +1090,32 @@
   /* admin's own profile: Change PIN and Clock out sit on the right */
   #panel-profile.builtin-admin .pf-account .pf-buttons { justify-content: flex-end; }
   @media (max-width: 700px) { .tf-two { grid-template-columns: 1fr; } .tf-chart { height: 100px; } .tf-axis span:not(.show) { visibility: hidden; } }
+
+  /* ---------- Sticky note editor (admin) ---------- */
+  #promoPanel .card { width: min(860px, 100%); }
+  .pe-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .pe-form { display: flex; flex-direction: column; gap: 10px; }
+  .pe-form label { display: flex; flex-direction: column; gap: 4px; font-weight: bold; font-size: 14px; }
+  .pe-form input[type=text], .pe-form input[type=url], .pe-form textarea { font: inherit; font-weight: normal; font-size: 15px; padding: 8px 10px; border: 2px solid #d8c9a8; border-radius: 4px; background: #fff; }
+  .pe-form textarea { resize: vertical; min-height: 84px; }
+  .pe-form small { font-weight: normal; color: var(--muted); font-size: 12px; }
+  .pe-switch { flex-direction: row !important; align-items: center; gap: 8px !important; }
+  .pe-switch input { width: 18px; height: 18px; accent-color: var(--green); }
+  .pe-pic { display: flex; flex-direction: column; gap: 6px; font-weight: bold; font-size: 14px; }
+  .pe-pic .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-start; }
+  .pe-pic .row .btn { flex: none; margin: 0; }
+  .pe-pic img { max-width: 90px; max-height: 44px; object-fit: contain; background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0/10px 10px; border-radius: 3px; }
+  .pe-colors { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; font-weight: bold; font-size: 14px; }
+  .pe-crow { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+  .pe-crow + .pe-crow { padding-left: 49px; } /* line up under the swatches */
+  .pe-colors button { width: 32px; height: 32px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px #d8c9a8; cursor: pointer; padding: 0; }
+  .pe-colors button.on { box-shadow: 0 0 0 3px var(--ink); }
+  .pe-colors button.pe-theme { width: auto; height: 34px; padding: 0 14px; border-radius: 16px; font: bold 12.5px system-ui, sans-serif; white-space: nowrap; }
+  .pe-preview { background: var(--cork, #c8a074); border-radius: 8px; padding: 22px 14px 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .pe-preview > small { color: #fff; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; font-size: 11px; align-self: flex-start; }
+  .pe-preview .donate-note { position: relative !important; top: auto !important; right: auto !important; display: flex !important; width: 230px; }
+  .pe-preview.off .donate-note { opacity: .45; }
+  @media (max-width: 700px) { .pe-grid { grid-template-columns: 1fr; } }
 
   /* ---------- Reset picker ---------- */
   .rs-presets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
@@ -1191,6 +1307,35 @@
   </div>
 </div>
 
+<div class="modal" id="promoPanel" hidden>
+  <div class="card" style="position:relative">
+    <button class="btn ghost close" id="promoClose" title="Close">✕</button>
+    <h2>📌 Sticky Note</h2>
+    <p class="note" style="margin-top:0">Shown in the top right on big screens, in the row of notes on smaller ones, and as a footer on phones.</p>
+    <div class="pe-grid">
+      <form class="pe-form" id="peForm" autocomplete="off">
+        <label class="pe-switch"><input type="checkbox" id="peOn"> Show the sticky note</label>
+        <label>Title<input type="text" id="peTitle" maxlength="40" placeholder="e.g. Help Archie"></label>
+        <label>Message<textarea id="peText" maxlength="300" rows="4" placeholder="A sentence or two about it"></textarea><small id="peCount"></small></label>
+        <label>Link (where the button goes)<input type="url" id="peUrl" maxlength="500" placeholder="https://…"><small>Leave empty for a note with no button.</small></label>
+        <label>Button text<input type="text" id="peButton" maxlength="30" placeholder="e.g. Donate"></label>
+        <div class="pe-pic">Picture or logo <small style="font-weight:normal">Shown next to the title.</small>
+          <div class="row"><img id="pePicThumb" alt="" hidden><button type="button" class="btn" id="pePicUpload">📷 Upload</button>
+            <button type="button" class="btn ghost" id="pePicRemove">Remove</button><input type="file" id="pePicFile" accept="image/*" hidden></div>
+          <input type="url" id="pePicUrl" maxlength="500" placeholder="…or paste a picture's web address (https://…)" style="font:inherit; font-weight:normal; font-size:15px; padding:8px 10px; border:2px solid #d8c9a8; border-radius:4px">
+        </div>
+        <div class="pe-colors" id="peColors">Color</div>
+      </form>
+      <div class="pe-preview" id="pePreviewBox"><small>Preview</small><div id="pePreview"></div></div>
+    </div>
+    <div class="game-btns" style="flex-wrap:wrap">
+      <button class="btn ghost" type="button" id="peDefault">Restore Archie's note</button>
+      <button class="btn ghost" type="button" id="peCancel">Cancel</button>
+      <button class="btn green" type="button" id="peSave">Save</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal" id="rewardsPanel" hidden>
   <div class="card" style="position:relative">
     <button class="btn ghost close" id="rewardsClose" title="Close">✕</button>
@@ -1274,6 +1419,8 @@
     <div class="rate" id="ratePlat"></div>
     <div class="rate" id="rateTrade"></div>
     <div class="rate">🏓 Ping Pong glory = priceless</div>
+    <!-- Sticky note (the admin edits it from their profile: 📌 Sticky Note) -->
+    <a class="donate-note" id="promoNote" target="_blank" rel="noopener" hidden></a>
   </div>
 </header>
   <nav class="tabs">
@@ -1535,6 +1682,7 @@
           <button class="btn" id="adminBtn">🛡️ Logins &amp; PINs</button>
           <button class="btn" id="rewardsBtn">🎁 Rewards</button>
           <button class="btn" id="themeBtn">🎨 Theme</button>
+          <button class="btn" id="promoBtn">📌 Sticky Note</button>
           <button class="btn" id="resetBtn2">🔄 Reset…</button>
         </div>
       </div>
@@ -1582,6 +1730,8 @@
   </section>
 </main>
 
+<!-- On phones the sticky note becomes a footer -->
+<a class="donate-foot" id="promoFoot" target="_blank" rel="noopener" hidden></a>
 <footer>
   <span id="syncStatus"></span> ·
   <button class="btn ghost admin-only" id="rewardsBtn2">🎁 Rewards</button>
@@ -1599,12 +1749,12 @@
   // =====================================================================
   // GOOGLE SHEETS SYNC: paste your Apps Script Web App URL between the quotes.
   // See README.md for setup. Leave it "" to save in this browser only.
-  const API_URL = "https://script.google.com/macros/s/AKfycbzco-PvRdiletJ1PzSaPLfc-6AL5wMNd9fk47jvtU07zk6ObKyrzjHDUgIfIcTeiZtH/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbysRj6YGgVotEv-QwOENbaRmzWDPDLn75vy5OdttLUwddqaGS-JWRsz8ykuoBdDYkJt/exec";
   // =====================================================================
 
   const KEY = "employee-appreciation-zone-v1";
   // Must match SCRIPT_VERSION in google-apps-script/Code.gs. If it doesn't, admins see a warning to redeploy.
-  const SCRIPT_VERSION = "2026-12-14-traffic";
+  const SCRIPT_VERSION = "2026-12-14-sticky2";
 
   // ===== Shared update logic (identical copy in index.html and google-apps-script/Code.gs) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -1614,6 +1764,26 @@
     plat: [{ name: "Pokémon Booster Pack", icon: "⚡", price: 4.99 }, { name: "Magic Booster Pack", icon: "🧙", price: 4.99 }],
     trade: 10
   };
+  // ---------- Sticky note (admin-configurable; starts as the Archie's Armor fundraiser) ----------
+  var PROMO_COLORS = ["theme", "pink", "yellow", "blue", "green", "orange", "purple", "white"]; // "theme" follows the site theme
+  function defaultPromo() {
+    return { on: true, title: "Help Archie",
+      text: "Archie has a nano-rare gene variant. His family is raising money for the care that comes with a custom treatment made just for him.",
+      url: "https://www.archiesarmor.com/#donate", button: "Donate",
+      image: "https://www.archiesarmor.com/assets/archies-armor-logo-web.png", color: "pink" };
+  }
+  function cleanPromo(p) {
+    if (!p || typeof p !== "object") return defaultPromo();
+    var str = function (v, max) { return String(v == null ? "" : v).replace(/[\u0000-\u0009\u000b-\u001f]/g, "").trim().slice(0, max); };
+    var url = str(p.url, 500), image = String(p.image || "").trim();
+    if (url && !/^https?:\/\/[^\s"'<>]+$/i.test(url)) url = ""; // web links only
+    if (!(/^https:\/\/[^\s"'<>]+$/i.test(image) && image.length <= 500) &&
+        !(/^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+\/=]+$/i.test(image) && image.length <= 60000)) image = ""; // a web picture or a small upload
+    return { on: p.on !== false, title: str(p.title, 40), text: str(p.text, 300), url: url, button: str(p.button, 30) || "Learn more",
+      image: image, color: PROMO_COLORS.indexOf(p.color) >= 0 ? p.color : "yellow" };
+  }
+  function promo(s) { return (s && s.settings && s.settings.promo) || defaultPromo(); }
+
   function cleanRewards(r) {
     r = r || {};
     var d = DEFAULT_REWARDS, g = r.gold || {};
@@ -1771,6 +1941,9 @@
       case "setRewards":
         s.settings.rewards = cleanRewards(op.rewards);
         break;
+      case "setPromo":
+        s.settings.promo = cleanPromo(op.promo);
+        break;
       case "setTheme":
         if (THEMES.indexOf(op.theme) >= 0) s.settings.theme = op.theme;
         if (THEME_LEADS.indexOf(op.lead) >= 0) s.settings.lead = op.lead;
@@ -1843,6 +2016,7 @@
           if (n.settings && THEMES.indexOf(n.settings.theme) >= 0) s.settings.theme = n.settings.theme;
           if (n.settings && THEME_LEADS.indexOf(n.settings.lead) >= 0) s.settings.lead = n.settings.lead;
           if (n.settings && n.settings.awards && typeof n.settings.awards === "object" && !Array.isArray(n.settings.awards)) s.settings.awards = n.settings.awards;
+          if (n.settings && n.settings.promo) s.settings.promo = cleanPromo(n.settings.promo);
           if (n.settings && n.settings.rewards) s.settings.rewards = cleanRewards(n.settings.rewards);
         }
         break;
@@ -1936,6 +2110,12 @@
   let online = [];        // ids of people with the page open right now
   try { localStorage.removeItem(KEY + "-passcode"); } catch (e) {} // left over from the old shared passcode
   document.getElementById("scriptWarnWant").textContent = SCRIPT_VERSION;
+  // Keep the top-right buttons below the out-of-date banner (on phones they sit in the app bar, which comes before it)
+  function fitScriptWarn() {
+    const w = document.getElementById("scriptWarn");
+    document.body.style.setProperty("--warn-h", w.hidden ? "0px" : w.offsetHeight + "px");
+  }
+  window.addEventListener("resize", fitScriptWarn);
   const STATUS = {
     local: "💾 Saved in this browser only",
     loading: "⏳ Loading from Google Sheets…",
@@ -2154,6 +2334,7 @@
     if (!res || !("state" in res || "counts" in res)) return;
     const stale = res.version !== SCRIPT_VERSION;
     $("#scriptWarn").hidden = !(stale && me && me.admin);
+    fitScriptWarn();
     $("#scriptWarnLive").textContent = res.version || "an older version";
   }
 
@@ -5373,6 +5554,120 @@
   }
   $("#pfBody").addEventListener("click", (ev) => { if (ev.target.closest("#trafficRefresh")) { trafficAt = 0; loadTraffic(); } });
 
+  // ---------- 📌 Sticky note (the admin edits it from their profile) ----------
+  const PROMO_PALETTE = { pink: ["#ffd6e5", "#a3123f"], yellow: ["#fff3a8", "#7a5200"], blue: ["#d6ebff", "#1d4f91"], green: ["#d8f5d0", "#1f6b35"],
+    orange: ["#ffe0c2", "#a34a00"], purple: ["#e8dcff", "#5b2a9e"], white: ["#fffdf4", "#2b2118"] };
+  // "Match theme": the note takes the colors of whichever theme is showing
+  const THEME_PROMO = { default: ["#fff3a8", "#c0392b"], christmas: ["#e3f4e5", "#c62828"], snow: ["#e4f1fc", "#1e5aa8"], easter: ["#f6ecff", "#c2417f"],
+    halloween: ["#fff3e0", "#c45200"], newyear: ["#f8f0d8", "#7a5c12"], valentine: ["#ffe3ec", "#c81d54"], stpatrick: ["#e1f5e4", "#1f7a3c"],
+    july4: ["#eaf0ff", "#b22234"], oktoberfest: ["#e6f1fc", "#1e5aa8"], thanksgiving: ["#fbeedd", "#a6481a"] };
+  const promoColors = (c) => c === "theme" ? (THEME_PROMO[currentTheme] || THEME_PROMO.default) : (PROMO_PALETTE[c] || PROMO_PALETTE.yellow);
+  const domainOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return ""; } };
+  function promoInner(p, withPin) {
+    const img = p.image ? `<img class="dn-logo" src="${esc(p.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
+    const dom = domainOf(p.url);
+    return '<span class="pn-deco" aria-hidden="true"><i class="pn-c1"></i><i class="pn-c2"></i></span>'
+      + (withPin ? '<span class="pin" aria-hidden="true"></span>' : "")
+      + (img || p.title ? `<span class="pr-head">${img}${p.title ? `<b>${esc(p.title)}</b>` : ""}</span>` : "") + (p.text ? `<span>${esc(p.text)}</span>` : "")
+      + (p.url ? `<span class="pr-cta">${p.url ? `<span class="pr-link"><em>${esc(p.button || "Learn more")} →</em>${dom ? `<small>${esc(dom)}</small>` : ""}</span>` : ""}</span>` : "");
+  }
+  function paintPromo(el, p, withPin) {
+    const [bg, accent] = promoColors(p.color);
+    el.style.setProperty("--pbg", bg); el.style.setProperty("--pa", accent);
+    if (p.url) el.setAttribute("href", p.url); else el.removeAttribute("href");
+    el.setAttribute("aria-label", [p.title, p.url ? `${p.button || "Learn more"} (opens in a new tab)` : ""].filter(Boolean).join(": "));
+    const html = promoInner(p, withPin);
+    if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; } // don't reload the picture on every refresh
+  }
+  function renderPromo() {
+    const p = promo(state);
+    const show = p.on && (p.title || p.text || p.url || p.image);
+    $("#promoNote").hidden = $("#promoFoot").hidden = !show;
+    if (!show) return;
+    paintPromo($("#promoNote"), p, true);
+    paintPromo($("#promoFoot"), p, false);
+  }
+
+  // The editor
+  let promoDraft = null;
+  function openPromo() {
+    if (!canSetTheme()) { toast("Admins only"); return; }
+    promoDraft = { ...promo(state) };
+    $("#peOn").checked = promoDraft.on; $("#peTitle").value = promoDraft.title; $("#peText").value = promoDraft.text;
+    $("#peUrl").value = promoDraft.url; $("#peButton").value = promoDraft.button;
+    $("#pePicUrl").value = /^https:/.test(promoDraft.image) ? promoDraft.image : "";
+    $("#promoPanel").hidden = false;
+    drawPromoEditor();
+  }
+  function drawPromoEditor() {
+    const d = promoDraft;
+    $("#peCount").textContent = `${d.text.length}/300`;
+    const [tbg, tac] = promoColors("theme");
+    $("#peColors").innerHTML = '<div class="pe-crow">Color ' + Object.entries(PROMO_PALETTE).map(([k, [bg]]) =>
+      `<button type="button" data-color="${k}" class="${d.color === k ? "on" : ""}" style="background:${bg}" title="${k}" aria-label="${k}"></button>`).join("") + "</div>"
+      + `<div class="pe-crow"><button type="button" data-color="theme" class="pe-theme ${d.color === "theme" ? "on" : ""}" style="background:${tbg};color:${tac}"
+      title="Uses the colors of whichever theme is showing, and changes when the theme does">🎨 Match theme</button></div>`;
+    $("#pePicThumb").hidden = !d.image; if (d.image) $("#pePicThumb").src = d.image;
+    $("#pePicRemove").hidden = !d.image;
+    const clean = cleanPromo(d);
+    $("#pePreviewBox").classList.toggle("off", !clean.on);
+    $("#pePreview").innerHTML = '<a class="donate-note" id="pePreviewNote" target="_blank" rel="noopener"></a>';
+    paintPromo($("#pePreviewNote"), clean, true);
+  }
+  const peField = (id, key) => $(id).addEventListener("input", () => { promoDraft[key] = $(id).value; drawPromoEditor(); });
+  peField("#peTitle", "title"); peField("#peText", "text"); peField("#peUrl", "url"); peField("#peButton", "button");
+  $("#peOn").addEventListener("change", () => { promoDraft.on = $("#peOn").checked; drawPromoEditor(); });
+  $("#pePicUrl").addEventListener("input", () => {
+    const v = $("#pePicUrl").value.trim();
+    if (!v || /^https:\/\//i.test(v)) { promoDraft.image = v; drawPromoEditor(); }
+  });
+  $("#peColors").addEventListener("click", (ev) => { const b = ev.target.closest("[data-color]"); if (b) { promoDraft.color = b.dataset.color; drawPromoEditor(); } });
+  $("#pePicUpload").addEventListener("click", () => $("#pePicFile").click());
+  $("#pePicRemove").addEventListener("click", () => { promoDraft.image = ""; $("#pePicUrl").value = ""; drawPromoEditor(); });
+  // Uploaded pictures are shrunk to fit beside the button and stored in the Sheet (kept under ~45 KB).
+  $("#pePicFile").addEventListener("change", () => {
+    const f = $("#pePicFile").files[0]; $("#pePicFile").value = "";
+    if (!f) return;
+    if (!/^image\//.test(f.type)) { toast("That isn't a picture."); return; }
+    const img = new Image(), url = URL.createObjectURL(f);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let scale = Math.min(1, 360 / img.width, 180 / img.height), data = "";
+      for (let tries = 0; tries < 6; tries++) {
+        const c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(img.width * scale)); c.height = Math.max(1, Math.round(img.height * scale));
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        data = c.toDataURL("image/png");
+        if (data.length > 45000) { const w = c.toDataURL("image/webp", .85); if (/^data:image\/webp/.test(w)) data = w; }
+        if (data.length > 45000) data = c.toDataURL("image/jpeg", .85);
+        if (data.length <= 45000) break;
+        scale *= .75;
+      }
+      if (data.length > 58000) { toast("That picture is too detailed. Try a smaller one."); return; }
+      promoDraft.image = data; $("#pePicUrl").value = ""; drawPromoEditor();
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); toast("Couldn't open that picture."); };
+    img.src = url;
+  });
+  $("#peDefault").addEventListener("click", () => { promoDraft = defaultPromo(); openPromoFields(); });
+  function openPromoFields() {
+    $("#peOn").checked = promoDraft.on; $("#peTitle").value = promoDraft.title; $("#peText").value = promoDraft.text;
+    $("#peUrl").value = promoDraft.url; $("#peButton").value = promoDraft.button; $("#pePicUrl").value = /^https:/.test(promoDraft.image) ? promoDraft.image : "";
+    drawPromoEditor();
+  }
+  const closePromo = () => { $("#promoPanel").hidden = true; };
+  $("#peSave").addEventListener("click", () => {
+    if (promoDraft.url && !/^https?:\/\//i.test(promoDraft.url.trim())) { toast("The link needs to start with https://"); $("#peUrl").focus(); return; }
+    const p = cleanPromo(promoDraft);
+    commit({ op: "setPromo", promo: p });
+    closePromo();
+    toast(p.on ? "📌 Sticky note saved" : "📌 Sticky note hidden");
+  });
+  $("#promoBtn").addEventListener("click", openPromo);
+  $("#promoClose").addEventListener("click", closePromo);
+  $("#peCancel").addEventListener("click", closePromo);
+  $("#promoPanel").addEventListener("click", (ev) => { if (ev.target.id === "promoPanel") closePromo(); });
+
   const closeRewards = () => { $("#rewardsPanel").hidden = true; };
   $("#rewardsClose").addEventListener("click", closeRewards);
   $("#rewardsCancel").addEventListener("click", closeRewards);
@@ -5394,7 +5689,7 @@
     confetti([r.gold.icon, ...r.plat.filter(Boolean).map(p => p.icon), "🎉"]);
   });
 
-  function renderAll() { if (me || !API_URL) applyTheme(effectiveTheme()); renderRates(); renderEmployees(); renderPong(); renderMtg(); renderPulls(); renderStats(); renderFeed(); if (gamesTabOpen()) renderArcade(); renderProfile(); }
+  function renderAll() { if (me || !API_URL) applyTheme(effectiveTheme()); renderRates(); renderPromo(); renderEmployees(); renderPong(); renderMtg(); renderPulls(); renderStats(); renderFeed(); if (gamesTabOpen()) renderArcade(); renderProfile(); }
   renderMtgRows();
   renderAll();
   if (API_URL) {

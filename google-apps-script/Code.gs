@@ -39,7 +39,7 @@ var TEXT_COLS = {
 };
 
 // Bump this together with SCRIPT_VERSION in index.html. The page warns admins when they don't match.
-var SCRIPT_VERSION = "2026-12-14-traffic";
+var SCRIPT_VERSION = "2026-12-14-sticky2";
 
 var SESSION_DAYS = 30;
 var CACHE_SECONDS = 600;   // edits typed straight into the Sheet show up on the site within 10 minutes     // how long "stay logged in" lasts
@@ -151,6 +151,8 @@ function permissionProblem_(me, action, state) {
       return me.admin ? "" : "Only an admin can change the theme.";
     case "setRewards":
       return me.admin ? "" : "Only an admin can change the rewards.";
+    case "setPromo":
+      return me.admin ? "" : "Only an admin can change the sticky note.";
     case "setAvatar":
       return me.admin || action.id === self ? "" : "You can only change your own photo.";
     case "editEmployee":
@@ -896,6 +898,7 @@ function readState_() {
     if (String(r.key) === "themeLead" && THEME_LEADS.indexOf(Number(r.value)) >= 0) settings.lead = Number(r.value);
     if (String(r.key) === "awards") { try { var aw = JSON.parse(String(r.value)); if (aw && typeof aw === "object") settings.awards = aw; } catch (e) {} }
     if (String(r.key) === "rewards") { try { settings.rewards = cleanRewards(JSON.parse(String(r.value))); } catch (e) {} }
+    if (String(r.key) === "promo") { try { settings.promo = cleanPromo(JSON.parse(String(r.value))); } catch (e) {} }
   });
   return { employees: employees, matches: matches, feed: feed, pulls: pulls, mtgGames: mtgGames, settings: settings };
 }
@@ -927,7 +930,8 @@ function saveState_(s) {
   }));
   var settingRows = [{ key: "theme", value: (s.settings && s.settings.theme) || "default" },
     { key: "themeLead", value: s.settings && THEME_LEADS.indexOf(s.settings.lead) >= 0 ? s.settings.lead : 7 },
-    { key: "rewards", value: JSON.stringify(rewards(s)) }];
+    { key: "rewards", value: JSON.stringify(rewards(s)) },
+    { key: "promo", value: JSON.stringify(promo(s)) }];
   // award history: only saved once it exists, so awards held before it began are labelled that way
   if (s.settings && s.settings.awards) settingRows.push({ key: "awards", value: JSON.stringify(s.settings.awards) });
   writeSheet_("Settings", settingRows);
@@ -946,6 +950,26 @@ var DEFAULT_REWARDS = {
   plat: [{ name: "Pokémon Booster Pack", icon: "⚡", price: 4.99 }, { name: "Magic Booster Pack", icon: "🧙", price: 4.99 }],
   trade: 10
 };
+// ---------- Sticky note (admin-configurable; starts as the Archie's Armor fundraiser) ----------
+var PROMO_COLORS = ["theme", "pink", "yellow", "blue", "green", "orange", "purple", "white"]; // "theme" follows the site theme
+function defaultPromo() {
+  return { on: true, title: "Help Archie",
+    text: "Archie has a nano-rare gene variant. His family is raising money for the care that comes with a custom treatment made just for him.",
+    url: "https://www.archiesarmor.com/#donate", button: "Donate",
+    image: "https://www.archiesarmor.com/assets/archies-armor-logo-web.png", color: "pink" };
+}
+function cleanPromo(p) {
+  if (!p || typeof p !== "object") return defaultPromo();
+  var str = function (v, max) { return String(v == null ? "" : v).replace(/[\u0000-\u0009\u000b-\u001f]/g, "").trim().slice(0, max); };
+  var url = str(p.url, 500), image = String(p.image || "").trim();
+  if (url && !/^https?:\/\/[^\s"'<>]+$/i.test(url)) url = ""; // web links only
+  if (!(/^https:\/\/[^\s"'<>]+$/i.test(image) && image.length <= 500) &&
+      !(/^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+\/=]+$/i.test(image) && image.length <= 60000)) image = ""; // a web picture or a small upload
+  return { on: p.on !== false, title: str(p.title, 40), text: str(p.text, 300), url: url, button: str(p.button, 30) || "Learn more",
+    image: image, color: PROMO_COLORS.indexOf(p.color) >= 0 ? p.color : "yellow" };
+}
+function promo(s) { return (s && s.settings && s.settings.promo) || defaultPromo(); }
+
 function cleanRewards(r) {
   r = r || {};
   var d = DEFAULT_REWARDS, g = r.gold || {};
@@ -1103,6 +1127,9 @@ function applyOp(s, op) {
     case "setRewards":
       s.settings.rewards = cleanRewards(op.rewards);
       break;
+    case "setPromo":
+      s.settings.promo = cleanPromo(op.promo);
+      break;
     case "setTheme":
       if (THEMES.indexOf(op.theme) >= 0) s.settings.theme = op.theme;
       if (THEME_LEADS.indexOf(op.lead) >= 0) s.settings.lead = op.lead;
@@ -1175,6 +1202,7 @@ function applyOp(s, op) {
         if (n.settings && THEMES.indexOf(n.settings.theme) >= 0) s.settings.theme = n.settings.theme;
         if (n.settings && THEME_LEADS.indexOf(n.settings.lead) >= 0) s.settings.lead = n.settings.lead;
         if (n.settings && n.settings.awards && typeof n.settings.awards === "object" && !Array.isArray(n.settings.awards)) s.settings.awards = n.settings.awards;
+        if (n.settings && n.settings.promo) s.settings.promo = cleanPromo(n.settings.promo);
         if (n.settings && n.settings.rewards) s.settings.rewards = cleanRewards(n.settings.rewards);
       }
       break;
