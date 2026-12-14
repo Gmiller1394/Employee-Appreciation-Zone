@@ -301,7 +301,8 @@
   .admin-only { display: none !important; }
   body.is-admin .pf-admin.admin-only, body.is-admin .pf-admin-h.admin-only { display: block !important; }
   .pf-sub { font-family: Georgia, serif; font-size: 17px; margin: 0 0 8px; }
-  .pf-admin #hireBar { margin-bottom: 18px; }
+  .pf-admin #hireBar, .pf-admin #renBar { margin-bottom: 18px; }
+  #renWho { font: inherit; font-size: 15px; padding: 8px; border: 2px solid #d8c9a8; border-radius: 4px; background: #fff; max-width: 200px; }
   body.is-admin .admin-only { display: inline-flex !important; }
   body.is-admin button.admin-only { display: inline-block !important; }
   .modal { position: fixed; inset: 0; z-index: 90; background: rgba(43,33,24,.55); display: flex; align-items: flex-start; justify-content: center; padding: 50px 16px; overflow: auto; }
@@ -1467,6 +1468,13 @@
         <input type="text" id="newTitle" placeholder="Official title (e.g. Keeper of the Stapler)" maxlength="60" style="flex:1; min-width:200px">
         <button class="btn green" id="addEmp">+ Hire Employee</button>
       </div>
+      <h3 class="pf-sub">✏️ Edit an Employee</h3>
+      <form class="toolbar" id="renBar" autocomplete="off">
+        <select id="renWho" aria-label="Employee to edit"></select>
+        <input type="text" id="renName" placeholder="Name + last initial" maxlength="40" aria-label="Name">
+        <input type="text" id="renTitle" placeholder="Official title" maxlength="60" style="flex:1; min-width:200px" aria-label="Title">
+        <button class="btn" type="submit">Save</button>
+      </form>
       <h3 class="pf-sub">⚙️ Site Settings</h3>
       <div class="pf-buttons">
         <button class="btn" id="adminBtn">🛡️ Logins &amp; PINs</button>
@@ -2364,6 +2372,7 @@
 
   let editingId = null;
   function renderEmployees() {
+    if (!API_URL) fillRenameBar(); // demo mode: the edit bar lives on the Star Board
     if (cardDrag) return; // re-rendered when the drag ends
     const grid = $("#empGrid");
     const typing = editingId && grid.querySelector(`[data-id="${editingId}"] .edit-form`);
@@ -2392,7 +2401,6 @@
           </div>
         </div>` : `
         <h3><span class="nm">${avatarHTML(e, 34)}<span>${esc(e.name)}</span></span> <span class="acts">
-          ${canEditPerson(e.id) ? '<button class="btn ghost" data-act="edit" title="Edit name and title">✏️</button>' : ""}
           <button class="btn ghost admin-only" data-act="remove" title="Remove employee">✕</button></span></h3>
         <div class="title">${esc(e.title || "Valued Team Member")}</div>`}
 
@@ -2989,6 +2997,7 @@
     $("#pfPhotoBtn").hidden = !e; $("#pfPhotoRemove").hidden = !(e && e.avatar);
     $("#pfName").textContent = me.name;
     $("#pfTitle").textContent = me.id === "admin" ? "Built-in admin account" : (e && e.title) || "Valued Team Member";
+    if (me.admin) fillRenameBar();
     const form = $("#pfEdit");
     form.hidden = !e;
     if (e && !form.contains(document.activeElement)) { $("#pfEditName").value = e.name; $("#pfEditTitle").value = e.title || ""; }
@@ -3076,6 +3085,39 @@
     toast("✏️ Profile saved");
   });
   $("#logoutBtn2").addEventListener("click", () => $("#logoutBtn").click());
+
+  // Admin: edit anyone's name and title (everyone else edits their own in the form above).
+  function fillRenameBar() {
+    const sel = $("#renWho"), keep = sel.value, list = [...state.employees].sort((a, b) => a.name.localeCompare(b.name));
+    const opts = '<option value="">Pick someone…</option>' + list.map(e => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join("");
+    if (sel.innerHTML !== opts) sel.innerHTML = opts;
+    sel.value = byId(keep) ? keep : "";
+    const e = byId(sel.value), bar = $("#renBar");
+    if (!bar.contains(document.activeElement) || document.activeElement === sel) {
+      $("#renName").value = e ? e.name : ""; $("#renTitle").value = e ? (e.title || "") : "";
+    }
+    $("#renName").disabled = $("#renTitle").disabled = !e;
+  }
+  $("#renWho").addEventListener("change", () => {
+    const e = byId($("#renWho").value);
+    $("#renName").value = e ? e.name : ""; $("#renTitle").value = e ? (e.title || "") : "";
+    $("#renName").disabled = $("#renTitle").disabled = !e;
+    if (e) $("#renName").focus();
+  });
+  $("#renBar").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const e = byId($("#renWho").value);
+    if (!e) { toast("Pick someone to edit first"); return; }
+    const name = cleanName($("#renName").value), title = $("#renTitle").value.trim();
+    const problem = name === cleanName(e.name) ? "" : nameProblem(state.employees, name, e.id);
+    if (problem) { toast(problem); return; }
+    if (name === e.name && title === (e.title || "")) { toast("Nothing changed"); return; }
+    if (name !== e.name) log(`📛 ${e.name} is now known as ${name}.`);
+    if (title !== (e.title || "")) log(`🎖️ ${name} has been ${title ? `promoted to ${title}` : "stripped of their title"}.`);
+    commit({ op: "editEmployee", id: e.id, name, title });
+    toast(`✏️ Saved ${name}`);
+    $("#renName").blur(); $("#renTitle").blur();
+  });
 
 
   // ---------- Backup ----------
@@ -5033,6 +5075,7 @@
   } else {
     setStatus("local");
     const hb = $("#hireBar"); hb.classList.add("card"); $("#panel-stars").prepend(hb); // no profile page without logins
+    const rb = $("#renBar"); rb.classList.add("card"); hb.after(rb); fillRenameBar();
     document.body.classList.add("is-admin"); // browser-only mode: no logins, everything unlocked
   }
 })();
