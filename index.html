@@ -401,7 +401,7 @@
   }
   #decor > * { position: fixed; pointer-events: none; z-index: 0; }
   .lights { display: none; }
-  @media (prefers-reduced-motion: reduce) { #fx { display: none; } .lights span { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { #fx { display: none; } .lights span { animation: none !important; } #decor .fw { animation: none !important; opacity: .8 !important; } }
   .theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
   .theme-opt { font: inherit; border: 3px solid transparent; border-radius: 8px; padding: 0; cursor: pointer; background: #fff; overflow: hidden; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
   .theme-opt .sw { height: 70px; display: flex; align-items: center; justify-content: center; font-size: 34px; }
@@ -462,10 +462,90 @@
   body.theme-halloween #decor .web.l { left: -10px; }
   body.theme-halloween #decor .web.r { right: -10px; transform: scaleX(-1); }
 
+  /* New Year's */
+  body.theme-newyear { background-color: #15161c; background-attachment: fixed;
+    background-image: radial-gradient(rgba(212,175,55,.35) 1px, transparent 1.6px), radial-gradient(circle at 15% 10%, rgba(212,175,55,.25), transparent 200px),
+      radial-gradient(circle at 85% 30%, rgba(255,255,255,.12), transparent 180px), linear-gradient(180deg, #1e2030, #0d0e13);
+    background-size: 14px 14px, auto, auto, auto; }
+  body.theme-newyear .banner h1, body.theme-newyear .timecard h1 { color: #d4af37; text-shadow: 2px 2px 0 #15161c, 4px 4px 0 #7a5c12; }
+  body.theme-newyear .timecard { border-top-color: #d4af37; }
+  body.theme-newyear .pin { background: radial-gradient(circle at 35% 35%, #fff1b8, #b8901f 70%); }
+  body.theme-newyear .emp:nth-child(even) .pin { background: radial-gradient(circle at 35% 35%, #f4f4f4, #8d8d8d 70%); }
+
+  /* Valentine's */
+  body.theme-valentine { background-color: #ffe3ec;
+    background-image: radial-gradient(#ffb3c9 3px, transparent 3.5px), radial-gradient(#ff8fb0 2px, transparent 2.5px), linear-gradient(180deg, #ffeef4, #ffd1df);
+    background-size: 28px 28px, 28px 28px, auto; background-position: 0 0, 14px 14px, 0 0; background-attachment: fixed; }
+  body.theme-valentine .banner h1, body.theme-valentine .timecard h1 { color: #e0245e; text-shadow: 2px 2px 0 #fff, 4px 4px 0 #ffb3c9; }
+  body.theme-valentine .timecard { border-top-color: #e0245e; }
+  body.theme-valentine .pin { background: radial-gradient(circle at 35% 35%, #ffc2d4, #e0245e 70%); }
+  body.theme-valentine .emp:nth-child(even) .pin { background: radial-gradient(circle at 35% 35%, #ffffff, #ff8fb0 70%); }
+  body.theme-valentine .section-title { color: #a3123f; }
+
+  /* St. Patrick's */
+  body.theme-stpatrick { background-color: #1f7a3d; background-attachment: fixed;
+    background-image: repeating-linear-gradient(0deg, rgba(0,0,0,.12) 0 10px, transparent 10px 20px), repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 10px, transparent 10px 20px),
+      radial-gradient(circle at 90% 8%, rgba(245,197,24,.35), transparent 160px); }
+  body.theme-stpatrick .banner h1, body.theme-stpatrick .timecard h1 { color: #1f8a43; text-shadow: 2px 2px 0 #fff, 4px 4px 0 #f5c518; }
+  body.theme-stpatrick .timecard { border-top-color: #1f8a43; }
+  body.theme-stpatrick .pin { background: radial-gradient(circle at 35% 35%, #ffe58a, #d4a514 70%); }
+  body.theme-stpatrick .emp:nth-child(even) .pin { background: radial-gradient(circle at 35% 35%, #9be59b, #1f7a2e 70%); }
+
+  /* 4th of July */
+  body.theme-july4 { background-color: #1c2350; background-attachment: fixed;
+    background-image: radial-gradient(rgba(255,255,255,.55) 1.2px, transparent 1.8px), repeating-linear-gradient(180deg, rgba(178,34,52,.18) 0 26px, rgba(255,255,255,.05) 26px 52px),
+      linear-gradient(180deg, #232c63, #141a3d);
+    background-size: 22px 22px, auto, auto; }
+  body.theme-july4 .banner h1, body.theme-july4 .timecard h1 { color: #b22234; text-shadow: 2px 2px 0 #fff, 4px 4px 0 #3c3b6e; }
+  body.theme-july4 .timecard { border-top-color: #b22234; }
+  body.theme-july4 .pin { background: radial-gradient(circle at 35% 35%, #ff9a9a, #b22234 70%); }
+  body.theme-july4 .emp:nth-child(even) .pin { background: radial-gradient(circle at 35% 35%, #a9c3ff, #2f3f9e 70%); }
+  body.theme-july4 #decor .fw { top: 8px; font-size: 44px; animation: burst 2.4s ease-out infinite; opacity: 0; }
+  body.theme-july4 #decor .fw.a { left: 4%; } body.theme-july4 #decor .fw.b { left: 22%; top: 40px; animation-delay: .8s; }
+  body.theme-july4 #decor .fw.c { right: 20%; top: 30px; animation-delay: 1.4s; } body.theme-july4 #decor .fw.d { right: 4%; animation-delay: .4s; }
+  @keyframes burst { 0% { transform: scale(.2); opacity: 0; } 20% { opacity: 1; } 70% { transform: scale(1.3); opacity: .8; } 100% { transform: scale(1.5); opacity: 0; } }
+
+  /* Oktoberfest */
+  body.theme-oktoberfest { background-color: #eaf2fd;
+    background-image: conic-gradient(from 45deg, #cfe1fb 25%, #f7fbff 0 50%, #cfe1fb 0 75%, #f7fbff 0); background-size: 40px 40px; }
+  body.theme-oktoberfest .banner h1, body.theme-oktoberfest .timecard h1 { color: #1e5aa8; text-shadow: 2px 2px 0 #fff, 4px 4px 0 #f5c518; }
+  body.theme-oktoberfest .timecard { border-top-color: #1e5aa8; }
+  body.theme-oktoberfest .pin { background: radial-gradient(circle at 35% 35%, #bfe0ff, #1e5aa8 70%); }
+  body.theme-oktoberfest .emp:nth-child(even) .pin { background: radial-gradient(circle at 35% 35%, #ffe58a, #d4a514 70%); }
+  body.theme-oktoberfest .section-title { color: #17406f; }
+  body.theme-oktoberfest #decor .bunting { left: 0; right: 0; top: 0; height: 26px;
+    background: linear-gradient(135deg, #1e6fd9 50%, transparent 50%) 0 0 / 34px 26px repeat-x, linear-gradient(225deg, #1e6fd9 50%, transparent 50%) 0 0 / 34px 26px repeat-x;
+    filter: drop-shadow(0 2px 2px rgba(0,0,0,.2)); }
+
+  /* Thanksgiving */
+  body.theme-thanksgiving { background-color: #f3e0c4;
+    background-image: repeating-linear-gradient(0deg, rgba(181,82,27,.10) 0 14px, transparent 14px 40px), repeating-linear-gradient(90deg, rgba(138,59,18,.09) 0 14px, transparent 14px 40px);
+    background-attachment: fixed; }
+  body.theme-thanksgiving .banner h1, body.theme-thanksgiving .timecard h1 { color: #b5521b; text-shadow: 2px 2px 0 #fff, 4px 4px 0 #f5c16c; }
+  body.theme-thanksgiving .timecard { border-top-color: #b5521b; }
+  body.theme-thanksgiving .pin { background: radial-gradient(circle at 35% 35%, #ffc78a, #b5521b 70%); }
+  body.theme-thanksgiving .emp:nth-child(even) .pin { background: radial-gradient(circle at 35% 35%, #f5e08a, #a07a12 70%); }
+  body.theme-thanksgiving .section-title { color: #6b2e0e; }
+  body.theme-thanksgiving #decor .leaves { left: 0; right: 0; bottom: 0; height: 34px; font-size: 22px; white-space: nowrap; overflow: hidden; text-align: center;
+    background: linear-gradient(180deg, transparent, rgba(181,82,27,.35) 70%); letter-spacing: 6px; }
+
+  /* Auto theme settings in the picker */
+  .theme-auto { margin-top: 14px; background: #fff8e1; border-radius: 8px; padding: 12px 14px; font-size: 14px; }
+  .theme-auto[hidden] { display: none; }
+  .ta-now { margin-bottom: 8px; }
+  .ta-lead { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-bottom: 8px; }
+  .ta-note { font-size: 12.5px; color: var(--muted); margin-bottom: 10px; }
+  .ta-list { display: grid; gap: 3px; }
+  .ta-list div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px dashed #e5d7b9; padding: 2px 0; }
+  .ta-list div span:last-child { color: var(--muted); white-space: nowrap; }
+
   /* Light text on the dark themes */
-  body.theme-christmas .section-title, body.theme-halloween .section-title,
-  body.theme-christmas footer, body.theme-halloween footer { color: #f6efe3; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
-  body.theme-christmas footer .btn.ghost, body.theme-halloween footer .btn.ghost { color: #f6efe3; }
+  body.theme-christmas .section-title, body.theme-halloween .section-title, body.theme-newyear .section-title,
+  body.theme-stpatrick .section-title, body.theme-july4 .section-title,
+  body.theme-christmas footer, body.theme-halloween footer, body.theme-newyear footer, body.theme-stpatrick footer, body.theme-july4 footer
+    { color: #f6efe3; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+  body.theme-christmas footer .btn.ghost, body.theme-halloween footer .btn.ghost, body.theme-newyear footer .btn.ghost,
+  body.theme-stpatrick footer .btn.ghost, body.theme-july4 footer .btn.ghost { color: #f6efe3; }
   .rw-presets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
   .rw-presets .btn { background: #fff8e1; color: var(--ink); padding: 5px 10px; font-size: 13px; }
   #rewardsForm h3 { font-family: Georgia, serif; margin: 14px 0 6px; font-size: 17px; }
@@ -557,6 +637,12 @@
     body.theme-snow nav.tabs { background: rgba(214,232,245,.92); }
     body.theme-easter nav.tabs { background: rgba(243,236,255,.92); }
     body.theme-halloween nav.tabs { background: rgba(34,18,46,.92); }
+    body.theme-newyear nav.tabs { background: rgba(21,22,28,.92); }
+    body.theme-valentine nav.tabs { background: rgba(255,227,236,.92); }
+    body.theme-stpatrick nav.tabs { background: rgba(31,122,61,.92); }
+    body.theme-july4 nav.tabs { background: rgba(28,35,80,.92); }
+    body.theme-oktoberfest nav.tabs { background: rgba(234,242,253,.92); }
+    body.theme-thanksgiving nav.tabs { background: rgba(243,224,196,.92); }
     /* content */
     main { padding: 14px 10px 50px; }
     .card { padding: 14px 14px; }
@@ -801,6 +887,13 @@
   .tr-bar b { font-size: 20px; }
   .tr-bar .btn { margin-left: auto; }
   .tr-msg { margin-top: 8px; min-height: 22px; font-weight: bold; }
+
+  /* ---------- Wrong-PIN jokes ---------- */
+  #loginErr b { display: block; font-size: 15px; line-height: 1.35; }
+  #loginErr small { display: block; margin-top: 4px; font-size: 12px; font-weight: normal; opacity: .85; }
+  .timecard.nope { animation: nope .45s; }
+  @keyframes nope { 15%, 55% { transform: translateX(-9px) rotate(-1deg); } 35%, 75% { transform: translateX(9px) rotate(1deg); } }
+  @media (prefers-reduced-motion: reduce) { .timecard.nope { animation: none; } }
 
   /* ---------- Reset picker ---------- */
   .rs-presets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 10px; }
@@ -1060,6 +1153,7 @@
     <h2>🎨 Site Theme</h2>
     <p class="note" style="margin-top:0">Changes the look for everyone. Other people see it within about 20 seconds.</p>
     <div class="theme-grid" id="themeGrid"></div>
+    <div class="theme-auto" id="themeAuto" hidden></div>
   </div>
 </div>
 <header>
@@ -1390,12 +1484,12 @@
   // =====================================================================
   // GOOGLE SHEETS SYNC: paste your Apps Script Web App URL between the quotes.
   // See README.md for setup. Leave it "" to save in this browser only.
-  const API_URL = "https://script.google.com/macros/s/AKfycbzt-5oVvUkaSpcEWC3NrTs7EaBjzv0kNFqtht7Sayzm63jbKvYC9chiYp69ZVgC_zE/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbwq6eePBe5R5iax5Jl7IvF7qIMMPOBjFstln92JS3FSm5Wf2pevPw7xyB-6YBsP4bEr/exec";
   // =====================================================================
 
   const KEY = "employee-appreciation-zone-v1";
   // Must match SCRIPT_VERSION in google-apps-script/Code.gs. If it doesn't, admins see a warning to redeploy.
-  const SCRIPT_VERSION = "2026-12-13-reset";
+  const SCRIPT_VERSION = "2026-12-13-autotheme";
 
   // ===== Shared update logic (identical copy in index.html and google-apps-script/Code.gs) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -1422,7 +1516,8 @@
       plat: plat, trade: whole(r.trade, 2, 100, d.trade) };
   }
   function rewards(s) { return (s && s.settings && s.settings.rewards) || cleanRewards(null); }
-  var THEMES = ["default", "christmas", "snow", "easter", "halloween"];
+  var THEMES = ["default", "christmas", "snow", "easter", "halloween", "newyear", "valentine", "stpatrick", "july4", "oktoberfest", "thanksgiving", "auto"];
+  var THEME_LEADS = [0, 3, 7, 14]; // Auto theme: how many days before a holiday it switches on
 
   function normMatch(m) {
     if (!Array.isArray(m.w)) m.w = String(m.w || "").split(",").filter(Boolean);
@@ -1561,6 +1656,7 @@
         break;
       case "setTheme":
         if (THEMES.indexOf(op.theme) >= 0) s.settings.theme = op.theme;
+        if (THEME_LEADS.indexOf(op.lead) >= 0) s.settings.lead = op.lead;
         break;
       case "moveEmployee": {
         // Drag-and-drop on the Star Board: move one card in front of another (or to the end).
@@ -1602,12 +1698,18 @@
       case "replace": {
         var n = op.state || {};
         if (Array.isArray(n.employees)) {
+          // Keep everyone's profile photo when the incoming data doesn't have one
+          // (older pages and older backups leave photos out, and a reset should never remove them).
+          var oldPics = {};
+          s.employees.forEach(function (e) { if (e.avatar) oldPics[e.id] = e.avatar; });
           s.employees = n.employees.map(cleanEmp).filter(function (x) { return x.id && x.name; });
+          s.employees.forEach(function (e) { if (!e.avatar && oldPics[e.id]) e.avatar = oldPics[e.id]; });
           s.matches = (n.matches || []).map(function (x) { return normMatch(Object.assign({}, x)); });
           s.feed = (n.feed || []).slice(0, 200).map(function (f) { return { t: Number(f.t) || Date.now(), msg: str(f.msg, 300), by: str(f.by, 40) }; });
           s.pulls = (n.pulls || []).map(cleanPull).filter(Boolean);
           s.mtgGames = (n.mtgGames || []).map(cleanGame).filter(Boolean);
           if (n.settings && THEMES.indexOf(n.settings.theme) >= 0) s.settings.theme = n.settings.theme;
+          if (n.settings && THEME_LEADS.indexOf(n.settings.lead) >= 0) s.settings.lead = n.settings.lead;
           if (n.settings && n.settings.rewards) s.settings.rewards = cleanRewards(n.settings.rewards);
         }
         break;
@@ -1986,6 +2088,44 @@
     setTimeout(() => $(forced ? "#newPin" : "#oldPin").focus(), 50);
   }
 
+  // A name that isn't on the board: "you don't work here" jokes. {n} is the name they typed.
+  const NAME_JOKES = [
+    "🕵️ We don't have a “{n}” on the payroll. Who let you in the building?",
+    "🤔 “{n}”? Never heard of them. Are you even supposed to be here?",
+    "🧑‍💼 Nobody named “{n}” works here. Are you the new intern, or just lost?",
+    "🚷 No “{n}” on the board. Security, we've got a wanderer.",
+    "📇 HR checked every filing cabinet. No “{n}”. Not even in the shred bin.",
+    "🍕 There's no “{n}” here. If you're delivering pizza, the break room is down the hall.",
+    "👻 “{n}” doesn't work here. Unless… you're the office ghost?",
+    "🎭 No “{n}” on the roster. Nice try, corporate spy."
+  ];
+  // Wrong PIN: a little workplace humor.
+  const LOGIN_JOKES = [
+    "🪪 Badge declined. Either that was a typo, or this is how you find out you've been laid off.",
+    "📦 Hmm, that didn't work. Have you checked your desk for a cardboard box?",
+    "☎️ Wrong PIN. HR would like a quick “sync” with you in Conference Room B.",
+    "📉 Access denied. Your position may have been “restructured.”",
+    "🔒 Nope. Security is on the way, and they're bringing a box for your stuff.",
+    "🧾 That didn't work. Please return your badge, your laptop, and our red stapler.",
+    "🤖 Wrong PIN. Are you sure you weren't replaced by an AI?",
+    "🍺 Access denied. And no, your gold stars do not come with severance.",
+    "🚪 Wrong PIN. The exit is to your left… just kidding. Probably.",
+    "📋 Login failed. Your performance review has been moved up to today."
+  ];
+  const lastJoke = new Map();
+  function loginJoke(list) {
+    let i;
+    do { i = Math.floor(Math.random() * list.length); } while (i === lastJoke.get(list) && list.length > 1);
+    lastJoke.set(list, i);
+    return list[i];
+  }
+  function loginOops(html, field = "#loginPin") {
+    const err = $("#loginErr"), card = $("#splash .timecard");
+    err.innerHTML = html;
+    card.classList.remove("nope"); void card.offsetWidth; card.classList.add("nope");
+    $(field).select();
+  }
+
   $("#loginForm").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const name = $("#loginName").value.trim(), pin = $("#loginPin").value;
@@ -1995,9 +2135,13 @@
     const slow = setTimeout(() => { btn.textContent = "Waking up the time clock…"; }, 3500);
     try {
       const res = await api({ type: "login", name, pin });
-      if (res.error === "badlogin") err.textContent = "Wrong name or PIN. New here? Ask the admin for your starting PIN.";
+      if (res.error === "noname") {
+        const typed = name.length > 24 ? name.slice(0, 23) + "…" : name;
+        loginOops(`<b>${esc(loginJoke(NAME_JOKES).replace("{n}", typed))}</b><small>That name isn't on the board. Type it just like it shows there (e.g. “Dave S.”), or ask the admin to hire you.</small>`, "#loginName");
+      }
+      else if (res.error === "badlogin") loginOops(`<b>${esc(loginJoke(LOGIN_JOKES))}</b><small>That PIN didn't work. Typo? Try again. Forgot it? Ask the admin for a new starting PIN.</small>`);
       else if (res.error === "dupename") err.textContent = "Two people on the board share that name. Ask the admin to rename one of you.";
-      else if (res.error === "locked") err.textContent = `Too many wrong tries. That login is paused for ${res.minutes} minutes.`;
+      else if (res.error === "locked") loginOops(`<b>🚨 Too many wrong tries. Security has escorted this login out of the building.</b><small>It can try again in ${res.minutes} minutes. Grab a coffee.</small>`);
       else if (res.error) err.textContent = "Something went wrong: " + res.error;
       else {
         saveToken(res.token);
@@ -4559,10 +4703,73 @@
       swatch: "linear-gradient(135deg, #ffd0e6, #c9f2d9, #fff2a8)", fx: { chars: ["🌸", "🌼", "🥚", "🌷"], n: 16, size: [14, 22] } },
     halloween: { label: "Halloween", icon: "🎃", ends: ["🎃", "👻"], clock: ["🦇", "🦇"],
       sub: "Spooktacular work earns treats. Slackers get tricks.",
-      swatch: "linear-gradient(135deg, #22122e 55%, #ff7a00 55%)", fx: { chars: ["🦇", "🍂", "🍁", "👻"], n: 14, size: [14, 24] } }
+      swatch: "linear-gradient(135deg, #22122e 55%, #ff7a00 55%)", fx: { chars: ["🦇", "🍂", "🍁", "👻"], n: 14, size: [14, 24] } },
+    newyear: { label: "New Year's", icon: "🎉", ends: ["🎉", "🥂"], clock: ["🎆", "🎆"],
+      sub: "New year, same stapler. Let's make it a gold-star year.",
+      swatch: "linear-gradient(135deg, #15161c 55%, #d4af37 55%)", fx: { chars: ["✦", "★", "•", "✧"], n: 40, size: [7, 16], colors: ["#d4af37", "#ffffff", "#f5d77a", "#c0c0c0"] } },
+    valentine: { label: "Valentine's", icon: "💘", ends: ["💘", "💝"], clock: ["💕", "💕"],
+      sub: "Roses are red, stars are gold, you're doing great (or so we're told).",
+      swatch: "linear-gradient(135deg, #ffd6e5, #ff4d7d)", fx: { chars: ["❤", "💕", "♥", "💗"], n: 22, size: [10, 22], colors: ["#ff4d7d", "#e0245e", "#ff9ebb"] } },
+    stpatrick: { label: "St. Patrick's", icon: "🍀", ends: ["🍀", "🌈"], clock: ["☘️", "☘️"],
+      sub: "Luck had nothing to do with it. Okay, maybe a little.",
+      swatch: "linear-gradient(135deg, #1b7f3a 55%, #f5c518 55%)", fx: { chars: ["☘", "🍀", "☘", "●"], n: 24, size: [10, 22], colors: ["#7ee08f", "#2fb35a", "#f5c518"] } },
+    july4: { label: "4th of July", icon: "🎆", ends: ["🎆", "🇺🇸"], clock: ["🎇", "🎇"],
+      sub: "Celebrating life, liberty, and the pursuit of gold stars.",
+      swatch: "linear-gradient(135deg, #b22234 33%, #ffffff 33% 66%, #3c3b6e 66%)", fx: { chars: ["★", "✦", "★", "•"], n: 34, size: [8, 18], colors: ["#ff4d4d", "#ffffff", "#6ea8ff"] } },
+    oktoberfest: { label: "Oktoberfest", icon: "🍺", ends: ["🍺", "🥨"], clock: ["🥨", "🥨"],
+      sub: "Prost! Three gold stars and the stein is yours.",
+      swatch: "conic-gradient(from 45deg, #5b9bef 25%, #ffffff 0 50%, #5b9bef 0 75%, #ffffff 0) 0 0 / 22px 22px", fx: { chars: ["🍺", "🥨", "🍂"], n: 12, size: [14, 22] } },
+    thanksgiving: { label: "Thanksgiving", icon: "🦃", ends: ["🦃", "🥧"], clock: ["🍂", "🍂"],
+      sub: "Grateful for you, and for whoever brings the pie.",
+      swatch: "linear-gradient(135deg, #8a3b12, #e8862a, #f5c16c)", fx: { chars: ["🍂", "🍁", "🍂"], n: 16, size: [14, 24] } }
   };
   let currentTheme = null;
   const canSetTheme = () => !API_URL || !!(me && me.admin);
+  // ---------- 🗓️ Auto theme: picks a theme from today's date ----------
+  // Each holiday is on from `lead` days before the day itself (Christmas and Halloween get their whole month).
+  // Easter and Thanksgiving move around, so they're worked out for each year.
+  function easterDate(y) { // Anonymous Gregorian algorithm
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+    const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4;
+    const l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
+    return new Date(y, month - 1, day);
+  }
+  function thanksgivingDate(y) { // 4th Thursday of November
+    const first = new Date(y, 10, 1).getDay();
+    return new Date(y, 10, 1 + ((4 - first + 7) % 7) + 21);
+  }
+  const dayAdd = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  // Every theme window that touches year y: { theme, from, to, day } (dates inclusive, local time).
+  function themeWindows(y, lead) {
+    const L = THEME_LEADS.indexOf(lead) >= 0 ? lead : 7, w = [];
+    const span = (theme, day, before, after) => w.push({ theme, day, from: dayAdd(day, -before), to: dayAdd(day, after) });
+    span("newyear", new Date(y, 0, 1), Math.max(1, Math.min(L, 5)), 1); // from New Year's Eve at least, never before Dec 27 (Christmas keeps its run)
+    span("valentine", new Date(y, 1, 14), L, 0);
+    span("stpatrick", new Date(y, 2, 17), L, 0);
+    span("easter", easterDate(y), L, 1);                             // through Easter Monday
+    span("july4", new Date(y, 6, 4), L, 1);
+    w.push({ theme: "oktoberfest", day: new Date(y, 8, 30), from: new Date(y, 8, 30 - Math.max(L, 7) - 7), to: new Date(y, 8, 30) }); // late September
+    w.push({ theme: "halloween", day: new Date(y, 9, 31), from: new Date(y, 9, 1), to: new Date(y, 9, 31), month: true });
+    span("thanksgiving", thanksgivingDate(y), L, 3);                 // through the Sunday after
+    w.push({ theme: "christmas", day: new Date(y, 11, 25), from: new Date(y, 11, 1), to: new Date(y, 11, 26), month: true });
+    span("newyear", new Date(y + 1, 0, 1), Math.max(1, Math.min(L, 5)), 1);
+    return w;
+  }
+  function autoTheme(now, lead) {
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const hits = themeWindows(today.getFullYear(), lead).filter(x => today >= x.from && today <= x.to);
+    if (hits.length) {
+      // Christmas and Halloween own their month; otherwise the holiday that's closest wins.
+      const own = hits.find(x => x.month);
+      if (own) return own.theme;
+      return hits.sort((a, b) => Math.abs(a.day - today) - Math.abs(b.day - today))[0].theme;
+    }
+    return today.getMonth() <= 1 ? "snow" : "default"; // January and February: snow day
+  }
+  // The theme to show right now: the admin's pick, or today's holiday when it's set to Auto.
+  const themeLead = () => (state.settings && THEME_LEADS.indexOf(state.settings.lead) >= 0 ? state.settings.lead : 7);
+  const effectiveTheme = () => (state.settings && state.settings.theme === "auto") ? autoTheme(new Date(), themeLead()) : state.settings.theme;
 
   function applyTheme(t) {
     if (!THEME_META[t]) t = "default";
@@ -4581,14 +4788,17 @@
         const s = document.createElement("span");
         s.textContent = m.fx.chars[k % m.fx.chars.length];
         const size = m.fx.size[0] + Math.random() * (m.fx.size[1] - m.fx.size[0]);
-        s.style.cssText = `left:${Math.random() * 100}vw; font-size:${size}px; color:${m.fx.color || "inherit"}; opacity:${.45 + Math.random() * .45};
+        s.style.cssText = `left:${Math.random() * 100}vw; font-size:${size}px; color:${m.fx.colors ? m.fx.colors[k % m.fx.colors.length] : m.fx.color || "inherit"}; opacity:${.45 + Math.random() * .45};
           animation-duration:${9 + Math.random() * 12}s; animation-delay:${-Math.random() * 20}s; --sway:${(Math.random() * 80 - 40).toFixed(0)}px`;
         fx.appendChild(s);
       }
     }
     // extra decorations
     const decor = { snow: '<div class="drift"></div>', easter: '<div class="grass">🌷🐣🌼🥚🌷🐰🌸🥚🌼🐣🌷🥚🌼🐰🌷🐣🌸🥚🌷🐣🌼🥚</div>',
-      halloween: '<div class="web l">🕸️</div><div class="web r">🕸️</div>' };
+      halloween: '<div class="web l">🕸️</div><div class="web r">🕸️</div>',
+      july4: '<div class="fw a">🎆</div><div class="fw b">🎇</div><div class="fw c">🎆</div><div class="fw d">🎇</div>',
+      oktoberfest: '<div class="bunting"></div>',
+      thanksgiving: '<div class="leaves">🍂🍁🌽🍂🦃🍁🥧🍂🍁🌽🍂🍁🦃🍂🥧🍁🍂🌽🍁🍂</div>' };
     $("#decor").innerHTML = decor[t] || "";
     $("#lights").innerHTML = t === "christmas"
       ? [...Array(26)].map((_, k) => `<span style="--c:${["#ff4d4d", "#ffd93d", "#4dd4ff", "#6bff8f", "#ff7ae0"][k % 5]}; --d:${(k % 7) * .2}s"></span>`).join("") : "";
@@ -4596,10 +4806,29 @@
     if ($("#themePanel") && !$("#themePanel").hidden) renderThemeGrid();
   }
 
+  const LEAD_LABELS = { 0: "Just the day", 3: "3 days before", 7: "1 week before", 14: "2 weeks before" };
+  const fmtDay = (d) => d.toLocaleDateString([], { month: "short", day: "numeric" });
   function renderThemeGrid() {
-    $("#themeGrid").innerHTML = Object.entries(THEME_META).map(([k, m]) => `
-      <button class="theme-opt ${k === currentTheme ? "on" : ""}" data-theme="${k}">
+    const picked = state.settings.theme, isAuto = picked === "auto";
+    const now = THEME_META[effectiveTheme()] || THEME_META.default;
+    $("#themeGrid").innerHTML = `<button class="theme-opt auto ${isAuto ? "on" : ""}" data-theme="auto">
+        <div class="sw" style="background:linear-gradient(135deg, #1d4d2c 0 20%, #ff4d7d 20% 40%, #1b7f3a 40% 60%, #ff7a00 60% 80%, #3c3b6e 80%)">🗓️</div><b>Auto (by date)</b></button>`
+      + Object.entries(THEME_META).map(([k, m]) => `
+      <button class="theme-opt ${!isAuto && k === picked ? "on" : ""}" data-theme="${k}">
         <div class="sw" style="background:${m.swatch}">${m.icon}</div><b>${m.label}</b></button>`).join("");
+    // Auto settings: how early, and what's coming up
+    const box = $("#themeAuto");
+    box.hidden = !isAuto;
+    if (!isAuto) return;
+    const lead = themeLead(), today = new Date(), t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const upcoming = themeWindows(today.getFullYear(), lead).concat(themeWindows(today.getFullYear() + 1, lead))
+      .filter(w => w.to >= t0).sort((a, b) => a.from - b.from)
+      .filter((w, i, arr) => arr.findIndex(x => x.theme === w.theme && +x.from === +w.from) === i).slice(0, 6);
+    box.innerHTML = `<div class="ta-now">Showing now: <b>${now.icon} ${now.label}</b></div>
+      <div class="ta-lead"><span>Holidays switch on:</span><div class="seg">${THEME_LEADS.map(n => `<button type="button" data-lead="${n}" class="${n === lead ? "active" : ""}">${LEAD_LABELS[n]}</button>`).join("")}</div></div>
+      <div class="ta-note">🎄 Christmas (Dec 1–26) and 🎃 Halloween (all of October) keep their whole month. ❄️ Snow Day fills January and February, and 📌 Corkboard fills the rest.</div>
+      <div class="ta-list"><b>Coming up</b>${upcoming.map(w => { const m = THEME_META[w.theme];
+        return `<div><span>${m.icon} ${m.label}</span><span>${fmtDay(w.from)}${+w.from === +w.to ? "" : " – " + fmtDay(w.to)}</span></div>`; }).join("")}</div>`;
   }
   function openThemes() {
     if (!canSetTheme()) { toast("Only an admin can change the theme"); return; }
@@ -4614,10 +4843,26 @@
     const b = ev.target.closest("[data-theme]"); if (!b || !canSetTheme()) return;
     const t = b.dataset.theme;
     if (t === state.settings.theme) return;
+    if (t === "auto") {
+      log("🎨 The theme now changes with the holidays 🗓️");
+      commit({ op: "setTheme", theme: "auto" });
+      const m = THEME_META[effectiveTheme()];
+      toast(`🗓️ Auto theme on. Today it's ${m.label} ${m.icon}`);
+      renderThemeGrid();
+      return;
+    }
     const m = THEME_META[t];
     log(`🎨 The theme is now ${m.label} ${m.icon}`);
     commit({ op: "setTheme", theme: t });
     toast(`${m.icon} Switched to ${m.label}`);
+  });
+  $("#themeAuto").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-lead]"); if (!b || !canSetTheme()) return;
+    const lead = Number(b.dataset.lead);
+    if (lead === themeLead()) return;
+    commit({ op: "setTheme", theme: "auto", lead });
+    toast(`🗓️ Holiday themes now start ${LEAD_LABELS[lead].toLowerCase()}`);
+    renderThemeGrid();
   });
   // show the last theme right away (even on the login card), before the board loads
   try { applyTheme(localStorage.getItem(KEY + "-theme") || "default"); } catch (e) { applyTheme("default"); }
@@ -4696,7 +4941,7 @@
     confetti([r.gold.icon, ...r.plat.filter(Boolean).map(p => p.icon), "🎉"]);
   });
 
-  function renderAll() { if (me || !API_URL) applyTheme(state.settings.theme); renderRates(); renderEmployees(); renderPong(); renderMtg(); renderPulls(); renderStats(); renderFeed(); if (gamesTabOpen()) renderArcade(); renderProfile(); }
+  function renderAll() { if (me || !API_URL) applyTheme(effectiveTheme()); renderRates(); renderEmployees(); renderPong(); renderMtg(); renderPulls(); renderStats(); renderFeed(); if (gamesTabOpen()) renderArcade(); renderProfile(); }
   renderMtgRows();
   renderAll();
   if (API_URL) {

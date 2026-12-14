@@ -60,7 +60,7 @@ Repo **Settings → Pages → Build and deployment**: Source **Deploy from a bra
 ## Good to know
 
 - **Who can see what:** Nothing is visible without logging in. Admins can also remove people, start a new season and import backups.
-- **Where PINs live:** Only as salted hashes in the script's Script Properties, never in the sheet or this repo. Wrong PINs are limited to 5 tries, then that login pauses for 15 minutes. Fine for office fun, but don't reuse a real password as a PIN.
+- **Where PINs live:** Only as salted hashes in the script's Script Properties, never in the sheet or this repo. Wrong PINs are limited to 5 tries, then that login pauses for 5 minutes. The login page does say when a name isn't on the board (for the jokes), so it reveals which names exist; the names are on the board anyway. Fine for office fun, but don't reuse a real password as a PIN.
 - **Staying logged in:** A login lasts 30 days on that browser, or until **Clock out**.
 - **Renaming someone** changes their login name too.
 - **Editing by hand:** You can change numbers or names directly in the sheet. The page picks up changes within about 20 seconds. Don't change the `id` columns.

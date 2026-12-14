@@ -37,13 +37,13 @@ var TEXT_COLS = {
 };
 
 // Bump this together with SCRIPT_VERSION in index.html. The page warns admins when they don't match.
-var SCRIPT_VERSION = "2026-12-13-reset";
+var SCRIPT_VERSION = "2026-12-13-autotheme";
 
 var SESSION_DAYS = 30;
 var CACHE_SECONDS = 600;   // edits typed straight into the Sheet show up on the site within 10 minutes     // how long "stay logged in" lasts
 var ONLINE_SECONDS = 70;   // someone counts as online if their page checked in this recently
 var MAX_FAILS = 5;         // wrong PINs allowed before that login is paused
-var LOCK_MINUTES = 15;
+var LOCK_MINUTES = 5;
 
 /** Run this once from the Apps Script editor to create the tabs. */
 function setup() {
@@ -170,7 +170,7 @@ function login_(body) {
     var matches = state.employees.filter(function (e) { return cleanName(e.name).toLowerCase() === name; });
     if (matches.length > 1) return { error: "dupename" };
     var emp = matches[0];
-    if (!emp) return { error: "badlogin" };
+    if (!emp) return { error: "noname" }; // nobody by that name: the page jokes about them not working here
     who = emp.id;
   }
 
@@ -790,9 +790,10 @@ function readState_() {
     return { id: String(r.id), t: Number(r.t) || 0, format: String(r.format), winners: String(r.winner).split(",").filter(Boolean),
       how: String(r.how || ""), players: players };
   });
-  var settings = { theme: "default", rewards: cleanRewards(null) };
+  var settings = { theme: "default", lead: 7, rewards: cleanRewards(null) };
   readSheet_("Settings").forEach(function (r) {
     if (String(r.key) === "theme" && THEMES.indexOf(String(r.value)) >= 0) settings.theme = String(r.value);
+    if (String(r.key) === "themeLead" && THEME_LEADS.indexOf(Number(r.value)) >= 0) settings.lead = Number(r.value);
     if (String(r.key) === "rewards") { try { settings.rewards = cleanRewards(JSON.parse(String(r.value))); } catch (e) {} }
   });
   return { employees: employees, matches: matches, feed: feed, pulls: pulls, mtgGames: mtgGames, settings: settings };
@@ -824,6 +825,7 @@ function saveState_(s) {
       players: JSON.stringify(g.players) };
   }));
   writeSheet_("Settings", [{ key: "theme", value: (s.settings && s.settings.theme) || "default" },
+    { key: "themeLead", value: s.settings && THEME_LEADS.indexOf(s.settings.lead) >= 0 ? s.settings.lead : 7 },
     { key: "rewards", value: JSON.stringify(rewards(s)) }]);
   cachePut_("state", s);
 }
@@ -857,7 +859,8 @@ function cleanRewards(r) {
     plat: plat, trade: whole(r.trade, 2, 100, d.trade) };
 }
 function rewards(s) { return (s && s.settings && s.settings.rewards) || cleanRewards(null); }
-var THEMES = ["default", "christmas", "snow", "easter", "halloween"];
+var THEMES = ["default", "christmas", "snow", "easter", "halloween", "newyear", "valentine", "stpatrick", "july4", "oktoberfest", "thanksgiving", "auto"];
+var THEME_LEADS = [0, 3, 7, 14]; // Auto theme: how many days before a holiday it switches on
 
 function normMatch(m) {
   if (!Array.isArray(m.w)) m.w = String(m.w || "").split(",").filter(Boolean);
@@ -996,6 +999,7 @@ function applyOp(s, op) {
       break;
     case "setTheme":
       if (THEMES.indexOf(op.theme) >= 0) s.settings.theme = op.theme;
+      if (THEME_LEADS.indexOf(op.lead) >= 0) s.settings.lead = op.lead;
       break;
     case "moveEmployee": {
       // Drag-and-drop on the Star Board: move one card in front of another (or to the end).
@@ -1037,12 +1041,18 @@ function applyOp(s, op) {
     case "replace": {
       var n = op.state || {};
       if (Array.isArray(n.employees)) {
+        // Keep everyone's profile photo when the incoming data doesn't have one
+        // (older pages and older backups leave photos out, and a reset should never remove them).
+        var oldPics = {};
+        s.employees.forEach(function (e) { if (e.avatar) oldPics[e.id] = e.avatar; });
         s.employees = n.employees.map(cleanEmp).filter(function (x) { return x.id && x.name; });
+        s.employees.forEach(function (e) { if (!e.avatar && oldPics[e.id]) e.avatar = oldPics[e.id]; });
         s.matches = (n.matches || []).map(function (x) { return normMatch(Object.assign({}, x)); });
         s.feed = (n.feed || []).slice(0, 200).map(function (f) { return { t: Number(f.t) || Date.now(), msg: str(f.msg, 300), by: str(f.by, 40) }; });
         s.pulls = (n.pulls || []).map(cleanPull).filter(Boolean);
         s.mtgGames = (n.mtgGames || []).map(cleanGame).filter(Boolean);
         if (n.settings && THEMES.indexOf(n.settings.theme) >= 0) s.settings.theme = n.settings.theme;
+        if (n.settings && THEME_LEADS.indexOf(n.settings.lead) >= 0) s.settings.lead = n.settings.lead;
         if (n.settings && n.settings.rewards) s.settings.rewards = cleanRewards(n.settings.rewards);
       }
       break;
