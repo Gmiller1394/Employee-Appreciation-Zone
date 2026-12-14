@@ -141,7 +141,9 @@
   .label { font-weight: bold; font-size: 14px; }
   .stars { font-size: 22px; letter-spacing: 1px; min-height: 28px; line-height: 1.2; word-break: break-all; }
   .stars .g { color: var(--gold); text-shadow: 0 1px 0 var(--gold-dark); }
-  .stars .p { color: var(--plat); text-shadow: 0 0 6px #fff, 0 1px 0 var(--plat-dark); }
+  .stars .p { color: #3aa6ea; text-shadow: 0 0 6px #fff, 0 1px 0 #1d5f9e; }
+  /* the blue platinum star: the gold ⭐ recolored, so it's the same shape on every phone */
+  .pstar { display: inline-block; filter: hue-rotate(175deg) saturate(2.2) brightness(.85) contrast(1.15); }
   .stars .empty { color: #ddd; }
   .counter { display: flex; gap: 4px; align-items: center; }
   .counter .n { min-width: 30px; text-align: center; font-weight: bold; font-size: 18px; }
@@ -1104,7 +1106,7 @@
         <label>Costs (gold ⭐)<input type="number" id="rwGoldCost" min="1" max="50"></label>
 
       </div>
-      <h3>💠 Platinum star rewards <small>(each costs 1 💠)</small></h3>
+      <h3><span class="pstar">⭐</span> Platinum star rewards <small>(each costs 1 <span class="pstar">⭐</span>)</small></h3>
       <div class="rw-row">
         <label>Icon<input type="text" id="rwP1Icon" maxlength="8" class="rw-icon"></label>
         <label class="grow">Choice 1<input type="text" id="rwP1Name" maxlength="30" placeholder="e.g. Pokémon Booster Pack"></label>
@@ -1117,7 +1119,7 @@
       </div>
       <h3>🔁 Trading</h3>
       <div class="rw-row">
-        <label>Gold ⭐ per 1 platinum 💠<input type="number" id="rwTrade" min="2" max="100"></label>
+        <label>Gold ⭐ per 1 platinum <span class="pstar">⭐</span><input type="number" id="rwTrade" min="2" max="100"></label>
       </div>
       <div class="rw-preview" id="rwPreview"></div>
       <div class="game-btns"><button class="btn ghost" type="button" id="rewardsCancel">Cancel</button><button class="btn green" type="submit">Save rewards</button></div>
@@ -2259,9 +2261,12 @@
     if (await adminCall({ cmd: "setAdmin", id: c.dataset.admin, admin: c.checked })) toast(`${e ? e.name : "They"} ${c.checked ? "is now an admin 🛡️" : "is no longer an admin"}`);
   });
 
+  // Platinum stars are blue stars. Text keeps 💠 as their code (feed history, toasts); this draws them blue.
+  const PSTAR = '<span class="pstar">⭐</span>';
+  const blueStars = (html) => String(html).split("💠").join(PSTAR); // call on text that's already escaped
   function toast(msg) {
     const t = $("#toast");
-    t.textContent = msg;
+    t.innerHTML = blueStars(esc(msg));
     t.classList.add("show");
     clearTimeout(toast._t);
     toast._t = setTimeout(() => t.classList.remove("show"), 2600);
@@ -2271,7 +2276,9 @@
     for (let i = 0; i < 28; i++) {
       const s = document.createElement("span");
       s.className = "confetti";
-      s.textContent = pick(chars);
+      const ch = pick(chars);
+      s.textContent = ch === "💠" ? "⭐" : ch;
+      if (ch === "💠") s.classList.add("pstar");
       s.style.left = Math.random() * 100 + "vw";
       s.style.animationDuration = 1.6 + Math.random() * 1.8 + "s";
       s.style.animationDelay = Math.random() * .4 + "s";
@@ -2333,17 +2340,17 @@
         <div class="row" style="margin-bottom:2px"><small>${toward}/${RW().gold.cost} toward next ${esc(RW().gold.name)}</small></div>
         <div class="meter"><div style="width:${(toward / RW().gold.cost) * 100}%"></div></div>
         <button class="btn plat trade" data-act="trade" ${e.gold >= RW().trade ? "" : "disabled"}
-          title="Trade ${RW().trade} gold stars for 1 platinum star">🔁 Trade ${RW().trade} ⭐ for 1 💠${e.gold >= RW().trade ? "" : ` (${RW().trade - e.gold} more)`}</button>
+          title="Trade ${RW().trade} gold stars for 1 platinum star">🔁 Trade ${RW().trade} ⭐ for 1 ${PSTAR}${e.gold >= RW().trade ? "" : ` (${RW().trade - e.gold} more)`}</button>
 
         <div class="row" style="margin-top:14px">
           <span class="label">Platinum Stars</span>
           <div class="counter">
             <button class="btn mini" data-act="plat-" ${isSelf(e.id) ? 'disabled title="You can\'t change your own stars"' : ""}>−</button>
             <span class="n">${e.plat}</span>
-            <button class="btn plat mini" data-act="plat+" ${isSelf(e.id) ? 'disabled title="You can\'t change your own stars"' : ""}>+💠</button>
+            <button class="btn plat mini" data-act="plat+" ${isSelf(e.id) ? 'disabled title="You can\'t change your own stars"' : ""}>+${PSTAR}</button>
           </div>
         </div>
-        <div class="stars">${starRow(e.plat, "p", "✦")}</div>
+        <div class="stars">${starRow(e.plat, "p", "★")}</div>
 
         <div class="rewards">
           <div class="reward">
@@ -2352,7 +2359,7 @@
             <button class="btn gold" data-act="beer" ${beers ? "" : "disabled"}>${boozy() ? "Pour one" : "Claim one"}</button>
           </div>
           <div class="reward packs">
-            <div class="big">💠 ${e.plat}</div>
+            <div class="big">${PSTAR} ${e.plat}</div>
             <small>platinum prize${e.plat === 1 ? "" : "s"} owed</small>
             <div class="pack-btns">
               ${RW().plat.map((p, k) => p ? `<button class="btn ${k ? "mtg" : "plat"}" data-act="${k ? "mtgpack" : "pack"}" ${e.plat ? "" : "disabled"}
@@ -2684,7 +2691,7 @@
   }
   function renderFeed() {
     $("#feed").innerHTML = state.feed.length
-      ? state.feed.map(f => `<li><time>${fmt(f.t)}</time><br>${esc(f.msg)}${f.by ? ` <span class="by">· by ${esc(f.by)}</span>` : ""}</li>`).join("")
+      ? state.feed.map(f => `<li><time>${fmt(f.t)}</time><br>${blueStars(esc(f.msg))}${f.by ? ` <span class="by">· by ${esc(f.by)}</span>` : ""}</li>`).join("")
       : '<li class="empty-state">Nothing has happened yet. Go appreciate someone.</li>';
   }
 
@@ -3124,7 +3131,7 @@
       ["👥", E.length, "Valued team members", "Each one irreplaceable-ish"]
     ];
     $("#statTiles").innerHTML = tiles.map(([em, v, k, s]) =>
-      `<div class="tile"><div class="k">${em} ${k}</div><div class="v">${v}</div><div class="s">${esc(s)}</div></div>`).join("");
+      `<div class="tile"><div class="k">${blueStars(em)} ${k}</div><div class="v">${v}</div><div class="s">${esc(s)}</div></div>`).join("");
 
     // Awards
     const weekAgo = Date.now() - 7 * 864e5;
@@ -3190,9 +3197,9 @@
 
     currentAwards = awards;
     $("#awards").innerHTML = awards.map(a => a.res ? `
-      <div class="award"><div class="em">${a.em}</div><div class="t">${a.title}</div>
+      <div class="award"><div class="em">${blueStars(a.em)}</div><div class="t">${a.title}</div>
         <div class="who">${esc(names(a.res.who))}</div><div class="d">${esc(a.detail)}</div></div>` : `
-      <div class="award vacant"><div class="em">${a.em}</div><div class="t">${a.title}</div>
+      <div class="award vacant"><div class="em">${blueStars(a.em)}</div><div class="t">${a.title}</div>
         <div class="who" style="color:var(--muted)">Vacant</div><div class="d">Position open. Apply within.</div></div>`).join("");
 
     // Appreciation index bars
@@ -4885,8 +4892,8 @@
   function renderRates() {
     const r = RW(), g = r.gold;
     $("#rateGold").textContent = `${"⭐".repeat(Math.min(g.cost, 5))}${g.cost > 5 ? "…" : ""} ${g.cost} Gold Star${g.cost === 1 ? "" : "s"} = ${g.icon} 1 ${g.name}`;
-    $("#ratePlat").textContent = `💠 1 Platinum Star = ${r.plat.filter(Boolean).map(p => `${p.icon} ${p.name}`).join(" or ")}`;
-    $("#rateTrade").textContent = `🔁 ${r.trade} Gold Stars → 💠 1 Platinum Star`;
+    $("#ratePlat").innerHTML = blueStars(esc(`💠 1 Platinum Star = ${r.plat.filter(Boolean).map(p => `${p.icon} ${p.name}`).join(" or ")}`));
+    $("#rateTrade").innerHTML = blueStars(esc(`🔁 ${r.trade} Gold Stars → 💠 1 Platinum Star`));
     if (currentTheme === "default") {
       const classic = boozy() && r.plat.some(p => p && /pack|card/i.test(p.name));
       document.querySelector("header .banner p").textContent = classic ? THEME_META.default.sub : "Where hard work is rewarded with fabulous prizes.";
@@ -4911,7 +4918,7 @@
   }
   function previewRewards() {
     const r = readRewardsForm();
-    $("#rwPreview").textContent = `Preview: ${r.gold.cost} ⭐ = ${r.gold.icon} ${r.gold.name} · 1 💠 = ${r.plat.filter(Boolean).map(p => `${p.icon} ${p.name}`).join(" or ")} · ${r.trade} ⭐ → 1 💠`;
+    $("#rwPreview").innerHTML = blueStars(esc(`Preview: ${r.gold.cost} ⭐ = ${r.gold.icon} ${r.gold.name} · 1 💠 = ${r.plat.filter(Boolean).map(p => `${p.icon} ${p.name}`).join(" or ")} · ${r.trade} ⭐ → 1 💠`));
   }
   function openRewards() {
     if (!canSetRewards()) { toast("Only an admin can change the rewards"); return; }
