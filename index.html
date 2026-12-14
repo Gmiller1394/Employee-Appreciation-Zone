@@ -744,6 +744,9 @@
   #onlineList .chip .av { margin-left: 0; }
   /* ---------- Profile ---------- */
   .profile-top { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; margin-bottom: 18px; }
+  .pf-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; min-width: 0; }
+  .pf-sitebtns { flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+  .pf-sitebtns .btn { font-size: 14px; padding: 7px 11px; }
   .pf-id { display: flex; gap: 12px; align-items: center; min-width: 0; }
   .pf-avatar { width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: Impact, "Arial Black", sans-serif;
     font-size: 24px; color: #fff; background: linear-gradient(135deg, var(--red), var(--gold)); box-shadow: 0 3px 0 rgba(0,0,0,.15); flex-shrink: 0; }
@@ -792,6 +795,8 @@
     .drawer-nav hr { border: none; border-top: 2px dashed #e5d7b9; margin: 6px 4px; }
     .profile-top { grid-template-columns: 1fr auto; }
     .profile-top #profileBack { grid-column: 1 / -1; justify-self: start; padding: 4px 0; }
+    body.is-admin #panel-profile:not(.viewing) .pf-right { grid-column: 1 / -1; align-items: flex-start; }
+    .pf-sitebtns { justify-content: flex-start; }
     .pf-stats b { font-size: 20px; }
   }
   @media (prefers-reduced-motion: reduce) { .drawer, .drawer-shade { transition: none; } }
@@ -939,7 +944,6 @@
   @media (prefers-reduced-motion: reduce) { .timecard.nope { animation: none; } }
 
   /* ---------- Site traffic (admin) ---------- */
-  #trafficPanel .card { width: min(880px, 100%); }
   .tf-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 18px; }
   .tf-tile { background: #fff8e1; border-radius: 8px; padding: 10px 12px; }
   .tf-tile small { display: block; color: var(--muted); font-size: 12.5px; }
@@ -974,6 +978,19 @@
   .tf-dev i { display: block; }
   .tf-devkey { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; }
   .tf-note { font-size: 12px; color: var(--muted); margin-top: 14px; }
+  .tf-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .tf-updated { font: 12.5px system-ui, sans-serif; color: inherit; opacity: .8; }
+  .tf-refresh { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font: bold 13px system-ui, sans-serif; color: var(--ink);
+    background: var(--paper); border: 2px solid #e0d4bf; border-radius: 999px; padding: 6px 14px; cursor: pointer; text-shadow: none;
+    box-shadow: 0 2px 0 rgba(0,0,0,.15); transition: background .12s, transform .08s; }
+  .tf-refresh:hover { background: #fff3c4; }
+  .tf-refresh:active { transform: translateY(1px); box-shadow: 0 1px 0 rgba(0,0,0,.15); }
+  .tf-refresh:disabled { cursor: default; opacity: .8; }
+  .tf-refresh .ic { display: inline-block; font-size: 16px; line-height: 1; }
+  .tf-refresh.spin .ic { animation: tfSpin .8s linear infinite; }
+  @keyframes tfSpin { to { transform: rotate(360deg); } }
+  /* admin's own profile: Change PIN and Clock out sit on the right */
+  #panel-profile.builtin-admin .pf-account .pf-buttons { justify-content: flex-end; }
   @media (max-width: 700px) { .tf-two { grid-template-columns: 1fr; } .tf-chart { height: 100px; } .tf-axis span:not(.show) { visibility: hidden; } }
 
   /* ---------- Reset picker ---------- */
@@ -1163,14 +1180,6 @@
       <button class="btn ghost" type="button" id="resetCancel">Cancel</button>
       <button class="btn red" type="button" id="rsGo" disabled>Reset</button>
     </div>
-  </div>
-</div>
-
-<div class="modal" id="trafficPanel" hidden>
-  <div class="card" style="position:relative">
-    <button class="btn ghost close" id="trafficClose" title="Close">✕</button>
-    <h2>📈 Site Traffic <button class="btn ghost" id="trafficRefresh" style="font-size:13px; padding:4px 10px; vertical-align:middle">↻ Refresh</button></h2>
-    <div id="trafficBody"><div class="empty-state">Loading…</div></div>
   </div>
 </div>
 
@@ -1512,22 +1521,14 @@
           <button class="btn green mini" id="pfMessage" hidden style="margin-top:6px">💬 Message</button>
         </div>
       </div>
-      <div class="pf-rank" id="pfRank"></div>
-    </div>
-    <div id="pfBody"></div>
-    <h3 class="section-title pf-mine">⚙️ Account</h3>
-    <div class="card pf-account pf-mine">
-      <form id="pfEdit" class="pf-edit">
-        <label>Name (also your login)<input type="text" id="pfEditName" maxlength="40"></label>
-        <label>Official title<input type="text" id="pfEditTitle" maxlength="60" placeholder="e.g. Keeper of the Stapler"></label>
-        <button class="btn green" type="submit">Save</button>
-      </form>
-      <div class="pf-buttons">
-        <button class="btn" id="pfPhotoBtn">📸 Change photo</button>
-        <button class="btn ghost" id="pfPhotoRemove">Remove photo</button>
-        <input type="file" id="pfPhotoFile" accept="image/*" hidden>
-        <button class="btn" id="changePinBtn">🔑 Change PIN</button>
-        <button class="btn red" id="logoutBtn2">⏏ Clock out</button>
+      <div class="pf-right">
+        <div class="pf-rank" id="pfRank"></div>
+        <div class="pf-sitebtns admin-only pf-mine" aria-label="Site settings">
+          <button class="btn" id="adminBtn">🛡️ Logins &amp; PINs</button>
+          <button class="btn" id="rewardsBtn">🎁 Rewards</button>
+          <button class="btn" id="themeBtn">🎨 Theme</button>
+          <button class="btn" id="resetBtn2">🔄 Reset…</button>
+        </div>
       </div>
     </div>
     <h3 class="section-title admin-only pf-admin-h pf-mine">🛡️ Admin Settings</h3>
@@ -1545,13 +1546,21 @@
         <input type="text" id="renTitle" placeholder="Official title" maxlength="60" style="flex:1; min-width:200px" aria-label="Title">
         <button class="btn" type="submit">Save</button>
       </form>
-      <h3 class="pf-sub">⚙️ Site Settings</h3>
+    </div>
+    <div id="pfBody"></div>
+    <h3 class="section-title pf-mine">⚙️ Account</h3>
+    <div class="card pf-account pf-mine">
+      <form id="pfEdit" class="pf-edit">
+        <label>Name (also your login)<input type="text" id="pfEditName" maxlength="40"></label>
+        <label>Official title<input type="text" id="pfEditTitle" maxlength="60" placeholder="e.g. Keeper of the Stapler"></label>
+        <button class="btn green" type="submit">Save</button>
+      </form>
       <div class="pf-buttons">
-        <button class="btn" id="adminBtn">🛡️ Logins &amp; PINs</button>
-        <button class="btn" id="rewardsBtn">🎁 Rewards</button>
-        <button class="btn" id="themeBtn">🎨 Theme</button>
-        <button class="btn" id="trafficBtn">📈 Site Traffic</button>
-        <button class="btn" id="resetBtn2">🔄 Reset…</button>
+        <button class="btn" id="pfPhotoBtn">📸 Change photo</button>
+        <button class="btn ghost" id="pfPhotoRemove">Remove photo</button>
+        <input type="file" id="pfPhotoFile" accept="image/*" hidden>
+        <button class="btn" id="changePinBtn">🔑 Change PIN</button>
+        <button class="btn red" id="logoutBtn2">⏏ Clock out</button>
       </div>
     </div>
   </section>
@@ -3152,6 +3161,7 @@
     if (pfView && (pfView === me.id || !byId(pfView))) pfView = null; // yourself, or someone who was let go
     const other = !!pfView, e = byId(pfView || me.id);
     $("#panel-profile").classList.toggle("viewing", other);
+    $("#panel-profile").classList.toggle("builtin-admin", !other && me.id === "admin");
     $("#pfMessage").hidden = !other;
     $("#pfAvatar").innerHTML = avatarHTML(e || { name: "Admin" }, 64);
     $("#pfAvatar").classList.toggle("can", !!e && !other);
@@ -3168,7 +3178,14 @@
     if (!e) {
       $("#pfRank").innerHTML = "";
       $("#panel-profile").classList.remove("viewing");
-      body.innerHTML = `<div class="card empty-state">The admin login doesn't have stars or stats. Log in as yourself to see your own profile.</div>`;
+      // The admin's own profile is the site traffic dashboard (the admin login has no stars or stats of its own).
+      if (!body.querySelector("#trafficBody")) { // already showing: leave it be (no flicker on the 20-second refresh)
+        body.innerHTML = `<h3 class="section-title tf-head">📈 Site Traffic <span class="tf-updated" id="trafficUpdated"></span>
+            <button class="tf-refresh" id="trafficRefresh" title="Get the latest numbers"><span class="ic">↻</span> Refresh</button></h3>
+          <div class="card" id="trafficBody"><div class="empty-state">Loading…</div></div>`;
+        if (trafficData) renderTraffic(trafficData);
+      }
+      if (!trafficData || Date.now() - trafficAt > 60000) loadTraffic();
       return;
     }
     const R = RW(), id = e.id;
@@ -5283,17 +5300,27 @@
     const d = Math.round(h / 24); return d === 1 ? "yesterday" : `${d} days ago`;
   };
   const shortDay = (k) => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString([], { month: "short", day: "numeric" }); };
-  async function openTraffic() {
-    if (!me || !me.admin) { toast("Admins only"); return; }
-    $("#trafficPanel").hidden = false;
-    $("#trafficBody").innerHTML = '<div class="empty-state">Loading…</div>';
+  // Loaded when the admin opens their profile (and at most once a minute after that, or on ↻ Refresh).
+  let trafficData = null, trafficAt = 0, trafficBusy = false;
+  const trafficMsg = (m) => { const b = $("#trafficBody"); if (b) b.innerHTML = `<div class="empty-state">${m}</div>`; };
+  async function loadTraffic() {
+    if (!me || !me.admin || trafficBusy) return;
+    trafficBusy = true; trafficAt = Date.now();
+    const btn = $("#trafficRefresh");
+    if (btn) { btn.classList.add("spin"); btn.disabled = true; }
+    const done = () => { trafficBusy = false; const b = $("#trafficRefresh"); if (b) { b.classList.remove("spin"); b.disabled = false; } };
     let res;
-    try { res = await api({ type: "admin", cmd: "traffic" }); } catch (e) { $("#trafficBody").innerHTML = '<div class="empty-state">Can\'t reach the server.</div>'; return; }
+    try { res = await api({ type: "admin", cmd: "traffic" }); } catch (e) { done(); if (!trafficData) trafficMsg("Can't reach the server."); else toast("Can't reach the server"); return; }
+    done();
     if (res.error === "login") { signedOut("Please clock in again."); return; }
-    if (!res.traffic) { $("#trafficBody").innerHTML = '<div class="empty-state">Site Traffic needs the latest Google script. Redeploy it, then try again.</div>'; return; }
-    renderTraffic(res.traffic);
+    if (!res.traffic) { trafficMsg("Site Traffic needs the latest Google script. Redeploy it, then refresh."); return; }
+    trafficData = res.traffic;
+    renderTraffic(trafficData);
   }
   function renderTraffic(T) {
+    if (!$("#trafficBody")) return;
+    const up = $("#trafficUpdated");
+    if (up) up.textContent = `Updated ${new Date(trafficAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
     const today = T.days[T.days.length - 1] || { visits: 0, logins: 0, failed: 0, people: 0 };
     const maxDay = Math.max(1, ...T.days.map(d => d.visits)), maxHour = Math.max(1, ...T.hours);
     const tile = (label, value, sub, warn) => `<div class="tf-tile ${warn ? "warn" : ""}"><small>${label}</small><b>${value}</b>${sub ? `<em>${sub}</em>` : ""}</div>`;
@@ -5336,10 +5363,7 @@
       </div>
       <div class="tf-note">Counts visits (opening the site while clocked in) and clock-ins. Kept for 90 days in the <b>Traffic</b> tab of your Google Sheet. Days and hours use the script's time zone (${esc(T.tz)}).</div>`;
   }
-  $("#trafficBtn").addEventListener("click", openTraffic);
-  $("#trafficRefresh").addEventListener("click", openTraffic);
-  $("#trafficClose").addEventListener("click", () => { $("#trafficPanel").hidden = true; });
-  $("#trafficPanel").addEventListener("click", (ev) => { if (ev.target.id === "trafficPanel") $("#trafficPanel").hidden = true; });
+  $("#pfBody").addEventListener("click", (ev) => { if (ev.target.closest("#trafficRefresh")) { trafficAt = 0; loadTraffic(); } });
 
   const closeRewards = () => { $("#rewardsPanel").hidden = true; };
   $("#rewardsClose").addEventListener("click", closeRewards);
