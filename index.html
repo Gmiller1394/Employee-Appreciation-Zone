@@ -237,19 +237,20 @@
   .emp { transform: rotate(var(--tilt, 0deg)); }
   /* Employee of the Month rosette, pinned to the winner's card (phones only; bigger screens get the plaque) */
   .eotm-pin { display: none; }
-  @media (max-width: 700px) {
-    #spotlight .plaque { display: none; }
-    .eotm-pin { display: flex; flex-direction: column; align-items: center; justify-content: center; position: absolute; top: -20px; right: 34px; z-index: 3;
+  #spotlight .plaque { display: none !important; } /* the plaque never sits on the Star Board itself */
+  body.eotm-small .eotm-corner { display: none !important; }
+  @media all {
+    body.eotm-small .eotm-pin { display: flex; flex-direction: column; align-items: center; justify-content: center; position: absolute; top: -20px; right: 34px; z-index: 3;
       width: 62px; height: 62px; border-radius: 50%; transform: rotate(10deg); text-align: center; color: #4a3305;
       background: radial-gradient(circle at 40% 35%, #fff2b0, #f2c443 55%, #c48d12); border: 2px solid #9c6a07;
       box-shadow: 0 0 0 3px #f7d867, 0 0 0 4px #9c6a07, 0 4px 8px rgba(0,0,0,.35); }
-    .eotm-pin b { font-size: 15px; line-height: 1; }
-    .eotm-pin span { font: 900 6.4px/1.1 system-ui, sans-serif; letter-spacing: .3px; }
-    .eotm-pin i { font: italic bold 6.5px/1.1 Georgia, serif; margin-top: 1px; max-width: 54px; }
-    .eotm-pin::before, .eotm-pin::after { content: ""; position: absolute; bottom: -20px; width: 14px; height: 24px; background: #c0392b; z-index: -1;
+    body.eotm-small .eotm-pin b { font-size: 15px; line-height: 1; }
+    body.eotm-small .eotm-pin span { font: 900 6.4px/1.1 system-ui, sans-serif; letter-spacing: .3px; }
+    body.eotm-small .eotm-pin i { font: italic bold 6.5px/1.1 Georgia, serif; margin-top: 1px; max-width: 54px; }
+    body.eotm-small .eotm-pin::before, body.eotm-small .eotm-pin::after { content: ""; position: absolute; bottom: -20px; width: 14px; height: 24px; background: #c0392b; z-index: -1;
       clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); }
-    .eotm-pin::before { left: 14px; transform: rotate(14deg); }
-    .eotm-pin::after { right: 14px; transform: rotate(-14deg); background: #a93226; }
+    body.eotm-small .eotm-pin::before { left: 14px; transform: rotate(14deg); }
+    body.eotm-small .eotm-pin::after { right: 14px; transform: rotate(-14deg); background: #a93226; }
   }
   .emp .pin { left: 50%; width: 22px; height: 22px; top: -10px; cursor: grab; touch-action: none; z-index: 2; }
   .emp .pin::after { content: ""; position: absolute; inset: -10px; } /* bigger grab area */
@@ -901,6 +902,7 @@
   .card-ph small { font-size: 9px; opacity: .9; background: rgba(0,0,0,.4); padding: 1px 4px; border-radius: 4px; }
   .card-ph.big { max-width: 220px; } .card-ph.big b { font-size: 15px; }
   .pulled a { position: relative; display: block; }
+  .pulled .price, .pulled .del { z-index: 3; } /* in front of the card (the card's link is positioned for the 1st Edition stamp) */
   .ed1 { position: absolute; left: 6%; top: 52%; width: 34px; height: 34px; border-radius: 50%; background: #111; color: #fff; border: 2px solid #fff;
     font: 900 7px/1.05 system-ui, sans-serif; display: grid; place-items: center; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,.45); transform: rotate(-8deg); }
   .ed-seg { margin: 0; display: inline-flex; flex-direction: row; flex-wrap: nowrap; } .ed-seg button { padding: 5px 10px; font-size: 13px; }
@@ -1336,12 +1338,15 @@
   /* after hours: the room goes dark and a desk lamp in the corner throws a warm cone of light across the board */
   #lamp { display: none; }
   #blamp { display: none; }
-  @media (min-width: 701px) {
+  @media all { /* every screen size now gets the banker's lamp (phones: a slimmer one, see below) */
     body.after-hours #lamp { display: none !important; }
     body.after-hours { padding-top: 58px; }
     body.after-hours .topright { top: calc(68px + var(--warn-h, 0px)); }
     body.after-hours #blamp { display: block; position: fixed; inset: 0; z-index: 30; pointer-events: none; }
   }
+  #blamp::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 58px; z-index: 0; /* a dark ceiling strip behind the lamp */
+    background: linear-gradient(#0d0b14, #1a1522); box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+  #blamp > * { z-index: 1; }
   #blamp .dim { position: absolute; inset: 0; background: rgba(8,10,28,.55); transition: background .25s; }
   #blamp .beam { position: absolute; left: 0; right: 0; top: 50px; bottom: 0; mix-blend-mode: screen; filter: blur(10px);
     clip-path: polygon(5% 0, 95% 0, 112% 100%, -12% 100%);
@@ -1371,6 +1376,23 @@
   @keyframes chainSway { 50% { transform: rotate(3deg); } }
   @keyframes chainPull { 40% { transform: translateY(16px); } 100% { transform: none; } }
   body.after-hours #blamp:not(.off) .beam, body.after-hours #blamp:not(.off) .glow { animation: lampOn 1.2s steps(1) 1; }
+  /* phones: a slimmer lamp; the sticky top bar and its buttons sit just below it */
+  @media (max-width: 700px) {
+    body.after-hours { padding-top: 38px; }
+    body.after-hours .appbar { top: 38px; }
+    body.after-hours .topright { top: 47px; }
+    #blamp::before { height: 38px; }
+    #blamp .shade { top: 3px; height: 30px; left: 3%; right: 3%; border-radius: 5px 5px 50% 50% / 5px 5px 12px 12px; }
+    #blamp .shade::before { top: 6px; height: 4px; }
+    #blamp .rim { top: 30px; left: 2.4%; right: 2.4%; height: 5px; }
+    #blamp .glow { top: 34px; height: 12px; }
+    #blamp .cap { top: 1px; width: 18px; height: 36px; border-radius: 6px; }
+    #blamp .cap.l { left: calc(3% - 8px); } #blamp .cap.r { right: calc(3% - 8px); }
+    #blamp .cap::after { width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; }
+    #blamp .beam { top: 34px; }
+    #blamp .chain { top: 35px; left: 60%; height: 64px; }
+    #blamp .chain::after { width: 14px; height: 19px; left: 0; bottom: -17px; }
+  }
   /* lights out */
   #blamp.off .dim { background: rgba(4,5,16,.78); }
   #blamp.off .beam, #blamp.off .glow { display: none; }
@@ -1420,6 +1442,7 @@
   .hi5-pop small { display: block; font: bold 22px system-ui, sans-serif; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
   @keyframes hi5 { 0% { transform: scale(.2) rotate(-30deg); opacity: 0; } 15% { transform: scale(1.15) rotate(6deg); opacity: 1; } 25% { transform: scale(1); }
     80% { opacity: 1; } 100% { opacity: 0; transform: scale(1.1); } }
+  .hush-name { filter: blur(4.5px); user-select: none; pointer-events: none; }
   /* profile: easter egg tally */
   .egg-bar { height: 10px; border-radius: 999px; background: #efe6d4; overflow: hidden; margin-bottom: 12px; box-shadow: inset 0 1px 2px rgba(0,0,0,.15); }
   .egg-bar i { display: block; height: 100%; background: linear-gradient(90deg, #f7d867, #e0a91f); border-radius: 999px; }
@@ -1451,6 +1474,9 @@
     padding: 8px 14px; font-size: 14px; color: #5a4310; box-shadow: var(--shadow); }
   .star-rule-note[hidden] { display: none; }
   body.stars-locked .emp :is([data-act="gold+"], [data-act="gold-"], [data-act="plat+"], [data-act="plat-"]) { display: none !important; }
+  .mtg-seat { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .mtg-seat select, .mtg-seat .mtg-guest { width: 100%; box-sizing: border-box; }
+  .mtg-guest { border-style: dashed !important; background: #fffbea !important; }
   /* 📣 Shout-out wall */
   .sh-compose { max-width: 620px; margin: 0 auto 22px; }
   #shForm { display: grid; gap: 8px; }
@@ -1788,7 +1814,7 @@
           <button data-board="dteams">Doubles · Teams</button>
         </div>
         <table>
-          <thead><tr><th>#</th><th id="boardWho">Player</th><th class="num">W</th><th class="num">L</th><th class="num">Win %</th><th>Streak</th></tr></thead>
+          <thead><tr><th>#</th><th id="boardWho">Player</th><th class="num">W</th><th class="num">L</th><th class="num" title="Wins minus losses: this is what the ranking goes by">+/−</th><th class="num">Win %</th><th>Streak</th></tr></thead>
           <tbody id="pongBoard"></tbody>
         </table>
       </div>
@@ -2122,12 +2148,12 @@
   // =====================================================================
   // GOOGLE SHEETS SYNC: paste your Apps Script Web App URL between the quotes.
   // See README.md for setup. Leave it "" to save in this browser only.
-  const API_URL = "https://script.google.com/macros/s/AKfycbzKI5fDOYyobK3FCVOkKttJ_WWlvuB-T7QVc3cudsG3-2YSpMoNF34-Z6CjkwGjPJwP/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbwzSnpf84rpDXK5tUuev6FxWV--ACIbcl20MpV0DWmx8CXafcheZ1csxEklziRUPC8_/exec";
   // =====================================================================
 
   const KEY = "employee-appreciation-zone-v1";
   // Must match SCRIPT_VERSION in google-apps-script/Code.gs. If it doesn't, admins see a warning to redeploy.
-  const SCRIPT_VERSION = "2026-12-15-stargivers";
+  const SCRIPT_VERSION = "2026-12-15-guests";
 
   // ===== Shared update logic (identical copy in index.html and google-apps-script/Code.gs) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -2248,15 +2274,20 @@
       g = g || {};
       var seats = { "1v1": 2, "1v1v1": 3, "1v1v1v1": 4, "2v2": 4 };
       var format = String(g.format || "");
+      // A seat is someone on the board, or a guest who isn't on the site: id "guest1".."guest8" plus the name typed in.
+      var isGuest = function (id) { return /^guest[1-8]$/.test(id); };
       var players = (Array.isArray(g.players) ? g.players : []).slice(0, 8).map(function (p) {
-        var team = Number(p && p.team);
-        return { id: str(p && p.id, 20), deck: str(p && p.deck, 60), team: team === 1 || team === 2 ? team : 0 };
+        var team = Number(p && p.team), id = str(p && p.id, 20);
+        var seat = { id: id, deck: str(p && p.deck, 60), team: team === 1 || team === 2 ? team : 0 };
+        if (isGuest(id)) seat.name = str(String((p && p.name) || "").replace(/\s+/g, " ").trim(), 30);
+        return seat;
       });
       var ids = players.map(function (p) { return p.id; });
       // Older games stored a single "winner"; newer ones store "winners" (two people for 2v2).
       var winners = (Array.isArray(g.winners) ? g.winners : String(g.winner || "").split(",")).map(String).filter(Boolean);
       var ok = g.id && players.length >= 2 && winners.length >= 1 &&
-        ids.every(function (id, i) { return id && find(id) && ids.indexOf(id) === i; }) &&
+        ids.every(function (id, i) { return id && (find(id) || (isGuest(id) && players[i].name)) && ids.indexOf(id) === i; }) &&
+        ids.some(function (id) { return !isGuest(id); }) && // at least one person from the board
         winners.every(function (id, i) { return ids.indexOf(id) >= 0 && winners.indexOf(id) === i; });
       if (ok && seats[format]) ok = players.length === seats[format];
       else if (ok) { format = format === "1v1" ? "1v1" : "pod"; }
@@ -2920,7 +2951,11 @@
     $("#punchClock").textContent = `TIME CARD · ${now.toLocaleDateString()} · ${now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
     setTimeout(() => ($("#loginName").value ? $("#loginPin") : $("#loginName")).focus(), 50);
   }
-  function hideSplash() { $("#splash").hidden = true; }
+  function hideSplash() {
+    $("#splash").hidden = true;
+    const f = document.activeElement; // Safari keeps the hidden PIN box focused, which swallowed secret words
+    if (f && f !== document.body && $("#splash").contains(f)) f.blur();
+  }
 
   let pinForced = false;
   function showPinForm(forced) {
@@ -3481,10 +3516,13 @@
     $("#ls").setAttribute("aria-label", mode === "doubles" ? "Team 2 score" : "Player 2 score");
     $("#boardWho").textContent = board === "dteams" ? "Team" : "Player";
 
+    // Ranked by wins minus losses (like sports standings). Ties: more wins, then better win %.
+    // People who haven't played yet go at the bottom.
     const stats = pongStats(board).sort((a, b) => {
-      const pa = a.w + a.l ? a.w / (a.w + a.l) : -1;
-      const pb = b.w + b.l ? b.w / (b.w + b.l) : -1;
-      return b.w - a.w || pb - pa || a.l - b.l;
+      const ga = a.w + a.l, gb = b.w + b.l;
+      if (!ga !== !gb) return ga ? -1 : 1;
+      const pa = ga ? a.w / ga : 0, pb = gb ? b.w / gb : 0;
+      return (b.w - b.l) - (a.w - a.l) || b.w - a.w || pb - pa;
     });
     const emptyMsg = board === "dteams" ? "No doubles matches yet. Find a partner!" : "Hire some employees first.";
     $("#pongBoard").innerHTML = stats.length ? stats.map((s, i) => {
@@ -3497,8 +3535,9 @@
       return `<tr class="${i === 0 && games ? "first" : ""}">
         <td>${medal}</td><td>${esc(s.name)}</td>
         <td class="num w">${s.w}</td><td class="num l">${s.l}</td>
+        <td class="num diff ${s.w - s.l > 0 ? "w" : s.w - s.l < 0 ? "l" : ""}">${games ? (s.w - s.l > 0 ? "+" : s.w - s.l < 0 ? "−" : "") + Math.abs(s.w - s.l) : "—"}</td>
         <td class="num">${pct}</td><td class="streak">${streak}</td></tr>`;
-    }).join("") : `<tr><td colspan="6" class="empty-state">${emptyMsg}</td></tr>`;
+    }).join("") : `<tr><td colspan="7" class="empty-state">${emptyMsg}</td></tr>`;
 
     const recent = [...state.matches].sort((a, b) => b.t - a.t).slice(0, 30);
     $("#matchLog").innerHTML = recent.length ? recent.map(m => {
@@ -3899,7 +3938,7 @@
         return `<div class="pf-badge ${mine ? "" : "locked"}" tabindex="0">${patchSVG(a)}<b>${esc(a.title)}</b>`
           + (mine ? `<small>${blueStars(esc(a.detail || ""))}</small><small class="when">🕒 ${esc(earnedText(rec))}</small>` : "")
           + `<div class="tip">${mine ? "🏅 Held now. " : "🔒 Not yet. "}${esc(info[1])}</div></div>`;
-      }).join("")}${secretBadgesHTML(e)}</div></div>
+      }).join("")}${secretBadgesHTML(e, other)}</div></div>
       <h3 class="section-title">📋 ${esc(your)} Performance Review</h3>
       ${reviewHTML(e, { rank, n: state.employees.length, pong, streak, streakType, mtg, ar, pulls, held, other, first })}
       ${shoutsOnProfile(e, other, first)}
@@ -4601,12 +4640,17 @@
   const gameWinners = (g) => g.winners || [];
 
   // mtgWinner: the winning seat index in free-for-all formats, or the winning team (1 or 2) in 2v2.
+  const GUEST = "__guest";
+  const mtgOpts = () => state.employees.map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join("")
+    + `<option value="${GUEST}">➕ Guest…</option>`;
+  const seatName = (p) => p.name ? `${p.name} (guest)` : (byId(p.id) || { name: "?" }).name; // a saved seat
   function renderMtgRows() {
-    const opts = state.employees.map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join("");
+    const opts = mtgOpts();
     const teams = MTG_FORMATS[mtgFormat].teams;
     const row = (r, i) => `
-      <div class="mtg-row" data-row="${i}">
-        <select data-f="id" aria-label="Player ${i + 1}"><option value="">— player ${i + 1} —</option>${opts}</select>
+      <div class="mtg-row ${r.id === GUEST ? "has-guest" : ""}" data-row="${i}">
+        <span class="mtg-seat"><select data-f="id" aria-label="Player ${i + 1}"><option value="">— player ${i + 1} —</option>${opts}</select>
+          ${r.id === GUEST ? `<input type="text" data-f="guest" class="mtg-guest" maxlength="30" placeholder="Guest's name" value="${esc(r.guest || "")}" aria-label="Guest's name">` : ""}</span>
         <input type="text" data-f="deck" maxlength="60" placeholder="e.g. ${["Atraxa", "Mono-red burn", "Elves", "Krenko"][i % 4]}" value="${esc(r.deck)}">
         ${teams ? "<span></span>" : `<label><input type="radio" name="mtgWinner" value="${i}" ${mtgWinner === i ? "checked" : ""}> 🏆</label>`}
       </div>`;
@@ -4618,7 +4662,7 @@
     $("#mtgRows").innerHTML = teams
       ? teamHead(1) + row(mtgRows[0], 0) + row(mtgRows[1], 1) + teamHead(2) + row(mtgRows[2], 2) + row(mtgRows[3], 3)
       : mtgRows.map(row).join("");
-    mtgRows.forEach((r, i) => { const s = $(`#mtgRows [data-row="${i}"] select`); if (s && byId(r.id)) s.value = r.id; });
+    mtgRows.forEach((r, i) => { const s = $(`#mtgRows [data-row="${i}"] select`); if (s && (byId(r.id) || r.id === GUEST)) s.value = r.id; });
     $("#mtgHeadWon").textContent = teams ? "" : "Won?";
   }
   // Keep the row inputs in sync without re-rendering while someone types.
@@ -4627,13 +4671,21 @@
     const f = ev.target.dataset.f;
     if (f) mtgRows[+row.dataset.row][f] = ev.target.value;
   });
-  $("#mtgRows").addEventListener("change", (ev) => { if (ev.target.name === "mtgWinner") mtgWinner = +ev.target.value; });
+  $("#mtgRows").addEventListener("change", (ev) => {
+    if (ev.target.name === "mtgWinner") mtgWinner = +ev.target.value;
+    const row = ev.target.closest("[data-row]");
+    if (row && ev.target.dataset.f === "id") { // picking (or leaving) "Guest" shows or hides the name box
+      const i = +row.dataset.row, hadBox = !!row.querySelector(".mtg-guest");
+      mtgRows[i].id = ev.target.value;
+      if ((ev.target.value === GUEST) !== hadBox) { renderMtgRows(); const g = $(`#mtgRows [data-row="${i}"] .mtg-guest`); if (g) g.focus(); }
+    }
+  });
   $("#mtgFormatSeg").addEventListener("click", (ev) => {
     const b = ev.target.closest("[data-format]"); if (!b) return;
     mtgFormat = b.dataset.format;
     $("#mtgFormatSeg").querySelectorAll("button").forEach(x => x.classList.toggle("active", x === b));
     const n = MTG_FORMATS[mtgFormat].seats;
-    while (mtgRows.length < n) mtgRows.push({ id: "", deck: "" });
+    while (mtgRows.length < n) mtgRows.push({ id: "", deck: "", guest: "" });
     mtgRows = mtgRows.slice(0, n);
     mtgWinner = -1;
     renderMtgRows();
@@ -4641,9 +4693,13 @@
 
   $("#mtgRecord").addEventListener("click", () => {
     const F = MTG_FORMATS[mtgFormat];
-    const ids = mtgRows.map(r => r.id);
-    if (ids.some(id => !id)) { toast(`Pick all ${F.seats} players`); return; }
-    if (new Set(ids).size !== ids.length) { toast("Same person in two seats? That's a different game entirely."); return; }
+    if (mtgRows.some(r => !r.id)) { toast(`Pick all ${F.seats} players`); return; }
+    if (mtgRows.some(r => r.id === GUEST && !(r.guest || "").trim())) { toast("Type the guest's name"); return; }
+    let gn = 0;
+    const seats = mtgRows.map(r => r.id === GUEST ? { id: "guest" + (++gn), name: r.guest.replace(/\s+/g, " ").trim().slice(0, 30) } : { id: r.id });
+    const ids = seats.map(s => s.id), people = ids.filter(id => !id.startsWith("guest"));
+    if (!people.length) { toast("At least one player has to be from the board."); return; }
+    if (new Set(people).size !== people.length) { toast("Same person in two seats? That's a different game entirely."); return; }
     if (mtgWinner < 0) { toast(F.teams ? "Which team won? Click a 🏆." : "Who won? Click the 🏆 next to the winner."); return; }
     const how = $("#mtgHow").value;
     let winners, losers, deckNote = "";
@@ -4659,11 +4715,12 @@
       const d = mtgRows[mtgWinner].deck.trim();
       if (d) deckNote = ` with ${d}`;
     }
-    const wn = winners.map(id => byId(id).name).join(" & "), ln = losers.map(id => byId(id).name);
+    const nameOf = (id) => seatName(seats[ids.indexOf(id)]);
+    const wn = winners.map(nameOf).join(" & "), ln = losers.map(nameOf);
     const vs = F.teams ? ln.join(" & ") : ln.join(", ");
     log(`🧙 ${wn} won a ${F.label} vs ${vs}${deckNote}${how ? ` (${how})` : ""}. ${pick(mtgTaunts)}`);
     commit({ op: "addMtgGame", game: { id: uid(), t: Date.now(), format: mtgFormat,
-      players: mtgRows.map((r, i) => ({ id: r.id, deck: r.deck.trim(), team: F.teams ? (i < 2 ? 1 : 2) : 0 })), winners, how } });
+      players: mtgRows.map((r, i) => ({ ...seats[i], deck: r.deck.trim(), team: F.teams ? (i < 2 ? 1 : 2) : 0 })), winners, how } });
     toast(`🧙 ${wn} win${winners.length > 1 ? "" : "s"}!`);
     confetti(["🧙", "🐉", "✨", "🏆"]);
     mtgWinner = -1; $("#mtgHow").value = "";
@@ -4691,12 +4748,13 @@
 
   function renderMtg() {
     // refresh player dropdowns in place so typed deck names survive
-    const opts = state.employees.map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join("");
+    const opts = mtgOpts();
     mtgRows.forEach((row, i) => {
       const s = $(`#mtgRows [data-row="${i}"] select`);
       if (!s) return;
-      s.innerHTML = `<option value="">— player ${i + 1} —</option>` + opts;
-      if (byId(row.id)) s.value = row.id; else row.id = "";
+      const html = `<option value="">— player ${i + 1} —</option>` + opts;
+      if (s.dataset.opts !== html) { s.innerHTML = html; s.dataset.opts = html; }
+      if (byId(row.id) || row.id === GUEST) s.value = row.id; else row.id = "";
     });
     const stats = mtgStats().filter(x => x.games).sort((a, b) => b.wins - a.wins || b.wins / b.games - a.wins / a.games);
     $("#mtgBoard").innerHTML = stats.length ? stats.map((x, i) => {
@@ -4708,7 +4766,7 @@
 
     const recent = [...state.mtgGames].sort((a, b) => b.t - a.t).slice(0, 25);
     $("#mtgLog").innerHTML = recent.length ? recent.map(g => {
-      const W = gameWinners(g), nm = (p) => (byId(p.id) || { name: "?" }).name;
+      const W = gameWinners(g), nm = seatName;
       const won = g.players.filter(p => W.includes(p.id)), lost = g.players.filter(p => !W.includes(p.id));
       const winTxt = won.map(p => `<b>${esc(nm(p))}</b>${p.deck ? ` <i>(${esc(p.deck)})</i>` : ""}`).join(" & ");
       const others = lost.map(nm).join(g.format === "2v2" ? " & " : ", ");
@@ -6355,9 +6413,10 @@
     corner.hidden = !pq;
     const cornerHTML = pq ? '<span class="pin" aria-hidden="true"></span>' + pq : "";
     if (corner.innerHTML !== cornerHTML) corner.innerHTML = cornerHTML;
-    const onlyPlaque = pq && parts.length === 1 && matchMedia("(min-width: 1440px)").matches;
-    box.hidden = !parts.length || onlyPlaque;
-    box.innerHTML = parts.join("");
+    const rest = pq ? parts.slice(0, -1) : parts; // the Star Board only keeps the celebrations card
+    box.hidden = !rest.length;
+    box.innerHTML = rest.join("");
+    fitEotm();
     const eb = $("#eotmBtn"); if (eb) eb.textContent = plaqueOff ? "🏆 Plaque: Off" : "🏆 Plaque: On";
     // a little confetti the first time each day there's something to celebrate
     if (today.length && me && awardsReady) {
@@ -6371,6 +6430,20 @@
       if (mine && !told && annivOn(mine)) achieve({ title: `${ord(annivOn(mine))} Work Anniversary`, em: "🎉", kicker: "🎉 Happy anniversary",
         detail: `${plural(annivOn(mine), "year")} of loyal service. Your reward: more work.` });
     }
+  }
+  // The corner plaque shows only on wide screens where it doesn't touch the menu buttons or the banner.
+  // Everywhere else the winner gets a 🏆 rosette pinned to their card instead.
+  function fitEotm() {
+    const body = document.body, corner = $("#eotmCorner");
+    body.classList.remove("eotm-small");
+    let small = !matchMedia("(min-width: 1440px)").matches || corner.hidden;
+    if (!small) {
+      const c = corner.getBoundingClientRect(), hit = (el, gap) => { if (!el) return false; const r = el.getBoundingClientRect();
+        return r.width && !(c.right + gap < r.left || c.left - gap > r.right || c.bottom + gap < r.top || c.top - gap > r.bottom); };
+      // the menu buttons get a safety gap; the banner may touch, as long as the plaque doesn't cover its words
+      small = !c.width || hit(document.querySelector("nav.tabs"), 12) || hit(document.querySelector("header .banner h1"), 0);
+    }
+    body.classList.toggle("eotm-small", small);
   }
   $("#eotmCorner").addEventListener("click", (ev) => { const t = ev.target.closest("[data-act=profile]"); if (t && API_URL && me) openProfile(t.dataset.id); });
   addEventListener("resize", () => { if (state.employees.length) renderSpotlight(); });
@@ -6570,7 +6643,7 @@
     coffee: ["☕", "Coffee Delivery", "Type /coffee in a chat. A coffee flies across both screens."],
     pizza: ["🍕", "Pizza Party", "Post a shout-out with the word “pizza”. A pizza floats across everyone's screen."],
     hi5: ["🙌", "High Five", "Two people tap 🙌 next to each other's names in the 🟢 online list within 15 seconds."],
-    lights: ["🔦", "Lights Out", "After 6 PM on a computer or tablet, pull the chain hanging from the desk lamp across the top of the screen."]
+    lights: ["🔦", "Lights Out", "After 6 PM, pull the chain hanging from the desk lamp across the top of the screen."]
   };
   const SECRET_BADGES = Object.keys(EGGS).filter(k => EGGS[k][3]);
   const eggsOf = () => (state.settings && state.settings.eggs) || {};
@@ -6608,7 +6681,7 @@
   const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
   let keyBuf = "", konamiAt = 0;
   // Secret words work anywhere: on the page, or typed into a text box (chat, shout-outs…), on a computer or a phone. Never in PIN boxes.
-  const secretBox = (el) => el && el.type === "password";
+  const secretBox = (el) => !!(el && el.type === "password" && el.offsetParent !== null); // a visible PIN box
   const visibleBox = (el) => typing(el) && el.offsetParent !== null; // a hidden box that still has focus doesn't count
   function secretWords(chars) {
     keyBuf = (keyBuf + chars.toLowerCase()).slice(-12);
@@ -6915,11 +6988,20 @@
   }, 15000);
 
   // ---- Secret badges on profiles, and the admin's list ----
-  function secretBadgesHTML(e) {
-    return SECRET_BADGES.map(k => {
+  // Lines for someone else's secret badge: the badge shows, but how they got it stays a secret
+  const HUSH = ["Shhh… it's a secret. 🤫", "Nice try. Figure it out yourself, you cheater.", "That information is classified.",
+    "HR says we're not allowed to tell you.", "Go find it yourself. We'll wait.", "Our lips are sealed. 🤐"];
+  function secretBadgesHTML(e, other) {
+    return SECRET_BADGES.map((k, i) => {
       const t = eggsOf()[k] && eggsOf()[k][e.id], [em, name] = EGGS[k];
-      return t ? `<div class="pf-badge" tabindex="0">${patchSVG({ title: name, em, group: "secret" })}<b>${esc(name)}</b><small>🤫 Secret badge</small>
-          <small class="when">🕒 ${esc(earnedText({ t }))}</small><div class="tip">🤫 A secret badge. ${esc(EGGS[k][2].split(".")[0])}.</div></div>`
+      const tip = other ? HUSH[(i + e.id.length) % HUSH.length] // someone else's: no hints
+        : `🤫 You found this one: ${EGGS[k][2].split(".")[0]}. Don't tell anyone.`; // escaped once, below
+      // someone else's: a TOP SECRET patch and a blurred, scrambled name (so even the page source gives nothing away)
+      const scramble = (x) => x.replace(/[A-Za-z]/g, (c, j) => "abcdefghijklmnopqrstuvwxyz"[(c.charCodeAt(0) * 7 + j * 13 + i) % 26]);
+      const patch = other ? patchSVG({ title: "TOP SECRET", em: "🤫", group: "secret" }) : patchSVG({ title: name, em, group: "secret" });
+      const label = other ? `<b class="hush-name" aria-label="Secret badge">${esc(scramble(name))}</b>` : `<b>${esc(name)}</b>`;
+      return t ? `<div class="pf-badge" tabindex="0">${patch}${label}<small>🤫 Secret badge</small>
+          <small class="when">🕒 ${esc(earnedText({ t }))}</small><div class="tip">${esc(tip)}</div></div>`
         : `<div class="pf-badge locked" tabindex="0">${patchSVG({ title: "???", em: "❓", group: "secret" })}<b>???</b><div class="tip">🤫 A secret badge. Keep exploring…</div></div>`;
     }).join("");
   }
