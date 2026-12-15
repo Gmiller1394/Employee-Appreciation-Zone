@@ -13,10 +13,10 @@
  */
 
 var SHEETS = {
-  Employees: ["id", "name", "title", "gold", "plat", "beersClaimed", "packsClaimed", "mtgPacksClaimed", "avatar"],
+  Employees: ["id", "name", "title", "gold", "plat", "beersClaimed", "packsClaimed", "mtgPacksClaimed", "avatar", "birthday", "started"],
   Matches: ["id", "t", "date", "type", "winners", "losers", "winnerScore", "loserScore", "winnerNames", "loserNames"],
   Feed: ["t", "date", "message", "by"],
-  Pulls: ["id", "t", "date", "emp", "pulledBy", "game", "name", "setName", "rarity", "price", "cardId", "image", "imageLarge", "url"],
+  Pulls: ["id", "t", "date", "emp", "pulledBy", "game", "name", "setName", "rarity", "price", "cardId", "image", "imageLarge", "url", "edition"],
   MtgGames: ["id", "t", "date", "format", "winner", "winnerName", "how", "playerNames", "players"],
   Games: ["id", "type", "status", "created", "updated", "date", "playerA", "playerB", "names", "winner", "stake", "paid", "state"],
   Settings: ["key", "value"],
@@ -26,10 +26,10 @@ var SHEETS = {
 };
 // Columns stored as plain text so ids, names and scores are never turned into numbers, dates or formulas.
 var TEXT_COLS = {
-  Employees: ["id", "name", "title", "avatar"],
+  Employees: ["id", "name", "title", "avatar", "birthday", "started"],
   Matches: ["id", "date", "type", "winners", "losers", "winnerScore", "loserScore", "winnerNames", "loserNames"],
   Feed: ["date", "message", "by"],
-  Pulls: ["id", "date", "emp", "pulledBy", "game", "name", "setName", "rarity", "cardId", "image", "imageLarge", "url"],
+  Pulls: ["id", "date", "emp", "pulledBy", "game", "name", "setName", "rarity", "cardId", "image", "imageLarge", "url", "edition"],
   MtgGames: ["id", "date", "format", "winner", "winnerName", "how", "playerNames", "players"],
   Games: ["id", "type", "status", "date", "playerA", "playerB", "names", "winner", "stake", "paid", "state"],
   Settings: ["key", "value"],
@@ -39,7 +39,7 @@ var TEXT_COLS = {
 };
 
 // Bump this together with SCRIPT_VERSION in index.html. The page warns admins when they don't match.
-var SCRIPT_VERSION = "2026-12-14-sticky2";
+var SCRIPT_VERSION = "2026-12-14-pulls";
 
 var SESSION_DAYS = 30;
 var CACHE_SECONDS = 600;   // edits typed straight into the Sheet show up on the site within 10 minutes     // how long "stay logged in" lasts
@@ -82,6 +82,7 @@ function doPost(e) {
     switch (body.type) {
       case "sync":
         if (body.visit) logVisit_(me, body.device); // first refresh after the page opens = one visit
+        weeklyChamps_();
         return json_(reply_(me, loadState_(true)));
       case "setPin": return json_(setPin_(me, body));
       case "op": return json_(op_(me, body.action));
@@ -89,6 +90,7 @@ function doPost(e) {
       case "games": return json_(games_(me, body));
       case "chat": return json_(chat_(me, body));
       case "solo": return json_(solo_(me, body));
+      case "hi5": return json_(hi5_(me, body));
     }
     return json_({ error: "bad request" });
   } catch (err) {
@@ -112,6 +114,8 @@ function op_(me, action) {
     action.logs = (Array.isArray(action.logs) ? action.logs : []).map(function (l) {
       return { t: l && l.t, msg: l && l.msg, by: name };
     });
+    if (action.op === "foundEgg") action.who = me.who;
+    if (action.op === "addShout") { action.from = me.who; if (action.shout) action.shout.t = Date.now(); }
     var denied = permissionProblem_(me, action, state);
     if (denied) return { error: "forbidden", message: denied };
     if (action.op === "addEmployee" || action.op === "editEmployee") {
@@ -153,6 +157,8 @@ function permissionProblem_(me, action, state) {
       return me.admin ? "" : "Only an admin can change the rewards.";
     case "setPromo":
       return me.admin ? "" : "Only an admin can change the sticky note.";
+    case "setEotm":
+      return me.admin ? "" : "Only an admin can show or hide the Employee of the Month plaque.";
     case "setAvatar":
       return me.admin || action.id === self ? "" : "You can only change your own photo.";
     case "editEmployee":
@@ -169,6 +175,21 @@ function permissionProblem_(me, action, state) {
       return me.admin ? "" : "Only the admin can delete ping pong scores.";
     case "deleteMtgGame":
       return me.admin ? "" : "Only the admin can delete Magic games.";
+    case "addShout": {
+      if (action.shout && action.shout.to === self) return "You can't shout yourself out. Nice try.";
+      var since = new Date(); since.setHours(0, 0, 0, 0);
+      var today = (state.settings.shouts || []).filter(function (x) { return x.from === self && x.t >= since.getTime(); }).length;
+      return today >= 10 ? "That's 10 shout-outs today. Save some kindness for tomorrow." : "";
+    }
+    case "deleteShout": {
+      var x = (state.settings.shouts || []).filter(function (y) { return y.id === action.id; })[0];
+      return !x || me.admin || x.from === self ? "" : "You can only delete your own shout-outs.";
+    }
+    case "starShout": {
+      var y = (state.settings.shouts || []).filter(function (z) { return z.id === action.id; })[0];
+      if (!me.admin) return "Only an admin can turn a shout-out into a gold star.";
+      return y && y.to === self ? "You can't give yourself a star." : "";
+    }
   }
   return "";
 }
@@ -315,8 +336,30 @@ function admin_(me, body) {
 function reply_(me, state) {
   var name = displayName_(me, state);
   if (!name) return { error: "login" };
-  return { version: SCRIPT_VERSION, state: state, online: online_(state), arcade: arcadeCounts_(me.who, loadGames_(true)), chat: chatUnread_(me.who),
+  var out = { version: SCRIPT_VERSION, state: state, online: online_(state), arcade: arcadeCounts_(me.who, loadGames_(true)), chat: chatUnread_(me.who),
     me: { id: me.who, name: name, admin: me.admin, mustChange: me.mustChange } };
+  hi5Notes_(me.who, out);
+  return out;
+}
+
+// 🙌 High fives: both people tap each other's 🙌 within 15 seconds. Lives only in Google's cache.
+var HI5_SECONDS = 15;
+function hi5_(me, body) {
+  var to = String(body.to || ""), c = CacheService.getScriptCache();
+  if (!to || to === me.who) return { error: "bad request" };
+  if (c.get("hi5_" + to + "_" + me.who)) { // they already raised a hand for you
+    c.removeAll(["hi5_" + to + "_" + me.who, "hi5ask_" + me.who]);
+    c.put("hi5got_" + to, me.who, 120);
+    return { matched: true };
+  }
+  c.put("hi5_" + me.who + "_" + to, "1", HI5_SECONDS);
+  c.put("hi5ask_" + to, me.who, HI5_SECONDS);
+  return { matched: false, seconds: HI5_SECONDS };
+}
+function hi5Notes_(who, out) { // pending "X wants a high five" and finished high fives, for the page
+  var c = CacheService.getScriptCache(), got = c.get("hi5got_" + who), ask = c.get("hi5ask_" + who);
+  if (got) { out.hi5got = got; c.remove("hi5got_" + who); }
+  if (ask) out.hi5ask = ask;
 }
 
 function displayName_(me, state) {
@@ -492,7 +535,7 @@ function chatUnread_(who) {
 function chat_(me, body) {
   if (me.mustChange) return { error: "mustChange" };
   var cmd = String(body.cmd || "");
-  if (cmd === "unread") return { version: SCRIPT_VERSION, chat: chatUnread_(me.who) };
+  if (cmd === "unread") { var u = { version: SCRIPT_VERSION, chat: chatUnread_(me.who) }; hi5Notes_(me.who, u); return u; }
   if (cmd !== "list" && cmd !== "send") return { error: "bad request" };
 
   var state = loadState_(true), other = String(body.with || "");
@@ -627,6 +670,46 @@ function solo_(me, body) {
   out.result.score = score; out.result.detail = detail;
   out.boards = soloBoards_(me.who, state.employees);
   return out;
+}
+
+// 🕹️ Weekly arcade champs: the first visit of a new week gives last week's winner of each solo game a gold star.
+var SOLO_NAMES = { catcher: "Beer Catcher", typing: "Typing Race", word: "Daily Word" };
+function weeklyChamps_() {
+  var week = weekStart_(dayKey_(Date.now()));
+  var cur = loadState_(true).settings.champs;
+  if (cur && cur.week === week) return; // already handed out this week (the usual case: no lock, no Sheet read)
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return; // busy: the next visit will do it
+  HOLDING_LOCK_ = true;
+  try {
+    var s = loadState_();
+    if (s.settings.champs && s.settings.champs.week === week) return;
+    var last = dayShift_(week, -7), alive = {}, list = [];
+    s.employees.forEach(function (e) { alive[e.id] = e; });
+    var rows = loadScores_().filter(function (x) { return alive[x.emp] && x.day >= last && x.day < week; });
+    ["catcher", "typing", "word"].forEach(function (g) {
+      var by = {};
+      rows.filter(function (x) { return x.game === g; }).forEach(function (x) {
+        var b = by[x.emp];
+        if (g === "word") { b = by[x.emp] = b || { emp: x.emp, score: 0, t: x.t }; b.score += x.score; } // the week's points add up
+        else if (!b || x.score > b.score) by[x.emp] = { emp: x.emp, score: x.score, t: x.t };      // best single run
+      });
+      var top = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.score - a.score || a.t - b.t; })[0];
+      if (top && top.score > 0) list.push({ game: g, emp: top.emp, score: top.score });
+    });
+    list.forEach(function (c) {
+      var e = alive[c.emp];
+      e.gold++; tallyMonth(s, e.id, 1);
+      s.feed.unshift({ t: Date.now(), by: "The Arcade",
+        msg: "⭐ " + e.name + " earned a gold star as " + SOLO_NAMES[c.game] + " champ of the week (" + c.score + (c.game === "typing" ? " WPM" : " points") + ")! 🕹️" });
+    });
+    s.feed = s.feed.slice(0, 200);
+    s.settings.champs = { week: week, from: last, list: list };
+    saveState_(s);
+  } finally {
+    HOLDING_LOCK_ = false;
+    lock.releaseLock();
+  }
 }
 
 // Saves a score and says whether it's a personal or office record.
@@ -873,7 +956,8 @@ function readState_() {
     return { id: String(r.id), name: String(r.name), title: String(r.title || ""),
       gold: Number(r.gold) || 0, plat: Number(r.plat) || 0,
       beersClaimed: Number(r.beersClaimed) || 0, packsClaimed: Number(r.packsClaimed) || 0,
-      mtgPacksClaimed: Number(r.mtgPacksClaimed) || 0, avatar: String(r.avatar || "") };
+      mtgPacksClaimed: Number(r.mtgPacksClaimed) || 0, avatar: String(r.avatar || ""),
+      birthday: String(r.birthday || ""), started: String(r.started || "") };
   });
   var matches = readSheet_("Matches").map(function (r) {
     return normMatch({ id: String(r.id), t: Number(r.t) || 0, type: String(r.type || ""),
@@ -884,7 +968,7 @@ function readState_() {
   var pulls = readSheet_("Pulls").map(function (r) {
     return { id: String(r.id), t: Number(r.t) || 0, emp: String(r.emp), game: String(r.game), cardId: String(r.cardId),
       name: String(r.name), setName: String(r.setName), rarity: String(r.rarity), price: Number(r.price) || 0,
-      image: String(r.image), imageLarge: String(r.imageLarge), url: String(r.url) };
+      image: String(r.image || ""), imageLarge: String(r.imageLarge || ""), url: String(r.url || ""), edition: String(r.edition || "") };
   });
   var mtgGames = readSheet_("MtgGames").map(function (r) {
     var players = [];
@@ -898,7 +982,11 @@ function readState_() {
     if (String(r.key) === "themeLead" && THEME_LEADS.indexOf(Number(r.value)) >= 0) settings.lead = Number(r.value);
     if (String(r.key) === "awards") { try { var aw = JSON.parse(String(r.value)); if (aw && typeof aw === "object") settings.awards = aw; } catch (e) {} }
     if (String(r.key) === "rewards") { try { settings.rewards = cleanRewards(JSON.parse(String(r.value))); } catch (e) {} }
+    if (String(r.key) === "eotmOff") settings.eotmOff = String(r.value) === "true";
     if (String(r.key) === "promo") { try { settings.promo = cleanPromo(JSON.parse(String(r.value))); } catch (e) {} }
+    ["months", "champs", "shouts", "eggs"].forEach(function (k) {
+      if (String(r.key) === k) { try { var v = JSON.parse(String(r.value)); if (v && typeof v === "object") settings[k] = v; } catch (e) {} }
+    });
   });
   return { employees: employees, matches: matches, feed: feed, pulls: pulls, mtgGames: mtgGames, settings: settings };
 }
@@ -920,7 +1008,7 @@ function saveState_(s) {
   writeSheet_("Feed", s.feed.map(function (f) { return { t: f.t, date: fmt(f.t), message: f.msg, by: f.by || "" }; }));
   writeSheet_("Pulls", (s.pulls || []).map(function (p) {
     return { id: p.id, t: p.t, date: fmt(p.t), emp: p.emp, pulledBy: names([p.emp]), game: p.game, name: p.name, setName: p.setName,
-      rarity: p.rarity, price: p.price, cardId: p.cardId, image: p.image, imageLarge: p.imageLarge, url: p.url };
+      rarity: p.rarity, price: p.price, cardId: p.cardId, image: p.image, imageLarge: p.imageLarge, url: p.url, edition: p.edition || "" };
   }));
   writeSheet_("MtgGames", (s.mtgGames || []).map(function (g) {
     var ids = g.players.map(function (p) { return p.id; });
@@ -931,9 +1019,13 @@ function saveState_(s) {
   var settingRows = [{ key: "theme", value: (s.settings && s.settings.theme) || "default" },
     { key: "themeLead", value: s.settings && THEME_LEADS.indexOf(s.settings.lead) >= 0 ? s.settings.lead : 7 },
     { key: "rewards", value: JSON.stringify(rewards(s)) },
-    { key: "promo", value: JSON.stringify(promo(s)) }];
+    { key: "promo", value: JSON.stringify(promo(s)) },
+    { key: "eotmOff", value: s.settings && s.settings.eotmOff ? "true" : "false" }];
   // award history: only saved once it exists, so awards held before it began are labelled that way
   if (s.settings && s.settings.awards) settingRows.push({ key: "awards", value: JSON.stringify(s.settings.awards) });
+  ["months", "champs", "shouts", "eggs"].forEach(function (k) {
+    if (s.settings && s.settings[k]) settingRows.push({ key: k, value: JSON.stringify(s.settings[k]) });
+  });
   writeSheet_("Settings", settingRows);
   cachePut_("state", s);
 }
@@ -969,6 +1061,18 @@ function cleanPromo(p) {
     image: image, color: PROMO_COLORS.indexOf(p.color) >= 0 ? p.color : "yellow" };
 }
 function promo(s) { return (s && s.settings && s.settings.promo) || defaultPromo(); }
+// Points earned per calendar month (gold = 1, platinum = the trade price), for Employee of the Month. Keeps the last 3 months.
+// 🥚 Easter eggs people can find (the admin's profile lists them and who found each)
+var EGG_KEYS = ["konami", "stapler", "banner", "raise", "coin", "pin", "peel", "mouse", "dnc", "late", "friday", "monday", "april",
+  "owl", "procrastinator", "typo", "slap", "coffee", "pizza", "hi5"];
+function monthKey(t) { var d = new Date(t || Date.now()); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2); }
+function tallyMonth(s, id, pts) {
+  var M = s.settings.months && typeof s.settings.months === "object" ? s.settings.months : {}, k = monthKey();
+  var m = M[k] = M[k] || {};
+  m[id] = Math.max(0, (m[id] || 0) + pts);
+  Object.keys(M).sort().slice(0, -3).forEach(function (x) { delete M[x]; });
+  s.settings.months = M;
+}
 
 function cleanRewards(r) {
   r = r || {};
@@ -1027,19 +1131,23 @@ function applyOp(s, op) {
     v = String(v || "");
     return v.length <= 45000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(v) ? v : "";
   };
+  // Birthday: month and day only ("03-14"). Start date: "2021-06-01".
+  var cleanBday = function (v) { v = String(v || ""); return /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v) ? v : ""; };
+  var cleanDay = function (v) { v = String(v || ""); return /^(19|20)\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v) ? v : ""; };
   var cleanEmp = function (e) {
     return { id: str(e.id, 20), name: str(e.name, 40), title: str(e.title, 60),
       gold: num(e.gold), plat: num(e.plat), beersClaimed: num(e.beersClaimed), packsClaimed: num(e.packsClaimed),
-      mtgPacksClaimed: num(e.mtgPacksClaimed), avatar: cleanAvatar(e.avatar) };
+      mtgPacksClaimed: num(e.mtgPacksClaimed), avatar: cleanAvatar(e.avatar), birthday: cleanBday(e.birthday), started: cleanDay(e.started) };
   };
+  var shouts = function () { return s.settings.shouts = Array.isArray(s.settings.shouts) ? s.settings.shouts : []; };
   var https = function (u) { u = str(u, 500); return /^https:\/\//.test(u) ? u : ""; };
   var cleanPull = function (p) {
     p = p || {};
     var c = { id: str(p.id, 20), t: Number(p.t) || Date.now(), emp: str(p.emp, 20), game: p.game === "mtg" ? "mtg" : "pokemon",
       cardId: str(p.cardId, 80), name: str(p.name, 80), setName: str(p.setName, 80), rarity: str(p.rarity, 40),
-      image: https(p.image), imageLarge: https(p.imageLarge), url: https(p.url),
+      image: https(p.image), imageLarge: https(p.imageLarge), url: https(p.url), edition: p.edition === "1st" ? "1st" : "",
       price: Math.min(1e6, Math.max(0, Math.round((Number(p.price) || 0) * 100) / 100)) };
-    return c.id && c.name && c.image && find(c.emp) ? c : null;
+    return c.id && c.name && find(c.emp) ? c : null; // no picture is fine: the page shows a card back
   };
   var cleanGame = function (g) {
     g = g || {};
@@ -1082,8 +1190,10 @@ function applyOp(s, op) {
       break;
     case "adjust":
       e = find(op.id);
-      if (e && (op.field === "gold" || op.field === "plat") && (op.delta === 1 || op.delta === -1))
-        e[op.field] = Math.max(0, e[op.field] + op.delta);
+      if (e && (op.field === "gold" || op.field === "plat") && (op.delta === 1 || op.delta === -1) && e[op.field] + op.delta >= 0) {
+        e[op.field] += op.delta;
+        tallyMonth(s, e.id, op.delta * (op.field === "plat" ? R.trade : 1)); // counts toward Employee of the Month
+      }
       break;
     case "redeemBeer":
       e = find(op.id);
@@ -1108,8 +1218,35 @@ function applyOp(s, op) {
       e = find(op.id);
       if (e && (cleanName(op.name) === cleanName(e.name) || !nameProblem(s.employees, op.name, e.id))) {
         e.name = str(cleanName(op.name), 40); e.title = str(String(op.title || "").trim(), 60);
+        if (op.birthday !== undefined) e.birthday = cleanBday(op.birthday);
+        if (op.started !== undefined) e.started = cleanDay(op.started);
       }
       break;
+    case "addShout": { // 📣 the shout-out wall (the server fills in who it's from)
+      var sh = op.shout || {}, text = str(String(sh.text || "").replace(/\s+/g, " ").trim(), 200), list = shouts();
+      if (sh.id && text && find(String(sh.to)) && String(op.from || "") && String(op.from) !== String(sh.to) && !list.some(function (x) { return x.id === sh.id; }))
+        list.unshift({ id: str(sh.id, 20), t: Number(sh.t) || Date.now(), from: str(op.from, 20), to: str(sh.to, 20), text: text, star: false });
+      s.settings.shouts = list.slice(0, 80);
+      break;
+    }
+    case "foundEgg": { // 🥚 who found which secret, and when (the server fills in who)
+      var ek = String(op.key || ""), EG = s.settings.eggs && typeof s.settings.eggs === "object" ? s.settings.eggs : {};
+      if (EGG_KEYS.indexOf(ek) >= 0 && find(String(op.who))) {
+        EG[ek] = EG[ek] && typeof EG[ek] === "object" ? EG[ek] : {};
+        if (!EG[ek][op.who]) EG[ek][op.who] = Number(op.t) > 0 && Number(op.t) <= Date.now() + 60000 ? Number(op.t) : Date.now();
+        s.settings.eggs = EG;
+      }
+      break;
+    }
+    case "deleteShout":
+      s.settings.shouts = shouts().filter(function (x) { return x.id !== op.id; });
+      break;
+    case "starShout": { // the admin turns a shout-out into a gold star
+      var x = shouts().filter(function (y) { return y.id === op.id; })[0];
+      e = x && find(x.to);
+      if (x && !x.star && e) { x.star = true; e.gold++; tallyMonth(s, e.id, 1); }
+      break;
+    }
     case "tradeGold":
       e = find(op.id);
       if (e && e.gold >= R.trade) { e.gold -= R.trade; e.plat++; }
@@ -1129,6 +1266,9 @@ function applyOp(s, op) {
       break;
     case "setPromo":
       s.settings.promo = cleanPromo(op.promo);
+      break;
+    case "setEotm": // show or hide the Employee of the Month plaque
+      s.settings.eotmOff = op.on === false;
       break;
     case "setTheme":
       if (THEMES.indexOf(op.theme) >= 0) s.settings.theme = op.theme;
@@ -1182,7 +1322,8 @@ function applyOp(s, op) {
       if (has("pong")) s.matches = [];
       if (has("mtg")) s.mtgGames = [];
       if (has("pulls")) s.pulls = [];
-      if (has("feed")) s.feed = [];
+      if (has("feed")) { s.feed = []; s.settings.shouts = []; }
+      if (has("stars")) s.settings.months = {};
       if (s.settings) s.settings.awards = {}; // award history starts over
       break;
     }
@@ -1204,6 +1345,11 @@ function applyOp(s, op) {
         if (n.settings && n.settings.awards && typeof n.settings.awards === "object" && !Array.isArray(n.settings.awards)) s.settings.awards = n.settings.awards;
         if (n.settings && n.settings.promo) s.settings.promo = cleanPromo(n.settings.promo);
         if (n.settings && n.settings.rewards) s.settings.rewards = cleanRewards(n.settings.rewards);
+        if (n.settings && n.settings.months && typeof n.settings.months === "object") s.settings.months = n.settings.months;
+        if (n.settings && n.settings.champs && typeof n.settings.champs === "object") s.settings.champs = n.settings.champs;
+        if (n.settings && Array.isArray(n.settings.shouts)) s.settings.shouts = n.settings.shouts.slice(0, 80);
+        if (n.settings && n.settings.eggs && typeof n.settings.eggs === "object") s.settings.eggs = n.settings.eggs;
+        if (n.settings && n.settings.eotmOff === true) s.settings.eotmOff = true;
       }
       break;
     }
