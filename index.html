@@ -362,6 +362,10 @@
   .h2h-out .verdict { font-style: italic; color: var(--muted); }
   .fun { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 22px; }
   .fun .card { text-align: center; }
+  .excuse-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .fortune.excuse.pop { animation: excusePop .35s ease-out; }
+  @keyframes excusePop { 0% { transform: scale(.9) rotate(-1deg); opacity: .3; } 100% { transform: none; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .fortune.excuse.pop { animation: none; } }
   .big-result { font-family: Impact, "Arial Black", sans-serif; font-size: 30px; color: var(--red); min-height: 44px; margin: 10px 0; }
   .big-result.spinning { color: var(--muted); }
   .fortune { background: #fff; border: 1px solid #eadfc6; padding: 12px; font-style: italic; min-height: 64px; margin: 10px 0; display: flex; align-items: center; justify-content: center; }
@@ -1477,6 +1481,38 @@
   .mtg-seat { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .mtg-seat select, .mtg-seat .mtg-guest { width: 100%; box-sizing: border-box; }
   .mtg-guest { border-style: dashed !important; background: #fffbea !important; }
+  /* 🎬 inbox send animations */
+  .send-fx { position: fixed; inset: 0; z-index: 9000; pointer-events: none; overflow: hidden; }
+  .fx-note { position: absolute; box-sizing: border-box; padding: 12px 14px; border-radius: 4px; background: #fffbe8;
+    background-image: repeating-linear-gradient(transparent 0 21px, #cfe0f3 21px 22px); box-shadow: 0 6px 18px rgba(0,0,0,.25);
+    font-size: 14px; line-height: 22px; color: #333; overflow: hidden; transform-origin: 50% 50%; }
+  .fx-note span { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .fx-note.bug { background-color: #fff3f0; }
+  .fx-note.squished { transform-origin: 50% 100%; filter: saturate(.6); }
+  .fx-fly { position: absolute; font-size: 26px; line-height: 1; width: 28px; text-align: center; }
+  .fx-swatter { position: absolute; width: 120px; height: 300px; opacity: 0; filter: drop-shadow(4px 6px 6px rgba(0,0,0,.3)); }
+  .fx-splat { position: absolute; transform: translate(-50%,0) rotate(-6deg); font: 900 34px/1 Arial, sans-serif; color: #e0442c;
+    -webkit-text-stroke: 2px #fff; text-shadow: 0 3px 0 rgba(0,0,0,.25); animation: fxPop .5s ease-out both; }
+  .fx-slotwin { position: absolute; overflow: hidden; z-index: 3; }
+  .fx-slip { position: absolute; left: 4px; bottom: 0; border-radius: 2px; background: #fffbe8; box-shadow: 0 2px 4px rgba(0,0,0,.25);
+    background-image: repeating-linear-gradient(transparent 0 6px, #cfe0f3 6px 7px); }
+  .fx-box { z-index: 1; position: absolute; width: 220px; height: 170px; filter: drop-shadow(0 10px 14px rgba(0,0,0,.3)); transform-origin: 50% 100%; }
+  .fx-thunk { position: absolute; transform: translate(-50%,0); font: 800 20px/1 Arial, sans-serif; color: #7a5230; animation: fxPop .55s ease-out both; }
+  @keyframes fxPop { 0% { opacity: 0; scale: .4; } 40% { opacity: 1; scale: 1.15; } 100% { opacity: 1; scale: 1; } }
+  /* 💡🐞 inbox */
+  #inboxPanel .card { width: min(560px, 100%); }
+  #inboxText { width: 100%; box-sizing: border-box; font: inherit; padding: 10px 12px; border: 2px solid #d8c9a8; border-radius: 6px; resize: vertical; min-height: 110px; }
+  .ib-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; font-size: 14px; }
+  .ib-row label[hidden] { display: none; }
+  .ib-tabs { margin: 0 0 12px; }
+  .ib-list { display: grid; gap: 10px; }
+  .ib-item { border: 1px solid #eadfca; border-left: 5px solid #e0b94a; border-radius: 8px; padding: 10px 12px; background: #fffdf6; }
+  .ib-item.done { opacity: .55; border-left-color: #7bb88f; }
+  .ib-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+  .ib-head b { color: var(--ink); }
+  .ib-text { margin: 6px 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; }
+  .ib-acts { display: flex; gap: 6px; justify-content: flex-end; }
+  .ib-acts .mini { padding: 4px 10px; font-size: 12.5px; }
   /* 📣 Shout-out wall */
   .sh-compose { max-width: 620px; margin: 0 auto 22px; }
   #shForm { display: grid; gap: 8px; }
@@ -1651,6 +1687,20 @@
   </div>
 </div>
 
+<!-- 💡 Suggestion Box / 🐞 Report a Bug: only the admin login can read what's sent -->
+<div class="modal" id="inboxPanel" hidden>
+  <div class="card" style="position:relative">
+    <button class="btn ghost close" id="inboxClose" title="Close" type="button">✕</button>
+    <h2 id="inboxTitle">💡 Suggestion Box</h2>
+    <p class="note" id="inboxNote" style="margin-top:0"></p>
+    <form id="inboxForm" autocomplete="off">
+      <textarea id="inboxText" maxlength="1000" rows="5"></textarea>
+      <div class="ib-row"><small id="inboxCount">0/1000</small>
+        <label id="inboxAnonWrap"><input type="checkbox" id="inboxAnon"> Send anonymously</label></div>
+      <div class="ib-row"><span></span><button class="btn green" type="submit" id="inboxSend">Send</button></div>
+    </form>
+  </div>
+</div>
 <div class="modal" id="promoPanel" hidden>
   <div class="card" style="position:relative">
     <button class="btn ghost close" id="promoClose" title="Close">✕</button>
@@ -2013,11 +2063,10 @@
         <button class="btn red" id="coffeeBtn">Spin the wheel of fate</button>
       </div>
       <div class="card">
-        <h2>🎲 Random Act of Appreciation</h2>
-        <div class="big-result" id="raaName" style="font-size:24px">Who deserves it?</div>
-        <div class="note" id="raaWhy" style="min-height:18px"></div>
-        <button class="btn" id="raaBtn">Pick someone</button>
-        <button class="btn gold" id="raaAward" disabled>Award the ⭐</button>
+        <h2>🙅 Excuse Generator</h2>
+        <div class="fortune excuse" id="excuseOut">Need to get out of a meeting? We've got you.</div>
+        <div class="excuse-btns"><button class="btn" id="excuseBtn">Generate an excuse</button>
+          <button class="btn ghost" id="excuseCopy" hidden>📋 Copy</button></div>
       </div>
       <div class="card">
         <h2>🥠 Corporate Fortune Cookie</h2>
@@ -2106,6 +2155,8 @@
   <span id="syncStatus"></span> ·
   <button class="btn ghost admin-only" id="rewardsBtn2">🎁 Rewards</button>
   <button class="btn ghost admin-only" id="themeBtn2">🎨 Theme</button>
+  <button class="btn ghost" id="ideaBtn" type="button">💡 Suggestion Box</button>
+  <button class="btn ghost" id="bugBtn" type="button">🐞 Report a Bug</button>
   <button class="btn ghost" id="exportBtn">Export backup</button>
   <button class="btn ghost admin-only" id="importBtn">Import backup</button>
   <button class="btn ghost admin-only" id="resetBtn">🔄 Reset…</button>
@@ -2148,12 +2199,12 @@
   // =====================================================================
   // GOOGLE SHEETS SYNC: paste your Apps Script Web App URL between the quotes.
   // See README.md for setup. Leave it "" to save in this browser only.
-  const API_URL = "https://script.google.com/macros/s/AKfycbwzSnpf84rpDXK5tUuev6FxWV--ACIbcl20MpV0DWmx8CXafcheZ1csxEklziRUPC8_/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbxH_m6EHcG1Vcb1-REsV_QA5WPpSvxKpZhIHv-VSPTmPQrZxAudYYple9XAWoUYstOp/exec";
   // =====================================================================
 
   const KEY = "employee-appreciation-zone-v1";
   // Must match SCRIPT_VERSION in google-apps-script/Code.gs. If it doesn't, admins see a warning to redeploy.
-  const SCRIPT_VERSION = "2026-12-15-guests";
+  const SCRIPT_VERSION = "2026-12-15-speed";
 
   // ===== Shared update logic (identical copy in index.html and google-apps-script/Code.gs) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -3872,11 +3923,16 @@
         body.innerHTML = `<h3 class="section-title tf-head">📈 Site Traffic <span class="tf-updated" id="trafficUpdated"></span>
             <button class="tf-refresh" id="trafficRefresh" title="Get the latest numbers"><span class="ic">↻</span> Refresh</button></h3>
           <div class="card" id="trafficBody"><div class="empty-state">Loading…</div></div>
+          <h3 class="section-title tf-head">📥 Inbox <span class="tf-updated" id="inboxCounts"></span>
+            <button class="tf-refresh" id="inboxRefresh" title="Check for new ones"><span class="ic">↻</span> Refresh</button></h3>
+          <div class="card" id="inboxBody"><div class="empty-state">Loading…</div></div>
           <h3 class="section-title">🥚 Easter Eggs <small style="font-size:13px; font-weight:normal">Hidden surprises, how to trigger them, and who's found each one. Only you can see this.</small></h3>
           <div class="card" id="eggAdmin"></div>`;
         if (trafficData) renderTraffic(trafficData);
+        if (inboxItems) renderInbox();
       }
       renderEggAdmin();
+      if (!inboxItems || Date.now() - inboxAt > 60000) loadInbox();
       if (!trafficData || Date.now() - trafficAt > 60000) loadTraffic();
       return;
     }
@@ -4339,31 +4395,38 @@
     })();
   });
 
-  const raaReasons = [
-    "for existing in a pleasant manner", "for laughing at a joke that wasn't funny", "for not scheduling a meeting today",
-    "for remembering everyone's coffee order", "for silently fixing someone else's typo", "for keeping the plant alive",
-    "for an excellent use of the mute button", "for wearing a fun shirt", "for being the reason the Wi-Fi works",
-    "for refusing to reply-all", "for vibes", "for just generally being a legend"
+  // 🙅 Excuse Generator: a "sorry I can't make it" opener + a reason, mixed and matched
+  const excuseStart = [
+    "So sorry, I can't make it.", "Ugh, I have to miss this one.", "Going to have to bow out, unfortunately.",
+    "I'd love to be there, but", "Rain check?", "Please start without me.", "I'll catch the recording.", "Can't join, sadly."
   ];
-  let raa = null;
-  $("#raaBtn").addEventListener("click", () => {
-    if (!state.employees.length) { toast("Hire someone first!"); return; }
-    const others = state.employees.filter(e => !isSelf(e.id));
-    if (!others.length) { toast("There's nobody else to appreciate yet!"); return; }
-    raa = { id: pick(others).id, why: pick(raaReasons) };
-    $("#raaName").textContent = byId(raa.id).name;
-    $("#raaWhy").textContent = raa.why;
-    $("#raaAward").disabled = false;
+  const excuseWhy = [
+    "My cat joined the call and I didn't want to be rude.", "I'm in a meeting about having fewer meetings.",
+    "My laptop is installing 1 of 247 updates.", "I'm stuck in a staring contest with the printer and I'm winning.",
+    "My calendar double-booked me with myself, and I lost.", "I just microwaved fish and I need to face the consequences.",
+    "I'm finally on hold with IT and I can't risk it.", "My chair is reclining and I can't get it back up.",
+    "I'm mentoring the new intern on the stapler.", "My Wi-Fi only works if I stand perfectly still in the hallway.",
+    "The coffee machine and I are in a very delicate conversation.", "I'm deep in a spreadsheet and if I blink, it all falls apart.",
+    "I accidentally replied-all and I'm in witness protection now.", "My headphones are charging and so am I.",
+    "The ping pong table needs me more right now.", "I said 'let's take this offline' and now I can't find my way back online.",
+    "I'm busy synergizing. It's going very well.", "Mercury is in retrograde and so is my motivation.",
+    "My plant has a check-up and I promised I'd be there.", "I'm waiting for an email that says 'per my last email.'"
+  ];
+  let lastExcuse = "";
+  $("#excuseBtn").addEventListener("click", () => {
+    let x;
+    do {
+      const why = pick(excuseWhy), start = pick(excuseStart);
+      x = start.endsWith("but") ? `${start} ${(/^I\b/.test(why) ? why : why.charAt(0).toLowerCase() + why.slice(1))}` : `${start} ${why}`;
+    } while (x === lastExcuse);
+    lastExcuse = x;
+    const out = $("#excuseOut");
+    out.textContent = x; out.classList.remove("pop"); void out.offsetWidth; out.classList.add("pop");
+    $("#excuseCopy").hidden = false;
   });
-  $("#raaAward").addEventListener("click", () => {
-    const e = raa && byId(raa.id);
-    if (!e) return;
-    log(`🎲 ${e.name} was randomly appreciated ${raa.why}. ⭐`);
-    if ((e.gold + 1) % RW().gold.cost === 0) log(`${RW().gold.icon} ${e.name} unlocked ${aOrAn(RW().gold.name)}!`);
-    commit({ op: "adjust", id: e.id, field: "gold", delta: 1 });
-    toast(`⭐ Gold star for ${e.name}!`);
-    confetti(["⭐", "🎲"]);
-    raa = null; $("#raaAward").disabled = true;
+  $("#excuseCopy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(lastExcuse); toast("📋 Copied. Use it wisely."); }
+    catch (e) { toast("Couldn't copy. Select the text and copy it yourself."); }
   });
 
   const fortunes = [
@@ -7038,6 +7101,185 @@
   }
 
 
+
+
+  // 🎬 send animations: a fly swatter squishes bug reports; suggestions fold up and drop into the box
+  const SWATTER = `<svg viewBox="0 0 120 300" width="120" height="300" aria-hidden="true">
+    <rect x="55" y="128" width="10" height="168" rx="5" fill="#2e7d4f"/><rect x="53" y="266" width="14" height="32" rx="6" fill="#1f5a38"/>
+    <path d="M10 18 Q10 4 24 4 H96 Q110 4 110 18 V112 Q110 130 92 132 H28 Q10 130 10 112 Z" fill="#3fae6a" stroke="#2a7a4a" stroke-width="4"/>
+    <g stroke="#2a7a4a" stroke-width="2.2" opacity=".75">${[24, 38, 52, 66, 80, 94].map(x => `<line x1="${x}" y1="10" x2="${x}" y2="126"/>`).join("")}
+      ${[20, 34, 48, 62, 76, 90, 104, 118].map(y => `<line x1="14" y1="${y}" x2="106" y2="${y}"/>`).join("")}</g>
+    <path d="M52 130 L60 150 L68 130 Z" fill="#2a7a4a"/></svg>`;
+  const SBOX = `<svg viewBox="0 0 220 170" width="220" height="170" aria-hidden="true">
+    <path d="M20 46 L110 20 L200 46 L110 72 Z" fill="#c08a4e" stroke="#7a5230" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M78 44 L110 35 L142 44 L110 53 Z" fill="#2b1a0e"/>
+    <path d="M20 46 L110 72 L110 160 L20 134 Z" fill="#a86f38" stroke="#7a5230" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M200 46 L110 72 L110 160 L200 134 Z" fill="#8e5a2b" stroke="#7a5230" stroke-width="3" stroke-linejoin="round"/>
+    <g transform="matrix(1 .29 0 1 26 70)"><rect width="78" height="24" rx="3" fill="#f6e7c4" stroke="#7a5230" stroke-width="2"/>
+      <text x="39" y="16" text-anchor="middle" font-size="9.5" font-weight="800" fill="#5a3a1c" font-family="Arial, sans-serif"
+        textLength="66" lengthAdjust="spacingAndGlyphs">SUGGESTIONS</text></g>
+    <text x="155" y="118" text-anchor="middle" font-size="26">💡</text></svg>`;
+  function sendFx(kind, text) {
+    const area = $("#inboxText").getBoundingClientRect();
+    closeInbox();
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return Promise.resolve();
+    const layer = document.createElement("div"); layer.className = "send-fx"; document.body.appendChild(layer);
+    const note = document.createElement("div"); note.className = "fx-note" + (kind === "bug" ? " bug" : "");
+    note.innerHTML = `<span>${esc(text.length > 160 ? text.slice(0, 157) + "…" : text)}</span>`;
+    const w = Math.min(area.width, 420), hgt = Math.max(90, Math.min(area.height, 140));
+    const cx = area.left + area.width / 2, cy = area.top + area.height / 2;
+    Object.assign(note.style, { left: (cx - w / 2) + "px", top: (cy - hgt / 2) + "px", width: w + "px", height: hgt + "px" });
+    layer.appendChild(note);
+    const wait = (ms) => new Promise(r => setTimeout(r, ms));
+    const done = () => { layer.remove(); };
+    if (kind === "bug") {
+      const fly = document.createElement("div"); fly.className = "fx-fly"; fly.textContent = "🪰";
+      Object.assign(fly.style, { left: (cx - 14) + "px", top: (cy - 14) + "px" }); layer.appendChild(fly);
+      fly.animate([{ transform: "translate(-60px,-40px) rotate(-20deg)" }, { transform: "translate(40px,-25px) rotate(25deg)" },
+        { transform: "translate(-20px,20px) rotate(-10deg)" }, { transform: "translate(10px,0) rotate(0)" }], { duration: 700, fill: "forwards", easing: "ease-in-out" });
+      const sw = document.createElement("div"); sw.className = "fx-swatter"; sw.innerHTML = SWATTER;
+      // the handle's end sits off to the lower right; the swatter swings down around it onto the note
+      const pivotX = Math.min(window.innerWidth - 10, cx + 151), pivotY = cy + 171; // 228px from the note = handle end to head middle
+      Object.assign(sw.style, { left: (pivotX - 60) + "px", top: (pivotY - 296) + "px", transformOrigin: "60px 296px" });
+      const ang = Math.atan2(cx - pivotX, -(cy - pivotY)) * 180 / Math.PI; // angle that puts the head over the note
+      layer.appendChild(sw);
+      return (async () => {
+        await wait(550);
+        await sw.animate([{ transform: `rotate(${ang + 70}deg)`, opacity: 0 }, { transform: `rotate(${ang + 55}deg)`, opacity: 1, offset: .35 },
+          { transform: `rotate(${ang + 2}deg)`, opacity: 1 }], { duration: 330, easing: "cubic-bezier(.55,0,.9,.6)", fill: "forwards" }).finished;
+        // SPLAT
+        note.classList.add("squished"); fly.classList.add("squished");
+        note.animate([{ transform: "scale(1,1)" }, { transform: "scale(1.18,.16)" }], { duration: 120, fill: "forwards", easing: "ease-out" });
+        fly.getAnimations().forEach(a => a.cancel());
+        fly.animate([{ transform: "translate(10px,0) scale(1,1)" }, { transform: "translate(10px,8px) scale(1.7,.25)" }], { duration: 120, fill: "forwards" });
+        const splat = document.createElement("div"); splat.className = "fx-splat"; splat.textContent = "SPLAT!";
+        Object.assign(splat.style, { left: cx + "px", top: (cy - 60) + "px" }); layer.appendChild(splat);
+        document.body.classList.add("shake"); setTimeout(() => document.body.classList.remove("shake"), 350);
+        await wait(520);
+        await sw.animate([{ transform: `rotate(${ang + 2}deg)`, opacity: 1 }, { transform: `rotate(${ang + 75}deg)`, opacity: 0 }], { duration: 380, easing: "ease-in", fill: "forwards" }).finished;
+        await layer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" }).finished;
+        done();
+      })();
+    }
+    const box = document.createElement("div"); box.className = "fx-box"; box.innerHTML = SBOX;
+    const bx = window.innerWidth / 2, by = Math.min(window.innerHeight - 190, Math.max(cy + 80, window.innerHeight * .55));
+    Object.assign(box.style, { left: (bx - 110) + "px", top: by + "px" });
+    layer.appendChild(box);
+    const slotX = bx, slotY = by + 45; // the slot's middle line on the lid
+    return (async () => {
+      await box.animate([{ transform: "translateY(60px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 320, easing: "cubic-bezier(.2,1.4,.5,1)", fill: "forwards" }).finished;
+      // fold the note into a little slip standing just above the slot (in front of the box, not behind it)
+      const SW = 44, SH = 34, sx = SW / w, sy = SH / hgt;
+      const dx = slotX - cx, dy = (slotY - SH / 2) - cy;
+      note.style.zIndex = 3;
+      await note.animate([{ transform: "translate(0,0) scale(1,1) rotate(0)" },
+        { transform: `translate(${dx * .5}px,${dy * .5 - 40}px) scale(${(1 + sx) / 2},${(1 + sy) / 2}) rotate(-8deg)`, offset: .5 },
+        { transform: `translate(${dx}px,${dy}px) scale(${sx},${sy}) rotate(0)` }], { duration: 650, easing: "ease-in-out", fill: "forwards" }).finished;
+      // swap in a slip inside a window whose bottom edge is the slot: as it slides down, it disappears INTO the slot
+      const win = document.createElement("div"); win.className = "fx-slotwin";
+      Object.assign(win.style, { left: (slotX - SW / 2 - 4) + "px", top: (slotY - 140) + "px", width: (SW + 8) + "px", height: "140px" });
+      win.innerHTML = `<div class="fx-slip" style="width:${SW}px;height:${SH}px"></div>`;
+      layer.appendChild(win); note.style.visibility = "hidden";
+      await win.firstChild.animate([{ transform: "translateY(0)" }, { transform: "translateY(-6px)", offset: .25 }, { transform: `translateY(${SH + 4}px)` }],
+        { duration: 420, easing: "ease-in", fill: "forwards" }).finished;
+      win.remove();
+      note.remove();
+      await box.animate([{ transform: "translateY(0) scale(1,1)" }, { transform: "translateY(4px) scale(1.06,.92)" }, { transform: "translateY(-10px) scale(.97,1.04)" },
+        { transform: "translateY(0) scale(1,1)" }], { duration: 380, easing: "ease-out" }).finished;
+      const pop = document.createElement("div"); pop.className = "fx-thunk"; pop.textContent = "✨ thunk!";
+      Object.assign(pop.style, { left: bx + "px", top: (by - 10) + "px" }); layer.appendChild(pop);
+      await wait(550);
+      await box.animate([{ transform: "translateY(0)", opacity: 1 }, { transform: "translateY(70px)", opacity: 0 }], { duration: 320, easing: "ease-in", fill: "forwards" }).finished;
+      done();
+    })();
+  }
+
+  // ---------- 💡 Suggestion Box & 🐞 Bug Finder ----------
+  let inboxKind = "idea", inboxItems = null, inboxAt = 0, inboxBusy = false, inboxTab = "idea";
+  const INBOX = {
+    idea: { title: "💡 Suggestion Box", note: "Got an idea to make this place better (or funnier)? Drop it in. Only the admin can read these.",
+      ph: "e.g. Add a leaderboard for who refills the coffee pot", send: "💡 Drop it in the box" },
+    bug: { title: "🐞 Report a Bug", note: "Something broken or acting weird? Tell us what happened. Only the admin can read these.",
+      ph: "What happened? What did you expect? e.g. On my phone, the Shout-outs tab won't scroll.", send: "🐞 Send bug report" }
+  };
+  function openInbox(kind) {
+    if (API_URL && !me) { toast("Clock in first."); return; }
+    inboxKind = kind;
+    const k = INBOX[kind];
+    $("#inboxTitle").textContent = k.title; $("#inboxNote").textContent = k.note; $("#inboxText").placeholder = k.ph;
+    $("#inboxSend").textContent = k.send; $("#inboxAnonWrap").hidden = kind !== "idea"; if (!$("#inboxText").value) $("#inboxAnon").checked = false;
+    $("#inboxPanel").hidden = false;
+    setTimeout(() => $("#inboxText").focus(), 50);
+  }
+  const closeInbox = () => { $("#inboxPanel").hidden = true; };
+  $("#ideaBtn").addEventListener("click", () => openInbox("idea"));
+  $("#bugBtn").addEventListener("click", () => openInbox("bug"));
+  $("#inboxClose").addEventListener("click", closeInbox);
+  $("#inboxPanel").addEventListener("click", (ev) => { if (ev.target.id === "inboxPanel") closeInbox(); });
+  $("#inboxText").addEventListener("input", () => $("#inboxCount").textContent = `${$("#inboxText").value.length}/1000`);
+  $("#inboxForm").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const text = $("#inboxText").value.trim();
+    if (text.length < 3) { toast("Write a little more first."); return; }
+    if (!API_URL) { await sendFx(inboxKind, text); toast("Sent! (demo mode: nothing is saved)"); return; }
+    const tab = document.querySelector("nav.tabs button.active"), where = tab ? tab.textContent.trim() : "";
+    $("#inboxSend").disabled = true;
+    const sentKind = inboxKind;
+    // the animation starts right away while the message goes to the server in the background
+    const sending = api({ type: "inbox", cmd: "submit", kind: sentKind, text, anon: $("#inboxAnon").checked, where, device: deviceType() });
+    const fx = sendFx(sentKind, text);
+    // if it didn't go through: stop the animation and give the form back with the text still in it
+    const undo = (msg) => { document.querySelectorAll(".send-fx").forEach(el => el.remove()); openInbox(sentKind); toast(msg); };
+    try {
+      const res = await sending;
+      if (res.error === "login") { document.querySelectorAll(".send-fx").forEach(el => el.remove()); signedOut("Please clock in again."); return; }
+      if (res.error === "bad request") { undo("This needs the latest Google script. Ask the admin to redeploy it."); return; }
+      if (res.error) { undo(res.error); return; }
+      $("#inboxText").value = ""; $("#inboxCount").textContent = "0/1000";
+      await fx;
+      toast(sentKind === "bug" ? "🐞 Thanks! Bug report sent to the admin." : "💡 Thanks! Your suggestion is in the box.");
+    } catch (e) { undo("Couldn't reach the server. Try again."); }
+    finally { $("#inboxSend").disabled = false; }
+  });
+  // the admin's side
+  async function loadInbox(extra) {
+    if (!me || !me.admin || inboxBusy) return;
+    inboxBusy = true; inboxAt = Date.now();
+    const b = $("#inboxRefresh"); if (b) b.classList.add("spin");
+    try {
+      const res = await api({ type: "inbox", cmd: "list", ...(extra || {}) });
+      if (res.error === "bad request" || (!res.items && !res.error)) { inboxMsg("The Inbox needs the latest Google script. Redeploy it, then refresh."); return; }
+      if (res.error) { inboxMsg(res.error === "forbidden" ? "Admins only." : res.error); return; }
+      inboxItems = res.items; renderInbox();
+    } catch (e) { inboxMsg("Can't reach the server."); }
+    finally { inboxBusy = false; const r = $("#inboxRefresh"); if (r) r.classList.remove("spin"); }
+  }
+  function inboxMsg(m) { const box = $("#inboxBody"); if (box) box.innerHTML = `<div class="empty-state">${esc(m)}</div>`; }
+  function renderInbox() {
+    const box = $("#inboxBody"); if (!box || !inboxItems) return;
+    const count = (k) => inboxItems.filter(x => x.kind === k && x.status !== "done").length;
+    $("#inboxCounts").textContent = `${count("idea")} new idea${count("idea") === 1 ? "" : "s"} · ${count("bug")} open bug${count("bug") === 1 ? "" : "s"}`;
+    const list = inboxItems.filter(x => x.kind === inboxTab);
+    box.innerHTML = `<div class="seg ib-tabs"><button type="button" data-ibtab="idea" class="${inboxTab === "idea" ? "active" : ""}">💡 Suggestions (${count("idea")})</button>
+      <button type="button" data-ibtab="bug" class="${inboxTab === "bug" ? "active" : ""}">🐞 Bugs (${count("bug")})</button></div>`
+      + (list.length ? `<div class="ib-list">${list.map(x => `<div class="ib-item ${x.status === "done" ? "done" : ""}" data-ib="${esc(x.id)}">
+          <div class="ib-head"><b>${esc(x.fromName || "?")}</b><span>${fmt(x.t)}${x.kind === "bug" && x.where ? ` · on ${esc(x.where)}` : ""}${x.kind === "bug" && x.device ? ` · ${esc(x.device)}` : ""}</span></div>
+          <div class="ib-text">${esc(x.text)}</div>
+          <div class="ib-acts"><button type="button" class="btn ${x.status === "done" ? "ghost" : "green"} mini" data-ibact="${x.status === "done" ? "new" : "done"}">
+            ${x.status === "done" ? "↩ Reopen" : x.kind === "bug" ? "✅ Fixed" : "✅ Done"}</button>
+            <button type="button" class="btn ghost mini" data-ibact="delete" title="Delete">🗑️</button></div></div>`).join("")}</div>`
+        : `<div class="empty-state">${inboxTab === "bug" ? "No bug reports. Either the site is perfect or nobody's looking. 🐞" : "The suggestion box is empty. 💡"}</div>`);
+  }
+  $("#pfBody").addEventListener("click", (ev) => {
+    if (ev.target.closest("#inboxRefresh")) { loadInbox(); return; }
+    const t = ev.target.closest("[data-ibtab]"); if (t) { inboxTab = t.dataset.ibtab; renderInbox(); return; }
+    const a = ev.target.closest("[data-ibact]"), item = a && a.closest("[data-ib]");
+    if (!a || !item) return;
+    const act = a.dataset.ibact, id = item.dataset.ib;
+    if (act === "delete") { if (!confirm("Delete this for good?")) return; loadInbox({ cmd: "delete", id }); }
+    else loadInbox({ cmd: "status", id, status: act });
+  });
+
   function renderAll() { if (me || !API_URL) applyTheme(effectiveTheme()); renderRates(); renderPromo(); renderStarRule(); renderSpotlight(); renderEmployees(); renderShouts(); renderPong(); renderMtg(); renderPulls(); renderStats(); renderFeed(); if (gamesTabOpen()) renderArcade(); renderProfile(); renderEggs(); }
   renderMtgRows();
   renderAll();
@@ -7050,7 +7292,7 @@
       setStatus("loading"); refresh(true);
     }
     else signedOut();
-    setInterval(() => { if (!document.hidden) refresh(); }, 20000); // pick up changes + tell others you're here
+    setInterval(() => { if (!document.hidden) refresh(); }, 8000); // pick up changes + tell others you're here
     document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
   } else {
     setStatus("local");
