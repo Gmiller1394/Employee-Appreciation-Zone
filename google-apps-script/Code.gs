@@ -22,7 +22,8 @@ var SHEETS = {
   Settings: ["key", "value"],
   Chat: ["id", "t", "date", "from", "fromName", "to", "toName", "text", "readAt"],
   Scores: ["id", "t", "date", "day", "game", "emp", "name", "score", "detail"],
-  Traffic: ["t", "date", "type", "who", "name", "device"]
+  Traffic: ["t", "date", "type", "who", "name", "device"],
+  Inbox: ["id", "t", "date", "kind", "from", "fromName", "text", "where", "device", "status"]
 };
 // Columns stored as plain text so ids, names and scores are never turned into numbers, dates or formulas.
 var TEXT_COLS = {
@@ -35,14 +36,15 @@ var TEXT_COLS = {
   Settings: ["key", "value"],
   Chat: ["id", "date", "from", "fromName", "to", "toName", "text"],
   Scores: ["id", "date", "day", "game", "emp", "name", "detail"],
-  Traffic: ["date", "type", "who", "name", "device"]
+  Traffic: ["date", "type", "who", "name", "device"],
+  Inbox: ["id", "date", "kind", "from", "fromName", "text", "where", "device", "status"]
 };
 
 // Bump this together with SCRIPT_VERSION in index.html. The page warns admins when they don't match.
-var SCRIPT_VERSION = "2026-12-15-guests";
+var SCRIPT_VERSION = "2026-12-15-speed";
 
 var SESSION_DAYS = 30;
-var CACHE_SECONDS = 600;   // edits typed straight into the Sheet show up on the site within 10 minutes     // how long "stay logged in" lasts
+var CACHE_SECONDS = 21600; // the fast copy of the board lasts 6 hours; typing in the Sheet clears it right away (see onEdit)     // how long "stay logged in" lasts
 var ONLINE_SECONDS = 70;   // someone counts as online if their page checked in this recently
 var MAX_FAILS = 5;         // wrong PINs allowed before that login is paused
 var LOCK_MINUTES = 5;
@@ -91,6 +93,7 @@ function doPost(e) {
       case "chat": return json_(chat_(me, body));
       case "solo": return json_(solo_(me, body));
       case "hi5": return json_(hi5_(me, body));
+      case "inbox": return json_(inbox_(me, body));
     }
     return json_({ error: "bad request" });
   } catch (err) {
@@ -127,7 +130,7 @@ function op_(me, action) {
     applyOp(state, action);
     saveState_(state);
     if (action.op === "reset") resetExtras_(action.parts, state);
-    if (action.op === "removeEmployee") PropertiesService.getScriptProperties().deleteProperty("acct_" + action.id);
+    if (action.op === "removeEmployee") { PropertiesService.getScriptProperties().deleteProperty("acct_" + action.id); CacheService.getScriptCache().remove("acctc_" + action.id); }
     return reply_(me, state);
   } finally {
     HOLDING_LOCK_ = false;
@@ -340,17 +343,56 @@ function admin_(me, body) {
     var x = account_(e.id) || {};
     return { id: e.id, status: x.hash ? (x.temp ? "temp" : "active") : "none", stars: !!(x.stars || x.admin), lastLogin: x.lastLogin || 0 };
   });
-  return { accounts: accounts, online: online_(state) };
+  return { accounts: accounts, online: online_(state, { admin: true }) };
 }
 
 // ---------- Helpers ----------
 function reply_(me, state) {
   var name = displayName_(me, state);
   if (!name) return { error: "login" };
-  var out = { version: SCRIPT_VERSION, state: state, online: online_(state), arcade: arcadeCounts_(me.who, loadGames_(true)), chat: chatUnread_(me.who),
+  var out = { version: SCRIPT_VERSION, state: state, online: online_(state, me), arcade: arcadeCounts_(me.who, loadGames_(true)), chat: chatUnread_(me.who),
     me: { id: me.who, name: name, admin: me.admin, stars: !!me.stars, mustChange: me.mustChange } };
   hi5Notes_(me.who, out);
   return out;
+}
+
+// 📥 Suggestion Box and Bug Finder. Anyone logged in can send one; only the admin login can read them.
+// They live only on the Inbox tab (never in the board data every page downloads).
+var INBOX_PER_DAY = 10;
+function inbox_(me, body) {
+  var cmd = String(body.cmd || "");
+  if (cmd === "submit") {
+    var kind = body.kind === "bug" ? "bug" : "idea";
+    var text = String(body.text || "").replace(/\r/g, "").trim().slice(0, 1000);
+    if (text.length < 3) return { error: "Write a little more first." };
+    var c = CacheService.getScriptCache(), key = "inbox_" + me.who + "_" + dayKey_(Date.now()), n = Number(c.get(key) || 0);
+    if (n >= INBOX_PER_DAY) return { error: "That's " + INBOX_PER_DAY + " for today. The admin's inbox needs a breather." };
+    c.put(key, String(n + 1), 86400);
+    var anon = kind === "idea" && body.anon === true; // anonymous suggestions: who sent it is never saved
+    var state = loadState_(true), e = state.employees.filter(function (x) { return x.id === me.who; })[0];
+    var name = anon ? "Anonymous" : me.who === "admin" ? "Admin" : e ? e.name : "?";
+    var safe = function (v) { v = String(v || ""); return /^[=+\-@]/.test(v) ? "'" + v : v; }; // shown as text, never run as a formula
+    var now = Date.now();
+    sheet_("Inbox").appendRow([Utilities.getUuid().replace(/-/g, "").slice(0, 10), now,
+      Utilities.formatDate(new Date(now), Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm"), kind, anon ? "" : me.who, safe(name), safe(text),
+      safe(String(body.where || "").slice(0, 40)), DEVICES.indexOf(body.device) >= 0 ? body.device : "desktop", "new"]);
+    return { ok: true };
+  }
+  if (!me.admin) return { error: "forbidden" };
+  if (cmd === "status" || cmd === "delete") {
+    var lock = LockService.getScriptLock();
+    lock.waitLock(10000);
+    try {
+      var rows = readSheet_("Inbox").filter(function (r) { return cmd !== "delete" || String(r.id) !== String(body.id); });
+      if (cmd === "status") rows.forEach(function (r) { if (String(r.id) === String(body.id)) r.status = body.status === "done" ? "done" : "new"; });
+      writeSheet_("Inbox", rows);
+    } finally { lock.releaseLock(); }
+  } else if (cmd !== "list") return { error: "bad request" };
+  return { items: readSheet_("Inbox").map(function (r) {
+    var plain = function (v) { return String(v || "").replace(/^'(?=[=+\-@])/, ""); }; // drop the formula guard
+    return { id: String(r.id), t: Number(r.t) || 0, kind: String(r.kind), fromName: plain(r.fromName), text: plain(r.text),
+      where: plain(r.where), device: String(r.device || ""), status: String(r.status || "new") };
+  }).sort(function (a, b) { return b.t - a.t; }) };
 }
 
 // 🙌 High fives: both people tap each other's 🙌 within 15 seconds. Lives only in Google's cache.
@@ -379,8 +421,9 @@ function displayName_(me, state) {
   return e ? e.name : "";
 }
 
-function online_(state) {
-  var ids = state.employees.map(function (e) { return e.id; }).concat(["admin"]);
+// The admin login is invisible: only the admin ever sees "admin" in the online list.
+function online_(state, me) {
+  var ids = state.employees.map(function (e) { return e.id; }).concat(me && me.admin ? ["admin"] : []);
   var seen = CacheService.getScriptCache().getAll(ids.map(function (id) { return "seen_" + id; }));
   var now = Date.now();
   return ids.filter(function (id) {
@@ -390,11 +433,14 @@ function online_(state) {
 }
 
 function account_(id) {
-  var raw = PropertiesService.getScriptProperties().getProperty("acct_" + id);
+  var c = CacheService.getScriptCache(), raw = c.get("acctc_" + id);
+  if (raw == null) { raw = PropertiesService.getScriptProperties().getProperty("acct_" + id) || ""; c.put("acctc_" + id, raw, 600); }
   return raw ? JSON.parse(raw) : null;
 }
 function saveAccount_(id, acct) {
-  PropertiesService.getScriptProperties().setProperty("acct_" + id, JSON.stringify(acct));
+  var raw = JSON.stringify(acct);
+  PropertiesService.getScriptProperties().setProperty("acct_" + id, raw);
+  CacheService.getScriptCache().put("acctc_" + id, raw, 600);
 }
 
 // Salted, repeated SHA-256 so a PIN can't be read back out of Script Properties.
@@ -585,7 +631,7 @@ function chat_(me, body) {
     .sort(function (a, b) { return a.t - b.t; }).slice(-100);
   var unread = {};
   msgs.forEach(function (m) { if (m.to === me.who && !m.read) unread[m.from] = (unread[m.from] || 0) + 1; });
-  return { version: SCRIPT_VERSION, with: other, messages: convo, chat: unread, online: online_(state) };
+  return { version: SCRIPT_VERSION, with: other, messages: convo, chat: unread, online: online_(state, me) };
 }
 
 // ---------- Solo games: Beer Catcher, Daily Word, Typing Race ----------
@@ -913,14 +959,37 @@ function readSheet_(name) {
 }
 
 function writeSheet_(name, rows) {
-  var sh = sheet_(name), head = SHEETS[name];
+  var head = SHEETS[name];
   var all = [head].concat(rows.map(function (o) { return head.map(function (h) { return o[h] == null ? "" : o[h]; }); }));
+  // Skip the (slow) rewrite when this tab hasn't changed since we last wrote it.
+  var c = CacheService.getScriptCache(), sigKey = "sig_" + name;
+  var sig = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(all), Utilities.Charset.UTF_8));
+  if (name !== "Inbox" && c.get(sigKey) === sig) return; // (Inbox also gets rows added one at a time, so always write it)
+  var sh = sheet_(name);
   sh.clearContents();
   TEXT_COLS[name].forEach(function (h) {
     sh.getRange(1, head.indexOf(h) + 1, all.length, 1).setNumberFormat("@");
   });
   sh.getRange(1, 1, all.length, head.length).setValues(all);
   sh.getRange(1, 1, 1, head.length).setFontWeight("bold");
+  c.put(sigKey, sig, CACHE_SECONDS);
+}
+
+// ✏️ Someone typed in the Sheet itself: forget the fast copies so the site (and the next save) reads the Sheet again.
+// Runs by itself on every edit you make in the Sheet (a Google "simple trigger"; nothing to set up).
+function forgetCopies_() {
+  var c = CacheService.getScriptCache(), keys = ["state_n", "games_n", "chat_n", "scores_n"];
+  Object.keys(SHEETS).forEach(function (n) { keys.push("sig_" + n); });
+  c.removeAll(keys);
+}
+function onEdit(e) { forgetCopies_(); }
+// Deleting or inserting whole rows doesn't count as an edit to Google, so there's also a menu item for it.
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu("⭐ Appreciation Zone").addItem("🔄 Reload the website from this Sheet", "reloadFromSheet_").addToUi();
+}
+function reloadFromSheet_() {
+  forgetCopies_();
+  SpreadsheetApp.getActiveSpreadsheet().toast("Done. Everyone sees the Sheet's version within a few seconds.", "⭐ Appreciation Zone");
 }
 
 // ---------- Fast reads: a copy of the board kept in Google's cache ----------
@@ -928,7 +997,7 @@ function writeSheet_(name, rows) {
 // and changes always read the Sheet itself (under the lock), so nothing is lost.
 var HOLDING_LOCK_ = false; // true while a change holds the script lock
 function cached_(key, fast, read) {
-  if (fast) { var hit = cacheGet_(key); if (hit) return hit; }
+  if (fast || HOLDING_LOCK_) { var hit = cacheGet_(key); if (hit) return hit; }
   // Only fill the cache while holding the lock, so a slow read can never overwrite a newer save.
   var lock = LockService.getScriptLock(), mine = fast && !HOLDING_LOCK_ && lock.tryLock(0);
   try {
