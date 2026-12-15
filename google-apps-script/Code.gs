@@ -39,7 +39,7 @@ var TEXT_COLS = {
 };
 
 // Bump this together with SCRIPT_VERSION in index.html. The page warns admins when they don't match.
-var SCRIPT_VERSION = "2026-12-14-pulls";
+var SCRIPT_VERSION = "2026-12-15-lamp";
 
 var SESSION_DAYS = 30;
 var CACHE_SECONDS = 600;   // edits typed straight into the Sheet show up on the site within 10 minutes     // how long "stay logged in" lasts
@@ -159,11 +159,14 @@ function permissionProblem_(me, action, state) {
       return me.admin ? "" : "Only an admin can change the sticky note.";
     case "setEotm":
       return me.admin ? "" : "Only an admin can show or hide the Employee of the Month plaque.";
+    case "setStarRule":
+      return me.admin ? "" : "Only an admin can change who gives out stars.";
     case "setAvatar":
       return me.admin || action.id === self ? "" : "You can only change your own photo.";
     case "editEmployee":
       return me.admin || action.id === self ? "" : "You can only edit your own name and title.";
     case "adjust":
+      if (state.settings && state.settings.adminStars && !me.admin) return "Only the admin can give out stars right now.";
       return action.id === self ? "You can't add or remove your own stars. Someone else has to do it." : "";
     case "addPull":
       return me.admin || (action.pull && action.pull.emp === self) ? "" : "You can only log your own pulls.";
@@ -983,6 +986,7 @@ function readState_() {
     if (String(r.key) === "awards") { try { var aw = JSON.parse(String(r.value)); if (aw && typeof aw === "object") settings.awards = aw; } catch (e) {} }
     if (String(r.key) === "rewards") { try { settings.rewards = cleanRewards(JSON.parse(String(r.value))); } catch (e) {} }
     if (String(r.key) === "eotmOff") settings.eotmOff = String(r.value) === "true";
+    if (String(r.key) === "adminStars") settings.adminStars = String(r.value) === "true";
     if (String(r.key) === "promo") { try { settings.promo = cleanPromo(JSON.parse(String(r.value))); } catch (e) {} }
     ["months", "champs", "shouts", "eggs"].forEach(function (k) {
       if (String(r.key) === k) { try { var v = JSON.parse(String(r.value)); if (v && typeof v === "object") settings[k] = v; } catch (e) {} }
@@ -1020,7 +1024,8 @@ function saveState_(s) {
     { key: "themeLead", value: s.settings && THEME_LEADS.indexOf(s.settings.lead) >= 0 ? s.settings.lead : 7 },
     { key: "rewards", value: JSON.stringify(rewards(s)) },
     { key: "promo", value: JSON.stringify(promo(s)) },
-    { key: "eotmOff", value: s.settings && s.settings.eotmOff ? "true" : "false" }];
+    { key: "eotmOff", value: s.settings && s.settings.eotmOff ? "true" : "false" },
+    { key: "adminStars", value: s.settings && s.settings.adminStars ? "true" : "false" }];
   // award history: only saved once it exists, so awards held before it began are labelled that way
   if (s.settings && s.settings.awards) settingRows.push({ key: "awards", value: JSON.stringify(s.settings.awards) });
   ["months", "champs", "shouts", "eggs"].forEach(function (k) {
@@ -1064,7 +1069,7 @@ function promo(s) { return (s && s.settings && s.settings.promo) || defaultPromo
 // Points earned per calendar month (gold = 1, platinum = the trade price), for Employee of the Month. Keeps the last 3 months.
 // 🥚 Easter eggs people can find (the admin's profile lists them and who found each)
 var EGG_KEYS = ["konami", "stapler", "banner", "raise", "coin", "pin", "peel", "mouse", "dnc", "late", "friday", "monday", "april",
-  "owl", "procrastinator", "typo", "slap", "coffee", "pizza", "hi5"];
+  "owl", "procrastinator", "typo", "slap", "coffee", "pizza", "hi5", "lights"];
 function monthKey(t) { var d = new Date(t || Date.now()); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2); }
 function tallyMonth(s, id, pts) {
   var M = s.settings.months && typeof s.settings.months === "object" ? s.settings.months : {}, k = monthKey();
@@ -1270,6 +1275,9 @@ function applyOp(s, op) {
     case "setEotm": // show or hide the Employee of the Month plaque
       s.settings.eotmOff = op.on === false;
       break;
+    case "setStarRule": // true: only the admin can give out (or take away) stars
+      s.settings.adminStars = op.adminOnly === true;
+      break;
     case "setTheme":
       if (THEMES.indexOf(op.theme) >= 0) s.settings.theme = op.theme;
       if (THEME_LEADS.indexOf(op.lead) >= 0) s.settings.lead = op.lead;
@@ -1350,6 +1358,7 @@ function applyOp(s, op) {
         if (n.settings && Array.isArray(n.settings.shouts)) s.settings.shouts = n.settings.shouts.slice(0, 80);
         if (n.settings && n.settings.eggs && typeof n.settings.eggs === "object") s.settings.eggs = n.settings.eggs;
         if (n.settings && n.settings.eotmOff === true) s.settings.eotmOff = true;
+        if (n.settings && n.settings.adminStars === true) s.settings.adminStars = true;
       }
       break;
     }

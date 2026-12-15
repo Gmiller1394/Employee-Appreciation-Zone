@@ -209,7 +209,7 @@
   .toolbar {
     display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 18px;
   }
-  input[type=text], input[type=date], select {
+  input[type=text], input[type=password], input[type=date], select {
     font: inherit; padding: 9px 11px; border: 2px solid #d8c9a8; border-radius: 4px;
     background: #fff; min-width: 0;
   }
@@ -449,6 +449,9 @@
 
   /* Looking at someone else's profile: hide your own account and admin sections */
   #panel-profile.viewing .pf-mine { display: none !important; }
+  /* the admin looking at someone else: just the edit form */
+  #panel-profile.viewing.admin-editing .pf-acct-h, #panel-profile.viewing.admin-editing .pf-account { display: block !important; }
+  #panel-profile.viewing.admin-editing .pf-account .pf-buttons { display: none !important; }
   #panel-profile.viewing .pf-avatar { cursor: default; }
   #pfMessage[hidden] { display: none; }
   .emp h3 .nm.link { cursor: pointer; border-radius: 6px; }
@@ -1332,6 +1335,46 @@
   /* after hours: lights down, desk lamp on */
   /* after hours: the room goes dark and a desk lamp in the corner throws a warm cone of light across the board */
   #lamp { display: none; }
+  #blamp { display: none; }
+  @media (min-width: 701px) {
+    body.after-hours #lamp { display: none !important; }
+    body.after-hours { padding-top: 58px; }
+    body.after-hours .topright { top: calc(68px + var(--warn-h, 0px)); }
+    body.after-hours #blamp { display: block; position: fixed; inset: 0; z-index: 30; pointer-events: none; }
+  }
+  #blamp .dim { position: absolute; inset: 0; background: rgba(8,10,28,.55); transition: background .25s; }
+  #blamp .beam { position: absolute; left: 0; right: 0; top: 50px; bottom: 0; mix-blend-mode: screen; filter: blur(10px);
+    clip-path: polygon(5% 0, 95% 0, 112% 100%, -12% 100%);
+    background: radial-gradient(ellipse 70% 95% at 50% 0%, rgba(255,226,160,.62), rgba(255,214,140,.3) 38%, rgba(255,200,120,.1) 70%, transparent 92%); }
+  #blamp .shade { position: absolute; top: 4px; left: 3%; right: 3%; height: 46px; border-radius: 6px 6px 50% 50% / 6px 6px 18px 18px;
+    background: linear-gradient(#1d6b45 0%, #2f9a62 22%, #7fd3a2 34%, #2f8f5b 46%, #155a38 78%, #0c3d25 100%);
+    box-shadow: 0 6px 14px rgba(0,0,0,.55), inset 0 -2px 0 rgba(0,0,0,.35); transition: filter .25s; }
+  #blamp .shade::before { content: ""; position: absolute; left: 1.5%; right: 1.5%; top: 9px; height: 5px; border-radius: 4px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.55) 20%, rgba(255,255,255,.2) 60%, transparent); }
+  #blamp .rim { position: absolute; top: 46px; left: 2.6%; right: 2.6%; height: 7px; border-radius: 0 0 6px 6px;
+    background: linear-gradient(#f3d27a, #b9862c 60%, #8a5f17); box-shadow: 0 2px 4px rgba(0,0,0,.4); }
+  #blamp .glow { position: absolute; top: 52px; left: 6%; right: 6%; height: 16px; border-radius: 50%;
+    background: radial-gradient(ellipse at 50% 0, rgba(255,243,200,.95), rgba(255,214,120,.45) 45%, transparent 75%); filter: blur(2px); }
+  #blamp .cap { position: absolute; top: 2px; width: 26px; height: 54px; border-radius: 8px;
+    background: linear-gradient(90deg, #8a5f17, #f3d27a 40%, #d9a943 60%, #8a5f17); box-shadow: 0 3px 6px rgba(0,0,0,.5); }
+  #blamp .cap.l { left: calc(3% - 12px); } #blamp .cap.r { right: calc(3% - 12px); }
+  #blamp .cap::after { content: ""; position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fff3c4, #a87a22); }
+  /* the pull chain: brass beads and a knob; it can be clicked */
+  #blamp .chain { position: absolute; top: 53px; left: 78%; width: 14px; margin-left: -4px; height: 120px; border: 0; padding: 0; pointer-events: auto; cursor: grab;
+    background: radial-gradient(circle at 50% 50%, #f6dc8c 0 2.4px, #9c6d1d 2.6px 3px, transparent 3.2px) 50% 0 / 6px 7px repeat-y;
+    filter: drop-shadow(0 2px 2px rgba(0,0,0,.5)); transform-origin: top center; animation: chainSway 3.5s ease-in-out infinite; }
+  #blamp .chain::after { content: ""; position: absolute; left: -2px; bottom: -22px; width: 18px; height: 24px; border-radius: 40% 40% 50% 50%;
+    background: radial-gradient(circle at 35% 30%, #fff1b8, #d9a943 45%, #7a5410); box-shadow: 0 3px 5px rgba(0,0,0,.45); }
+  #blamp .chain:focus-visible { outline: 2px solid #f7d24a; outline-offset: 4px; }
+  #blamp .chain.pull { animation: chainPull .35s ease-out; }
+  @keyframes chainSway { 50% { transform: rotate(3deg); } }
+  @keyframes chainPull { 40% { transform: translateY(16px); } 100% { transform: none; } }
+  body.after-hours #blamp:not(.off) .beam, body.after-hours #blamp:not(.off) .glow { animation: lampOn 1.2s steps(1) 1; }
+  /* lights out */
+  #blamp.off .dim { background: rgba(4,5,16,.78); }
+  #blamp.off .beam, #blamp.off .glow { display: none; }
+  #blamp.off .shade, #blamp.off .rim, #blamp.off .cap { filter: brightness(.45); }
   body.after-hours #lamp { display: block; position: fixed; inset: 0; z-index: 30; pointer-events: none; background: rgba(10,12,32,.5); animation: lampOn 1.2s steps(1) 1; }
   .lamp-beam { position: absolute; inset: 0; mix-blend-mode: screen; filter: blur(9px); } /* soft edges */
   .lamp-beam::before { content: ""; position: absolute; inset: 0;
@@ -1377,6 +1420,16 @@
   .hi5-pop small { display: block; font: bold 22px system-ui, sans-serif; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
   @keyframes hi5 { 0% { transform: scale(.2) rotate(-30deg); opacity: 0; } 15% { transform: scale(1.15) rotate(6deg); opacity: 1; } 25% { transform: scale(1); }
     80% { opacity: 1; } 100% { opacity: 0; transform: scale(1.1); } }
+  /* profile: easter egg tally */
+  .egg-bar { height: 10px; border-radius: 999px; background: #efe6d4; overflow: hidden; margin-bottom: 12px; box-shadow: inset 0 1px 2px rgba(0,0,0,.15); }
+  .egg-bar i { display: block; height: 100%; background: linear-gradient(90deg, #f7d867, #e0a91f); border-radius: 999px; }
+  .egg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); grid-auto-rows: 1fr; gap: 8px; }
+  .egg-t { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 8px 4px 7px; border-radius: 10px; background: #f3eee4; border: 2px dashed #d9cdb5; color: #9a8b72; min-width: 0; }
+  .egg-t span { display: block; font-size: 24px; line-height: 1.1; filter: grayscale(1) opacity(.45); }
+  .egg-t b { display: block; font-size: 11.5px; margin-top: 3px; line-height: 1.2; overflow-wrap: anywhere; }
+  .egg-t small { display: block; font-size: 10px; opacity: .75; margin-top: 2px; }
+  .egg-t.found { background: #fff8dc; border: 2px solid #ecc85a; color: #4a3a1c; }
+  .egg-t.found span { filter: none; }
   /* admin: the egg list */
   .eg-sum { margin-bottom: 10px; font-size: 14px; }
   .eg-wrap { overflow-x: auto; }
@@ -1394,6 +1447,10 @@
   @media (max-width: 700px) { .eg-how { display: none; } .eg-table th:nth-child(4), .eg-table td:nth-child(4) { min-width: 120px; } }
   @media (prefers-reduced-motion: reduce) { .fly, #officeMouse, .hi5-pop, body.shake main, body.shake header { animation-duration: .01s !important; } }
 
+  .star-rule-note { max-width: 640px; margin: 0 auto 16px; text-align: center; background: #fff4c2; border: 2px dashed #e0b94a; border-radius: 10px;
+    padding: 8px 14px; font-size: 14px; color: #5a4310; box-shadow: var(--shadow); }
+  .star-rule-note[hidden] { display: none; }
+  body.stars-locked .emp :is([data-act="gold+"], [data-act="gold-"], [data-act="plat+"], [data-act="plat-"]) { display: none !important; }
   /* 📣 Shout-out wall */
   .sh-compose { max-width: 620px; margin: 0 auto 22px; }
   #shForm { display: grid; gap: 8px; }
@@ -1428,8 +1485,13 @@
   .pf-shouts small { color: var(--muted); }
 
   .bday { display: inline-flex; gap: 6px; align-items: center; }
-  .bday select { padding: 7px 6px; }
+  .bday select { padding: 0 6px; }
+  /* birthday and start date boxes: all the same height */
+  .bday select, .pf-date input[type=date], .ren-start input[type=date] { height: 38px; min-height: 0; padding-top: 0; padding-bottom: 0; box-sizing: border-box; }
+  @media (max-width: 700px) { .bday select, .pf-date input[type=date], .ren-start input[type=date] { height: 42px; } }
   .pf-edit .pf-date { min-width: 150px; flex: 0 1 auto; }
+  .pf-admin-note { flex-basis: 100%; margin: 0 0 2px; font-style: normal; font-weight: bold; color: #7a4f00; }
+  .pf-edit.admin-edit { border: 2px dashed #e0b94a; border-radius: 8px; padding: 10px 12px; background: #fffaf0; }
   .ren-start { display: inline-flex; align-items: center; gap: 4px; }
   @media (max-width: 700px) {
     #spotlight { gap: 14px; }
@@ -1696,6 +1758,7 @@
 <main>
   <!-- STAR BOARD -->
   <section class="panel active" id="panel-stars">
+    <div class="star-rule-note" id="starRuleNote" hidden></div>
     <div id="spotlight" hidden></div>
     <div class="grid" id="empGrid"></div>
   </section>
@@ -1959,6 +2022,7 @@
           <button class="btn" id="themeBtn">🎨 Theme</button>
           <button class="btn" id="promoBtn">📌 Sticky Note</button>
           <button class="btn" id="eotmBtn" title="Show or hide the Employee of the Month plaque">🏆 Plaque: On</button>
+          <button class="btn" id="starRuleBtn" title="Choose who can give out stars: everyone, or only the admin">⭐ Stars: Everyone</button>
           <button class="btn" id="resetBtn2">🔄 Reset…</button>
         </div>
       </div>
@@ -1982,10 +2046,12 @@
       </form>
     </div>
     <div id="pfBody"></div>
-    <h3 class="section-title pf-mine">⚙️ Account</h3>
+    <div id="pfEggWrap" class="pf-mine"></div>
+    <h3 class="section-title pf-mine pf-acct-h" id="pfAcctH">⚙️ Account</h3>
     <div class="card pf-account pf-mine">
       <form id="pfEdit" class="pf-edit">
-        <label>Name (also your login)<input type="text" id="pfEditName" maxlength="40"></label>
+        <div class="note pf-admin-note" id="pfEditNote" hidden>🛡️ Admin: you're editing this person's details.</div>
+        <label><span id="pfEditNameLbl">Name (also your login)</span><input type="text" id="pfEditName" maxlength="40"></label>
         <label>Official title<input type="text" id="pfEditTitle" maxlength="60" placeholder="e.g. Keeper of the Stapler"></label>
         <label class="pf-date">🎂 Birthday <span class="bday"><select id="pfBdM" aria-label="Birthday month"></select><select id="pfBdD" aria-label="Birthday day"></select></span></label>
         <label class="pf-date">🗓️ Started here<input type="date" id="pfStarted"></label>
@@ -2027,6 +2093,10 @@
 <div id="achv" role="status" aria-live="polite"></div>
 <div id="fridayBar" hidden></div>
 <div id="mondayCup" hidden aria-hidden="true"><span class="cup-steam">〰</span><span class="cup"><span class="cup-coffee"></span></span></div>
+<!-- after hours on computers and tablets: a banker's lamp across the top, with a pull chain -->
+<div id="blamp" aria-hidden="true"><div class="dim"></div><div class="beam"></div><div class="cap l"></div><div class="cap r"></div>
+  <div class="shade"></div><div class="rim"></div><div class="glow"></div>
+  <button type="button" class="chain" id="lampChain" title="Pull me" aria-label="Pull the lamp chain"></button></div>
 <div id="lamp" aria-hidden="true"><div class="lamp-beam"></div>
   <svg class="lamp-svg" viewBox="0 0 180 220"><defs>
     <linearGradient id="lmMetal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a5f6b"/><stop offset=".5" stop-color="#2d3038"/><stop offset="1" stop-color="#1b1d22"/></linearGradient>
@@ -2054,12 +2124,12 @@
   // =====================================================================
   // GOOGLE SHEETS SYNC: paste your Apps Script Web App URL between the quotes.
   // See README.md for setup. Leave it "" to save in this browser only.
-  const API_URL = "https://script.google.com/macros/s/AKfycbwpqTF08I_Hjl1IBKq5aCxjfM-zYQAd6sV2H1upx3Lfj_rU0iGtkjSKcrm6hpJW3bKd/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbwe6QMW43_AwlIo0w79FxXJI4hFhHlR2VXfVuDJHb7AHOwnKKkDZxdEyMtj7Ki-CbDj/exec";
   // =====================================================================
 
   const KEY = "employee-appreciation-zone-v1";
   // Must match SCRIPT_VERSION in google-apps-script/Code.gs. If it doesn't, admins see a warning to redeploy.
-  const SCRIPT_VERSION = "2026-12-14-pulls";
+  const SCRIPT_VERSION = "2026-12-15-lamp";
 
   // ===== Shared update logic (identical copy in index.html and google-apps-script/Code.gs) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -2091,7 +2161,7 @@
   // Points earned per calendar month (gold = 1, platinum = the trade price), for Employee of the Month. Keeps the last 3 months.
   // 🥚 Easter eggs people can find (the admin's profile lists them and who found each)
   var EGG_KEYS = ["konami", "stapler", "banner", "raise", "coin", "pin", "peel", "mouse", "dnc", "late", "friday", "monday", "april",
-    "owl", "procrastinator", "typo", "slap", "coffee", "pizza", "hi5"];
+    "owl", "procrastinator", "typo", "slap", "coffee", "pizza", "hi5", "lights"];
   function monthKey(t) { var d = new Date(t || Date.now()); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2); }
   function tallyMonth(s, id, pts) {
     var M = s.settings.months && typeof s.settings.months === "object" ? s.settings.months : {}, k = monthKey();
@@ -2297,6 +2367,9 @@
       case "setEotm": // show or hide the Employee of the Month plaque
         s.settings.eotmOff = op.on === false;
         break;
+      case "setStarRule": // true: only the admin can give out (or take away) stars
+        s.settings.adminStars = op.adminOnly === true;
+        break;
       case "setTheme":
         if (THEMES.indexOf(op.theme) >= 0) s.settings.theme = op.theme;
         if (THEME_LEADS.indexOf(op.lead) >= 0) s.settings.lead = op.lead;
@@ -2377,6 +2450,7 @@
           if (n.settings && Array.isArray(n.settings.shouts)) s.settings.shouts = n.settings.shouts.slice(0, 80);
           if (n.settings && n.settings.eggs && typeof n.settings.eggs === "object") s.settings.eggs = n.settings.eggs;
           if (n.settings && n.settings.eotmOff === true) s.settings.eotmOff = true;
+          if (n.settings && n.settings.adminStars === true) s.settings.adminStars = true;
         }
         break;
       }
@@ -3117,9 +3191,9 @@
         <div class="row">
           <span class="label">Gold Stars</span>
           <div class="counter">
-            <button class="btn mini" data-act="gold-" ${isSelf(e.id) ? 'disabled title="You can\'t change your own stars"' : ""}>−</button>
+            <button class="btn mini" data-act="gold-" ${starLockAttr(e.id)}>−</button>
             <span class="n">${e.gold}</span>
-            <button class="btn gold mini" data-act="gold+" ${isSelf(e.id) ? 'disabled title="You can\'t change your own stars"' : ""}>+⭐</button>
+            <button class="btn gold mini" data-act="gold+" ${starLockAttr(e.id)}>+⭐</button>
           </div>
         </div>
         <div class="stars">${starRow(e.gold, "g", "★")}</div>
@@ -3131,9 +3205,9 @@
         <div class="row" style="margin-top:14px">
           <span class="label">Platinum Stars</span>
           <div class="counter">
-            <button class="btn mini" data-act="plat-" ${isSelf(e.id) ? 'disabled title="You can\'t change your own stars"' : ""}>−</button>
+            <button class="btn mini" data-act="plat-" ${starLockAttr(e.id)}>−</button>
             <span class="n">${e.plat}</span>
-            <button class="btn plat mini" data-act="plat+" ${isSelf(e.id) ? 'disabled title="You can\'t change your own stars"' : ""}>+${PSTAR}</button>
+            <button class="btn plat mini" data-act="plat+" ${starLockAttr(e.id)}>+${PSTAR}</button>
           </div>
         </div>
         <div class="stars">${starRow(e.plat, "p", "★")}</div>
@@ -3260,7 +3334,7 @@
     const act = btn.dataset.act;
     const id = e.id;
 
-    if (/^(gold|plat)[+-]$/.test(act) && isSelf(id)) { toast("You can't add or remove your own stars. Someone else has to do it."); return; }
+    if (/^(gold|plat)[+-]$/.test(act) && starLock(id)) { toast(starLock(id)); return; }
     if (act === "edit" && !canEditPerson(id)) { toast("You can only edit your own name and title."); return; }
     if (act === "gold+") {
       log(`⭐ ${e.name} earned a gold star ${pick(goldQuips)}.`);
@@ -3734,14 +3808,23 @@
     $("#pfName").textContent = other ? e.name : me.name;
     $("#pfTitle").textContent = !other && me.id === "admin" ? "Built-in admin account" : (e && e.title) || "Valued Team Member";
     if (me.admin) fillRenameBar();
-    const form = $("#pfEdit");
-    form.hidden = !e || other;
-    if (e && !other && !form.contains(document.activeElement)) {
+    const form = $("#pfEdit"), adminEdit = other && !!me.admin; // the admin can edit anyone from their profile
+    form.hidden = !e || (other && !adminEdit);
+    form.classList.toggle("admin-edit", adminEdit);
+    $("#panel-profile").classList.toggle("admin-editing", adminEdit && !!e);
+    $("#pfAcctH").textContent = adminEdit && e ? `🛡️ Edit ${e.name.split(/\s+/)[0]}'s Details` : "⚙️ Account";
+    $("#pfEditNameLbl").textContent = adminEdit ? `Name (${e.name.split(/\s+/)[0]}'s login)` : "Name (also your login)";
+    $("#pfEditNote").hidden = !adminEdit;
+    if (e && (form.dataset.id !== e.id || !form.contains(document.activeElement))) {
+      form.dataset.id = e.id;
       $("#pfEditName").value = e.name; $("#pfEditTitle").value = e.title || "";
       setBday("pf", e.birthday); $("#pfStarted").value = e.started || "";
     }
     // wording: "you" on your own profile, their first name on someone else's
     const first = e ? e.name.split(/\s+/)[0] : "", your = other ? `${first}'s` : "Your", yourL = other ? "their" : "your";
+    // 🥚 easter egg tally: only on your own profile
+    const eggHTML = e && !other ? eggTallyHTML(e, "Your") : "", eggWrap = $("#pfEggWrap");
+    if (eggWrap.innerHTML !== eggHTML) eggWrap.innerHTML = eggHTML;
     if (!e) {
       $("#pfRank").innerHTML = "";
       $("#panel-profile").classList.remove("viewing");
@@ -3830,8 +3913,10 @@
   }
   $("#pfEdit").addEventListener("submit", (ev) => {
     ev.preventDefault();
-    const e = me && byId(me.id);
-    if (!e) return;
+    const target = $("#pfEdit").dataset.id, mine = !!me && target === me.id;
+    const e = byId(target);
+    if (!e || !me || (!mine && !me.admin)) return; // only the admin edits other people
+    const lbl = mine ? "Profile saved" : `Saved ${e.name}`;
     const name = cleanName($("#pfEditName").value), title = $("#pfEditTitle").value.trim();
     const problem = name === cleanName(e.name) ? "" : nameProblem(state.employees, name, e.id);
     if (problem) { toast(problem); return; }
@@ -3841,9 +3926,9 @@
     if (name !== e.name) log(`📛 ${e.name} is now known as ${name}.`);
     if (title !== (e.title || "")) log(`🎖️ ${name} has been ${title ? `promoted to ${title}` : "stripped of their title"}.`);
     commit({ op: "editEmployee", id: e.id, name, title, birthday, started });
-    if (me) { me.name = name; rememberMe(); }
+    if (mine) { me.name = name; rememberMe(); }
     renderUserbar();
-    toast("✏️ Profile saved");
+    toast(`✏️ ${mine ? lbl : `Saved ${name}`}`);
   });
   $("#logoutBtn2").addEventListener("click", () => $("#logoutBtn").click());
 
@@ -6115,6 +6200,11 @@
     toast(p.on ? "📌 Sticky note saved" : "📌 Sticky note hidden");
   });
   $("#promoBtn").addEventListener("click", openPromo);
+  $("#starRuleBtn").addEventListener("click", () => {
+    const adminOnly = !adminStars();
+    commit({ op: "setStarRule", adminOnly });
+    toast(adminOnly ? "🔒 Only the admin can give out stars now" : "⭐ Everyone can give out stars again");
+  });
   $("#eotmBtn").addEventListener("click", () => {
     const on = !!(state.settings && state.settings.eotmOff); // currently off → turn on
     commit({ op: "setEotm", on });
@@ -6214,6 +6304,21 @@
     "Unjammed the printer with nothing but hope.", "Labeled their lunch. Respect.", "Said \"let's take this offline\" and meant it.",
     "Brought donuts. Enough said.", "Turned it off and on again.", "Circled back. Touched base. Moved the needle."];
 
+  // ⭐ Who can give out stars: anyone but yourself, or (if the admin switched it on) only the admin
+  const adminStars = () => !!(state.settings && state.settings.adminStars);
+  function starLock(id) {
+    if (API_URL && me && !me.admin && adminStars()) return "Only the admin can give out stars right now.";
+    return isSelf(id) ? "You can't add or remove your own stars. Someone else has to do it." : "";
+  }
+  const starLockAttr = (id) => starLock(id) ? `disabled title="${esc(starLock(id))}"` : "";
+  function renderStarRule() {
+    const on = adminStars(), note = $("#starRuleNote"), b = $("#starRuleBtn");
+    // everyone but the admin: the star buttons simply aren't there (no note)
+    document.body.classList.toggle("stars-locked", on && !!API_URL && !!me && !me.admin);
+    note.hidden = !on || !me || !me.admin;
+    if (on) note.innerHTML = "🔒 <b>Admin-only stars is on.</b> Only you can give out stars. Switch it off with ⭐ Stars on your profile.";
+    if (b) b.textContent = on ? "⭐ Stars: Admin only" : "⭐ Stars: Everyone";
+  }
   function renderSpotlight() {
     const box = $("#spotlight");
     if (!state.employees.length) { box.hidden = true; box.innerHTML = ""; $("#eotmCorner").hidden = true; return; }
@@ -6473,7 +6578,8 @@
     slap: ["🐟", "Trout Slap", "Type /slap in a chat."],
     coffee: ["☕", "Coffee Delivery", "Type /coffee in a chat. A coffee flies across both screens."],
     pizza: ["🍕", "Pizza Party", "Post a shout-out with the word “pizza”. A pizza floats across everyone's screen."],
-    hi5: ["🙌", "High Five", "Two people tap 🙌 next to each other's names in the 🟢 online list within 15 seconds."]
+    hi5: ["🙌", "High Five", "Two people tap 🙌 next to each other's names in the 🟢 online list within 15 seconds."],
+    lights: ["🔦", "Lights Out", "After 6 PM on a computer or tablet, pull the chain hanging from the desk lamp across the top of the screen."]
   };
   const SECRET_BADGES = Object.keys(EGGS).filter(k => EGGS[k][3]);
   const eggsOf = () => (state.settings && state.settings.eggs) || {};
@@ -6779,6 +6885,21 @@
       eggWaiting.forEach(k => { eggWaiting.delete(k); foundEgg(k); });
     }
   }
+  // 🔦 Pull the lamp chain: lights out / back on (this browser remembers it for the evening)
+  const lampKey = () => KEY + "-lampoff-" + new Date().toDateString();
+  function setLamp(off) {
+    $("#blamp").classList.toggle("off", off);
+    try { off ? sessionStorage.setItem(lampKey(), "1") : sessionStorage.removeItem(lampKey()); } catch (e) {}
+  }
+  try { if (sessionStorage.getItem(lampKey())) $("#blamp").classList.add("off"); } catch (e) {}
+  $("#lampChain").addEventListener("click", () => {
+    const c = $("#lampChain");
+    c.classList.remove("pull"); void c.offsetWidth; c.classList.add("pull");
+    const off = !$("#blamp").classList.contains("off");
+    setTimeout(() => setLamp(off), 140); // the click happens mid-pull
+    toast(off ? "🔦 *click* Lights out. Spooky." : "💡 *click* And there was light.");
+    foundEgg("lights");
+  });
   // Friday 4:59 PM countdown, then a party at 5:00
   let partyDone = "";
   setInterval(() => {
@@ -6811,6 +6932,20 @@
         : `<div class="pf-badge locked" tabindex="0">${patchSVG({ title: "???", em: "❓", group: "secret" })}<b>???</b><div class="tip">🤫 A secret badge. Keep exploring…</div></div>`;
     }).join("");
   }
+  // 🥚 On every profile: how many hidden things this person has found. Unfound ones stay "???" so nothing is spoiled.
+  function eggTallyHTML(e, your) {
+    const E = eggsOf(), keys = Object.keys(EGGS), total = keys.length;
+    const found = keys.filter(k => E[k] && E[k][e.id]).sort((a, b) => E[b][e.id] - E[a][e.id]);
+    const pct = Math.round(found.length / total * 100);
+    const when = (k) => earnedText({ t: E[k][e.id] }).replace(/^Earned/, "Found");
+    const tiles = found.map(k => `<div class="egg-t found" title="${esc(EGGS[k][1])} · ${esc(when(k))}">
+        <span>${EGGS[k][0]}</span><b>${esc(EGGS[k][1])}</b><small>${esc(when(k))}</small></div>`)
+      .concat(Array.from({ length: total - found.length }, () => '<div class="egg-t" title="Still hidden. Keep exploring…"><span>❓</span><b>???</b></div>'));
+    const rank = found.length === total ? "🏆 Found them all!" : found.length >= 15 ? "🕵️ Master detective" : found.length >= 8 ? "🔦 Seasoned snoop"
+      : found.length >= 3 ? "🔍 Curious one" : found.length ? "🥚 Just getting started" : "Hasn't found any yet";
+    return `<h3 class="section-title">🥚 ${esc(your)} Easter Eggs <small style="font-size:13px; font-weight:normal">${found.length} of ${total} found · ${rank} · only you can see this</small></h3>
+      <div class="card" id="pfEggs"><div class="egg-bar"><i style="width:${pct}%"></i></div><div class="egg-grid">${tiles.join("")}</div></div>`;
+  }
   function renderEggAdmin() {
     const box = $("#eggAdmin");
     if (!box) return;
@@ -6830,7 +6965,7 @@
   }
 
 
-  function renderAll() { if (me || !API_URL) applyTheme(effectiveTheme()); renderRates(); renderPromo(); renderSpotlight(); renderEmployees(); renderShouts(); renderPong(); renderMtg(); renderPulls(); renderStats(); renderFeed(); if (gamesTabOpen()) renderArcade(); renderProfile(); renderEggs(); }
+  function renderAll() { if (me || !API_URL) applyTheme(effectiveTheme()); renderRates(); renderPromo(); renderStarRule(); renderSpotlight(); renderEmployees(); renderShouts(); renderPong(); renderMtg(); renderPulls(); renderStats(); renderFeed(); if (gamesTabOpen()) renderArcade(); renderProfile(); renderEggs(); }
   renderMtgRows();
   renderAll();
   if (API_URL) {
