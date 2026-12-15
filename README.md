@@ -70,6 +70,9 @@ Repo **Settings → Pages → Build and deployment**: Source **Deploy from a bra
 
 ### Extras the script sets up by itself
 - **New tabs:** the script creates the **Chat** and **Scores** tabs in your Sheet the first time they're needed.
+- **Birthdays & start dates** are two extra columns on the **Employees** tab (birthday is month and day only, like `03-14`). Shout-outs, monthly points for Employee of the Month, and the weekly arcade champs are saved as rows on the **Settings** tab.
+- **Easter eggs:** 20 hidden surprises. Log in as admin and open your profile to see the full list, how to trigger each one, and who has found it. Finds are saved as an `eggs` row on the **Settings** tab.
+- **Weekly arcade champs** are handed out by the first visit of each new week (Monday, in the script's time zone): last week's top Beer Catcher run, top Typing Race run and most Daily Word points each earn a gold star.
   Chat messages are deleted 1 day after they're read, and unread ones after 30 days.
 - **`WORD_SECRET`:** the Daily Word game adds this Script Property the first time someone plays. It decides
   which word comes up each day, so people reading this public repo can't work out the answer. Don't share it.

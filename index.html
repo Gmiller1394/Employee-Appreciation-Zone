@@ -133,7 +133,21 @@
     .donate-foot .pr-link { align-items: center; }
     .donate-foot > span:not(.pn-deco) { max-width: 640px; margin-inline: auto; } /* keep lines readable on wide tablets */
   }
+  .eotm-corner { display: none; }
   @media (min-width: 1440px) {
+    /* big screens: the plaque hangs top left (and leaves the Star Board) */
+    .eotm-corner:not([hidden]) { display: block; position: absolute; top: 58px; left: 26px; width: 200px; transform: rotate(-3deg); z-index: 2; text-align: center; }
+    .eotm-corner .plaque { padding: 9px; position: relative; }
+    .eotm-corner .pin { position: absolute; top: -9px; left: 50%; margin-left: -9px; z-index: 1; }
+    .eotm-corner .pl-in { padding: 9px 10px 10px; }
+    .eotm-corner .pl-top { font-size: 10px; letter-spacing: .6px; white-space: nowrap; }
+    .eotm-corner .pl-month { font-size: 11.5px; margin-bottom: 4px; }
+    .eotm-corner .pl-photos .av { width: 60px !important; height: 60px !important; font-size: 24px !important; }
+    .eotm-corner .pl-name { font-size: 17px; }
+    .eotm-corner .pl-quote { font-size: 11.5px; margin: 5px 0 4px; }
+    .eotm-corner .pl-pts { font-size: 10.5px; }
+    .eotm-corner .pl-race { font-size: 10.5px; margin-top: 5px; }
+    #spotlight .plaque { display: none; }
     .donate-note { position: absolute; top: 64px; right: 26px; width: 210px; transform: rotate(3.5deg); z-index: 2; }
     .donate-note .dn-logo { max-width: 64px; max-height: 34px; }
   }
@@ -195,10 +209,13 @@
   .toolbar {
     display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 18px;
   }
-  input[type=text], select {
+  input[type=text], input[type=date], select {
     font: inherit; padding: 9px 11px; border: 2px solid #d8c9a8; border-radius: 4px;
     background: #fff; min-width: 0;
   }
+  input[type=date] { color: inherit; line-height: 1.2; min-height: 42px; box-sizing: border-box; -webkit-appearance: none; appearance: none; }
+  input[type=date]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: .65; }
+  input[type=date]::-webkit-date-and-time-value { text-align: left; }
   .btn {
     font: inherit; font-weight: bold; border: none; cursor: pointer;
     padding: 9px 14px; border-radius: 4px; color: #fff; background: var(--ink);
@@ -218,6 +235,22 @@
     grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
   }
   .emp { transform: rotate(var(--tilt, 0deg)); }
+  /* Employee of the Month rosette, pinned to the winner's card (phones only; bigger screens get the plaque) */
+  .eotm-pin { display: none; }
+  @media (max-width: 700px) {
+    #spotlight .plaque { display: none; }
+    .eotm-pin { display: flex; flex-direction: column; align-items: center; justify-content: center; position: absolute; top: -20px; right: 34px; z-index: 3;
+      width: 62px; height: 62px; border-radius: 50%; transform: rotate(10deg); text-align: center; color: #4a3305;
+      background: radial-gradient(circle at 40% 35%, #fff2b0, #f2c443 55%, #c48d12); border: 2px solid #9c6a07;
+      box-shadow: 0 0 0 3px #f7d867, 0 0 0 4px #9c6a07, 0 4px 8px rgba(0,0,0,.35); }
+    .eotm-pin b { font-size: 15px; line-height: 1; }
+    .eotm-pin span { font: 900 6.4px/1.1 system-ui, sans-serif; letter-spacing: .3px; }
+    .eotm-pin i { font: italic bold 6.5px/1.1 Georgia, serif; margin-top: 1px; max-width: 54px; }
+    .eotm-pin::before, .eotm-pin::after { content: ""; position: absolute; bottom: -20px; width: 14px; height: 24px; background: #c0392b; z-index: -1;
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); }
+    .eotm-pin::before { left: 14px; transform: rotate(14deg); }
+    .eotm-pin::after { right: 14px; transform: rotate(-14deg); background: #a93226; }
+  }
   .emp .pin { left: 50%; width: 22px; height: 22px; top: -10px; cursor: grab; touch-action: none; z-index: 2; }
   .emp .pin::after { content: ""; position: absolute; inset: -10px; } /* bigger grab area */
   .emp .pin:hover { transform: translateX(-50%) scale(1.2); }
@@ -857,6 +890,18 @@
   .pf-line { font-size: 13px; color: var(--muted); margin-top: 8px; }
   .pf-awards { display: flex; flex-wrap: wrap; gap: 8px; }
   .pf-awards span { background: #fff4c2; border: 2px dashed #e8cf86; border-radius: 6px; padding: 6px 10px; font-weight: bold; font-size: 14px; }
+  /* card back for cards the database has no picture of yet */
+  .card-ph { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; aspect-ratio: 63/88; border-radius: 6px;
+    box-sizing: border-box; padding: 8px; text-align: center; color: #fff; border: 4px solid #e9c64a;
+    background: radial-gradient(circle at 50% 46%, #f2f2f2 0 16%, #222 16.5% 19%, transparent 19.5%), linear-gradient(#d33a2c 0 48%, #222 48% 52%, #2a59b8 52%); }
+  .card-ph b { font-size: 11px; line-height: 1.15; background: rgba(0,0,0,.55); padding: 2px 5px; border-radius: 4px; margin-top: 52%; overflow-wrap: anywhere; }
+  .card-ph small { font-size: 9px; opacity: .9; background: rgba(0,0,0,.4); padding: 1px 4px; border-radius: 4px; }
+  .card-ph.big { max-width: 220px; } .card-ph.big b { font-size: 15px; }
+  .pulled a { position: relative; display: block; }
+  .ed1 { position: absolute; left: 6%; top: 52%; width: 34px; height: 34px; border-radius: 50%; background: #111; color: #fff; border: 2px solid #fff;
+    font: 900 7px/1.05 system-ui, sans-serif; display: grid; place-items: center; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,.45); transform: rotate(-8deg); }
+  .ed-seg { margin: 0; display: inline-flex; flex-direction: row; flex-wrap: nowrap; } .ed-seg button { padding: 5px 10px; font-size: 13px; }
+  .pull-more { grid-column: 1 / -1; justify-self: center; margin-top: 6px; } .pull-more small { opacity: .7; font-weight: normal; }
   .pf-pulls { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 8px; }
   .pf-pulls img { width: 100%; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,.25); aspect-ratio: 63/88; object-fit: cover; background: #eee3c9; }
   .pf-account { display: grid; gap: 14px; }
@@ -1182,6 +1227,215 @@
     max-width: 90vw; text-align: center;
   }
   #toast.show { transform: translateX(-50%) translateY(0); }
+  /* 🏅 achievement toast: slides down from the top with the badge patch */
+  #achv { position: fixed; left: 50%; top: 14px; z-index: 140; display: flex; align-items: center; gap: 14px; width: min(420px, calc(100vw - 24px));
+    padding: 12px 18px 12px 12px; border-radius: 16px; background: linear-gradient(135deg, #2b2116, #4a3618); color: #fff6dc; cursor: pointer;
+    box-shadow: 0 10px 30px rgba(0,0,0,.45), inset 0 0 0 2px #e8c35a; transform: translate(-50%, -160%); transition: transform .45s cubic-bezier(.2,1.4,.4,1); }
+  #achv.show { transform: translate(-50%, 0); }
+  #achv .ac-patch { width: 64px; height: 64px; flex: none; animation: acspin 1s ease-out; }
+  #achv .ac-patch svg { width: 100%; height: 100%; display: block; }
+  #achv small { display: block; color: #f7d24a; font: bold 11.5px system-ui, sans-serif; letter-spacing: .6px; text-transform: uppercase; }
+  #achv b { display: block; font: bold 17px Georgia, serif; margin: 2px 0; }
+  #achv span { display: block; font-size: 12.5px; opacity: .85; line-height: 1.35; }
+  @keyframes acspin { from { transform: scale(.2) rotate(-200deg); } to { transform: none; } }
+
+  /* ⭐ Star Board spotlight: birthdays / anniversaries and the Employee of the Month plaque */
+  #spotlight { display: flex; gap: 22px; justify-content: center; align-items: center; flex-wrap: wrap; margin: 0 0 24px; }
+  #spotlight[hidden] { display: none; }
+  .celebrate { background: #fffdf6; border-radius: 8px; padding: 16px 20px; box-shadow: var(--shadow); max-width: 380px; flex: 1 1 280px; transform: rotate(-1deg);
+    background-image: radial-gradient(#ffd6e5 1.6px, transparent 1.8px), radial-gradient(#cfe6ff 1.6px, transparent 1.8px); background-size: 22px 22px; background-position: 0 0, 11px 11px; }
+  .celebrate h3 { margin: 0 0 8px; font-family: Georgia, serif; font-size: 18px; color: #3b2a17; }
+  .cel-today { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 10px; padding: 8px 10px; margin: 6px 0; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+  .cel-today b { font-size: 15px; } .cel-today .big { font-size: 26px; }
+  .cel-next { font-size: 13px; color: var(--muted); margin-top: 8px; line-height: 1.6; }
+  .cel-next b { color: #3b2a17; }
+  .plaque { flex: 0 1 300px; padding: 12px; border-radius: 6px; background: linear-gradient(135deg, #6b4423, #a8743f 40%, #5a3519); box-shadow: var(--shadow), inset 0 0 0 2px rgba(255,255,255,.15); }
+  .pl-in { height: 100%; box-sizing: border-box; border: 3px solid #d9b45a; border-radius: 3px; padding: 12px 14px 14px; text-align: center;
+    background: linear-gradient(160deg, #f9e7a8, #e5c165 45%, #f6dc8c 60%, #c99b3a); color: #3d2a05; box-shadow: inset 0 2px 8px rgba(0,0,0,.25); }
+  .pl-top { font: 900 13px system-ui, sans-serif; letter-spacing: 2.5px; }
+  .pl-month { font: italic 13px Georgia, serif; margin-bottom: 8px; }
+  .pl-photos { display: flex; justify-content: center; gap: 8px; margin: 4px 0 8px; }
+  .pl-photos .av { border: 3px solid #7a5512; box-shadow: 0 2px 6px rgba(0,0,0,.35); border-radius: 50%; }
+  .pl-name { font: bold 20px Georgia, serif; line-height: 1.15; }
+  .pl-title { font-size: 12px; font-style: italic; opacity: .8; }
+  .pl-quote { font: italic 13px Georgia, serif; margin: 8px 0 6px; }
+  .pl-pts { font: bold 12px system-ui, sans-serif; background: rgba(61,42,5,.12); border-radius: 999px; display: inline-block; padding: 3px 10px; }
+  .pl-race { font-size: 12px; margin-top: 8px; opacity: .85; }
+  .pl-name .link, .cel-today .link { cursor: pointer; }
+
+  /* ===== 🥚 Easter eggs ===== */
+  .fly { position: fixed; left: -80px; z-index: 135; font-size: 44px; pointer-events: none; animation: flyx 4s linear forwards; }
+  .fly.big { font-size: 70px; }
+  @keyframes flyx { 0% { transform: translateX(0) rotate(-10deg); } 25% { transform: translateX(26vw) translateY(-30px) rotate(8deg); }
+    50% { transform: translateX(52vw) rotate(-8deg); } 75% { transform: translateX(78vw) translateY(-30px) rotate(8deg); } 100% { transform: translateX(calc(100vw + 160px)) rotate(0); } }
+  /* Konami: 8-bit mode */
+  body.retro, body.retro * { font-family: "Courier New", ui-monospace, monospace !important; border-radius: 0 !important; }
+  body.retro header, body.retro main, body.retro footer { filter: contrast(1.25) saturate(1.6); }
+  body.retro::after { content: ""; position: fixed; inset: 0; z-index: 120; pointer-events: none;
+    background: repeating-linear-gradient(transparent 0 2px, rgba(0,0,0,.13) 2px 4px); }
+  body.retro .banner h1 { text-shadow: 4px 4px 0 #000 !important; letter-spacing: 2px; }
+  /* the red stapler */
+  #stapler { position: fixed; right: 18px; bottom: 18px; z-index: 125; width: 150px; cursor: pointer; transform: translateX(240px); transition: transform .6s cubic-bezier(.2,1.3,.4,1); }
+  #stapler.in { transform: none; }
+  #stapler svg { width: 150px; display: block; filter: drop-shadow(0 6px 6px rgba(0,0,0,.35)); }
+  #stapler.run { transition: transform 1.5s ease-in; transform: translateX(-120vw) rotate(-8deg); }
+  .st-say { position: absolute; bottom: 82px; right: 10px; width: 190px; background: #fff; color: #222; font: bold 14px system-ui, sans-serif; padding: 10px 12px;
+    border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,.25); }
+  .st-say::after { content: ""; position: absolute; bottom: -8px; right: 40px; border: 8px solid transparent; border-top-color: #fff; border-bottom: 0; }
+  /* HR says no */
+  #hrPop { position: fixed; inset: 0; z-index: 128; background: rgba(0,0,0,.35); display: grid; place-items: center; animation: fadeIn .2s; }
+  @keyframes fadeIn { from { opacity: 0; } }
+  .hr-card { position: relative; background: #fff; color: #222; width: min(380px, 90vw); padding: 20px 22px 18px; font-family: "Courier New", monospace;
+    box-shadow: 0 16px 40px rgba(0,0,0,.4); border-top: 8px solid #34495e; }
+  .hr-head { font: 900 15px system-ui, sans-serif; letter-spacing: 2px; color: #34495e; }
+  .hr-re { font-size: 13px; color: #666; border-bottom: 1px solid #ddd; padding-bottom: 8px; margin-bottom: 6px; }
+  .hr-stamp { position: absolute; right: 22px; bottom: 16px; transform: rotate(-14deg); border: 4px solid #c0392b; color: #c0392b; font: 900 26px system-ui, sans-serif;
+    padding: 2px 12px; letter-spacing: 3px; opacity: .85; animation: stampIn .35s .35s both cubic-bezier(.3,1.6,.5,1); }
+  @keyframes stampIn { from { transform: rotate(-14deg) scale(3); opacity: 0; } }
+  /* falling banner letters */
+  .fall-letter { position: fixed; z-index: 126; pointer-events: none; white-space: pre; margin: 0; transition: transform 1.6s cubic-bezier(.5,0,.8,.6); }
+  /* a card that fell off its pin */
+  .emp.fallen { animation: hangCorner 1.8s cubic-bezier(.3,0,.3,1) forwards; transform-origin: 16px 6px; z-index: 5; }
+  .emp.fallen > .pin { left: 16px !important; }
+  @keyframes hangCorner { 0% { transform: rotate(var(--tilt)); } 30% { transform: rotate(48deg); } 50% { transform: rotate(30deg); } 68% { transform: rotate(42deg); }
+    84% { transform: rotate(35deg); } 100% { transform: rotate(38deg); } }
+  /* spinning stars */
+  .stars.spin { display: inline-block; animation: coinSpin .9s ease-out; }
+  @keyframes coinSpin { from { transform: rotateY(0) scale(1.25); } to { transform: rotateY(1080deg) scale(1); } }
+  /* the peeling note */
+  .rate.peel { position: relative; cursor: pointer; perspective: 600px; }
+  .rate.peel::after { content: ""; position: absolute; right: 0; bottom: 0; border: 0 solid transparent; transition: border-width .2s;
+    border-right-color: rgba(0,0,0,.12); border-bottom-color: #c8a074; }
+  .rate.peel:hover::after { border-width: 0 12px 12px 0; }
+  .pl-back { display: none; }
+  .rate.peel.peeled { background: #f7f1e2 !important; box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); }
+  .rate.peel.peeled .pl-front { display: none; }
+  .rate.peel.peeled .pl-back { display: inline; font-style: italic; color: #6b5a3c; animation: fadeIn .4s; }
+  .rate.peel.peeled::before { content: ""; position: absolute; left: 0; right: 0; top: -2px; height: 70%; background: #d7f0d9; transform-origin: top;
+    transform: rotateX(160deg); box-shadow: 0 4px 6px rgba(0,0,0,.2); animation: peelUp .5s ease-out both; pointer-events: none; }
+  @keyframes peelUp { from { transform: rotateX(0); } }
+  /* the office mouse */
+  #officeMouse { position: fixed; bottom: 6px; z-index: 124; font-size: 30px; background: none; border: 0; padding: 4px; cursor: pointer; line-height: 1; }
+  #officeMouse.ltr { left: -50px; animation: mouseRun 6.5s linear forwards; transform: scaleX(-1); }
+  #officeMouse.rtl { right: -50px; animation: mouseRunR 6.5s linear forwards; }
+  @keyframes mouseRun { 0% { left: -50px; } 40% { left: 38vw; } 48% { left: 40vw; } 100% { left: calc(100vw + 20px); } }
+  @keyframes mouseRunR { 0% { right: -50px; } 40% { right: 38vw; } 48% { right: 40vw; } 100% { right: calc(100vw + 20px); } }
+  #officeMouse.caught { animation-play-state: paused; font-size: 40px; }
+  /* do not click */
+  .dnc { background: none; border: 0; color: inherit; opacity: .25; font: 11px system-ui, sans-serif; cursor: pointer; margin-left: 4px; }
+  .dnc:hover { opacity: .55; }
+  body.shake main, body.shake header { animation: shakeIt .5s 3; }
+  @keyframes shakeIt { 0%, 100% { transform: none; } 20% { transform: translate(-8px, 3px) rotate(-.6deg); } 40% { transform: translate(7px, -4px) rotate(.5deg); }
+    60% { transform: translate(-6px, 2px); } 80% { transform: translate(6px, -2px) rotate(.4deg); } }
+  #oneJob { position: fixed; inset: 0; z-index: 129; display: grid; place-items: center; pointer-events: none; font: 900 clamp(34px, 8vw, 80px) Georgia, serif;
+    color: #fff; text-shadow: 0 4px 0 #c0392b, 0 8px 24px rgba(0,0,0,.5); animation: fadeIn .2s; }
+  /* after hours: lights down, desk lamp on */
+  /* after hours: the room goes dark and a desk lamp in the corner throws a warm cone of light across the board */
+  #lamp { display: none; }
+  body.after-hours #lamp { display: block; position: fixed; inset: 0; z-index: 30; pointer-events: none; background: rgba(10,12,32,.5); animation: lampOn 1.2s steps(1) 1; }
+  .lamp-beam { position: absolute; inset: 0; mix-blend-mode: screen; filter: blur(9px); } /* soft edges */
+  .lamp-beam::before { content: ""; position: absolute; inset: 0;
+    clip-path: polygon(105px calc(100% - 216px), 1520px calc(100% - 1630px), 2110px calc(100% + 3px), 121px calc(100% - 171px));
+    background: radial-gradient(circle at 113px calc(100% - 194px), rgba(255,226,160,.62) 0, rgba(255,214,140,.34) 22%, rgba(255,200,120,.14) 50%, rgba(255,190,110,.04) 75%, transparent 95%); }
+  .lamp-beam::after { content: ""; position: absolute; left: 70px; filter: blur(2px); bottom: 150px; width: 90px; height: 90px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,240,190,.9), rgba(255,210,120,.35) 40%, transparent 70%); } /* glow at the bulb */
+  .lamp-svg { position: absolute; left: 8px; bottom: 0; width: 180px; height: 220px; filter: drop-shadow(0 4px 6px rgba(0,0,0,.5)); }
+  @keyframes lampOn { 0% { opacity: .4; } 15% { opacity: 1; } 22% { opacity: .5; } 30%, 100% { opacity: 1; } } /* a little flicker as it switches on */
+  body.after-hours #mondayCup { left: 200px; }
+  @media (max-width: 700px) {
+    .lamp-svg { width: 108px; height: 132px; }
+    .lamp-beam::before { clip-path: polygon(66px calc(100% - 130px), 900px calc(100% - 980px), 1270px calc(100% + 2px), 76px calc(100% - 103px));
+      background: radial-gradient(circle at 71px calc(100% - 116px), rgba(255,226,160,.6) 0, rgba(255,214,140,.32) 22%, rgba(255,200,120,.12) 50%, transparent 90%); }
+    .lamp-beam::after { left: 44px; bottom: 90px; width: 56px; height: 56px; }
+    body.after-hours #mondayCup { left: 124px; }
+  }
+  /* Friday countdown */
+  #fridayBar { position: fixed; left: 50%; top: 96px; transform: translateX(-50%); z-index: 126; background: #1f6b3a; color: #fff; font-weight: bold;
+    padding: 10px 18px; border-radius: 999px; box-shadow: var(--shadow); font-size: 16px; }
+  #fridayBar[hidden] { display: none; }
+  /* Monday coffee */
+  #mondayCup { position: fixed; left: 14px; bottom: 14px; z-index: 31; width: 44px; text-align: center; pointer-events: auto; }
+  #mondayCup[hidden] { display: none; }
+  .cup { display: block; position: relative; width: 34px; height: 38px; margin: 0 auto; border: 3px solid #fff; border-top: 0; border-radius: 0 0 10px 10px;
+    background: rgba(255,255,255,.25); overflow: hidden; box-shadow: 0 3px 8px rgba(0,0,0,.3); }
+  .cup::after { content: ""; position: absolute; right: -11px; top: 7px; width: 9px; height: 14px; border: 3px solid #fff; border-left: 0; border-radius: 0 8px 8px 0; }
+  .cup-coffee { position: absolute; left: 0; right: 0; bottom: 0; height: var(--fill, 10%); background: linear-gradient(#a0673a, #5b3418); transition: height 1s; }
+  .cup-steam { display: block; color: #fff; opacity: .7; font-size: 14px; animation: steam 2s ease-in-out infinite; }
+  @keyframes steam { 50% { transform: translateY(-4px); opacity: .3; } }
+  /* typo */
+  .typo { cursor: text; }
+  .typo.fixed { color: #2f9e5b; transition: color 1s; }
+  /* chat actions */
+  .chat-act { align-self: center; text-align: center; font-size: 13px; font-style: italic; color: var(--muted); padding: 4px 10px; }
+  .chat-act time { display: block; font-size: 10.5px; font-style: normal; }
+  /* 🙌 */
+  .chiprow { display: flex; gap: 4px; align-items: stretch; }
+  .chiprow .chip { flex: 1; min-width: 0; }
+  .hi5btn { border: 0; background: #fff4c2; border-radius: 8px; cursor: pointer; font-size: 16px; padding: 0 9px; }
+  .hi5btn:hover { background: #ffe68a; }
+  .hi5-pop { position: fixed; inset: 0; z-index: 135; display: grid; place-content: center; text-align: center; pointer-events: none; font-size: 130px; animation: hi5 2.2s ease-out forwards; }
+  .hi5-pop small { display: block; font: bold 22px system-ui, sans-serif; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+  @keyframes hi5 { 0% { transform: scale(.2) rotate(-30deg); opacity: 0; } 15% { transform: scale(1.15) rotate(6deg); opacity: 1; } 25% { transform: scale(1); }
+    80% { opacity: 1; } 100% { opacity: 0; transform: scale(1.1); } }
+  /* admin: the egg list */
+  .eg-sum { margin-bottom: 10px; font-size: 14px; }
+  .eg-wrap { overflow-x: auto; }
+  .eg-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .eg-table th { text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); padding: 6px; border-bottom: 2px solid #e8dfcc; }
+  .eg-table td { padding: 8px 6px; border-bottom: 1px solid #efe7d6; vertical-align: top; }
+  .eg-table tr.none td { opacity: .7; }
+  .eg-em { font-size: 22px; width: 34px; text-align: center; }
+  .eg-how { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .eg-badge { font-size: 11px; background: #3a2f5b; color: #f3e9ff; padding: 1px 6px; border-radius: 8px; }
+  .eg-n { font: bold 18px Georgia, serif; white-space: nowrap; } .eg-n small { font-size: 12px; color: var(--muted); }
+  .eg-who { display: flex; flex-wrap: wrap; gap: 4px; }
+  .eg-who span { background: #eef7ef; border-radius: 10px; padding: 2px 8px; white-space: nowrap; cursor: default; }
+  .eg-who span.none { background: none; color: var(--muted); font-style: italic; }
+  @media (max-width: 700px) { .eg-how { display: none; } .eg-table th:nth-child(4), .eg-table td:nth-child(4) { min-width: 120px; } }
+  @media (prefers-reduced-motion: reduce) { .fly, #officeMouse, .hi5-pop, body.shake main, body.shake header { animation-duration: .01s !important; } }
+
+  /* 📣 Shout-out wall */
+  .sh-compose { max-width: 620px; margin: 0 auto 22px; }
+  #shForm { display: grid; gap: 8px; }
+  #shForm textarea { resize: vertical; min-height: 56px; font: inherit; padding: 8px 10px; border-radius: 6px; border: 1px solid #d8c8a8; }
+  #shForm select { padding: 8px; border-radius: 6px; border: 1px solid #d8c8a8; font: inherit; }
+  .sh-row { display: flex; justify-content: space-between; align-items: center; }
+  .sh-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 22px; }
+  .shout { position: relative; background: var(--sbg, #fff3a8); padding: 20px 16px 12px; border-radius: 3px; box-shadow: 0 6px 14px rgba(0,0,0,.22);
+    transform: rotate(var(--tilt, 0deg)); display: flex; flex-direction: column; gap: 8px; min-height: 150px; }
+  .shout .pin { position: absolute; top: -8px; left: 50%; margin-left: -8px; }
+  .sh-to { display: flex; align-items: center; gap: 8px; font: bold 16px Georgia, serif; color: #3b2a17; }
+  .sh-to small { display: block; font: bold 10.5px system-ui, sans-serif; letter-spacing: .6px; color: rgba(0,0,0,.5); text-transform: uppercase; }
+  .sh-text { font-size: 15px; line-height: 1.45; color: #2a2013; flex: 1; overflow-wrap: anywhere; }
+  .sh-foot { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; color: rgba(0,0,0,.6); flex-wrap: wrap; }
+  .sh-star { font-weight: bold; color: #8a5a00; }
+  .shout .btn.mini { padding: 4px 9px; font-size: 12px; }
+  .sh-del { background: none; border: 0; cursor: pointer; font-size: 14px; opacity: .5; padding: 2px 4px; }
+  .sh-del:hover { opacity: 1; }
+
+  /* 📋 performance review */
+  .review { background: #fffef9; border: 1px solid #e3d9c2; padding: 18px 22px 16px; position: relative; font-size: 14.5px; line-height: 1.5;
+    background-image: repeating-linear-gradient(transparent 0 27px, #e9eef7 27px 28px); }
+  .review h4 { margin: 12px 0 4px; font: bold 12px system-ui, sans-serif; letter-spacing: .8px; text-transform: uppercase; color: #6b5a3c; }
+  .review ul { margin: 0; padding-left: 20px; }
+  .rv-head { padding-bottom: 14px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-family: "Courier New", monospace; font-size: 13px; color: #4a3d28; }
+  .rv-rating { font: bold 17px Georgia, serif; color: #3b2a17; margin-top: 6px; }
+  .rv-stamp { position: absolute; right: 22px; top: 46px; transform: rotate(-12deg); border: 3px solid #c0392b; color: #c0392b; padding: 2px 10px;
+    font: 900 16px system-ui, sans-serif; letter-spacing: 2px; border-radius: 4px; opacity: .7; pointer-events: none; }
+  .rv-sign { margin-top: 12px; font: italic 16px "Brush Script MT", "Segoe Script", cursive; color: #2c3e70; }
+  .pf-shouts { display: grid; gap: 8px; }
+  .pf-shouts div { background: #fff8d6; padding: 8px 12px; border-radius: 4px; font-size: 14px; }
+  .pf-shouts small { color: var(--muted); }
+
+  .bday { display: inline-flex; gap: 6px; align-items: center; }
+  .bday select { padding: 7px 6px; }
+  .pf-edit .pf-date { min-width: 150px; flex: 0 1 auto; }
+  .ren-start { display: inline-flex; align-items: center; gap: 4px; }
+  @media (max-width: 700px) {
+    #spotlight { gap: 14px; }
+    .plaque, .celebrate { flex: 1 1 100%; max-width: none; }
+    .rv-stamp { top: 10px; right: 10px; font-size: 13px; }
+  }
   .confetti {
     position: fixed; top: -20px; font-size: 22px; pointer-events: none; z-index: 40;
     animation: fall linear forwards;
@@ -1420,13 +1674,16 @@
     <div class="rate" id="rateGold"></div>
     <div class="rate" id="ratePlat"></div>
     <div class="rate" id="rateTrade"></div>
-    <div class="rate">🏓 Ping Pong glory = priceless</div>
+    <div class="rate peel" id="ratePong"><span class="pl-front">🏓 Ping Pong glory = priceless</span><span class="pl-back">If you're reading this, get back to work.</span></div>
     <!-- Sticky note (the admin edits it from their profile: 📌 Sticky Note) -->
     <a class="donate-note" id="promoNote" target="_blank" rel="noopener" hidden></a>
+    <!-- Employee of the Month plaque, top left on big screens (the admin can hide it: 🏆 Plaque) -->
+    <div class="eotm-corner" id="eotmCorner" hidden></div>
   </div>
 </header>
   <nav class="tabs">
     <button data-tab="stars" class="active">⭐ Star Board</button>
+    <button data-tab="shouts">📣 Shout-outs</button>
     <button data-tab="pong">🏓 Ping Pong</button>
     <button data-tab="mtg">🧙 Magic</button>
     <button data-tab="pulls">🎴 Card Pulls</button>
@@ -1439,7 +1696,23 @@
 <main>
   <!-- STAR BOARD -->
   <section class="panel active" id="panel-stars">
+    <div id="spotlight" hidden></div>
     <div class="grid" id="empGrid"></div>
+  </section>
+
+  <!-- SHOUT-OUTS -->
+  <section class="panel" id="panel-shouts">
+    <div class="card sh-compose">
+      <h2>📣 Shout-out Wall</h2>
+      <p class="note" style="margin:0 0 12px">Give a coworker some public credit. The admin might even turn a great one into a gold star. ⭐</p>
+      <form id="shForm" autocomplete="off">
+        <select id="shTo" aria-label="Who is it for?"></select>
+        <textarea id="shText" maxlength="200" rows="2" placeholder="e.g. Thanks for fixing the printer. Again."></textarea>
+        <div class="sh-row"><small id="shCount">0/200</small><button class="btn green" type="submit">📣 Post it</button></div>
+      </form>
+      <div class="note" id="shLogin" hidden style="margin:0">Clock in to post a shout-out.</div>
+    </div>
+    <div class="sh-wall" id="shWall"></div>
   </section>
 
   <!-- PING PONG -->
@@ -1556,7 +1829,7 @@
           <input type="text" id="pullQuery" placeholder="Card name, e.g. Charizard" style="flex:1; min-width:160px">
           <button class="btn" id="pullSearch">Search</button>
         </div>
-        <div class="note" id="pullHint"></div>
+        <div class="note" id="pullHint"></div><div class="note" id="pullCount" style="margin-top:4px; font-style:normal; font-weight:bold"></div>
         <div class="results" id="pullResults"></div>
       </div>
       <div class="card">
@@ -1685,6 +1958,7 @@
           <button class="btn" id="rewardsBtn">🎁 Rewards</button>
           <button class="btn" id="themeBtn">🎨 Theme</button>
           <button class="btn" id="promoBtn">📌 Sticky Note</button>
+          <button class="btn" id="eotmBtn" title="Show or hide the Employee of the Month plaque">🏆 Plaque: On</button>
           <button class="btn" id="resetBtn2">🔄 Reset…</button>
         </div>
       </div>
@@ -1702,6 +1976,8 @@
         <select id="renWho" aria-label="Employee to edit"></select>
         <input type="text" id="renName" placeholder="Name + last initial" maxlength="40" aria-label="Name">
         <input type="text" id="renTitle" placeholder="Official title" maxlength="60" style="flex:1; min-width:200px" aria-label="Title">
+        <span class="bday" title="Birthday (no year)">🎂 <select id="renBdM" aria-label="Birthday month"></select><select id="renBdD" aria-label="Birthday day"></select></span>
+        <label class="ren-start" title="Start date">🗓️ <input type="date" id="renStarted" aria-label="Start date"></label>
         <button class="btn" type="submit">Save</button>
       </form>
     </div>
@@ -1711,6 +1987,8 @@
       <form id="pfEdit" class="pf-edit">
         <label>Name (also your login)<input type="text" id="pfEditName" maxlength="40"></label>
         <label>Official title<input type="text" id="pfEditTitle" maxlength="60" placeholder="e.g. Keeper of the Stapler"></label>
+        <label class="pf-date">🎂 Birthday <span class="bday"><select id="pfBdM" aria-label="Birthday month"></select><select id="pfBdD" aria-label="Birthday day"></select></span></label>
+        <label class="pf-date">🗓️ Started here<input type="date" id="pfStarted"></label>
         <button class="btn green" type="submit">Save</button>
       </form>
       <div class="pf-buttons">
@@ -1726,7 +2004,7 @@
   <!-- FEED -->
   <section class="panel" id="panel-feed">
     <div class="card">
-      <h2>📜 Hall of Records</h2>
+      <h2>📜 Hall of <span class="typo" id="typoWord">Recrods</span></h2>
       <ul class="log feed" id="feed"></ul>
     </div>
   </section>
@@ -1741,22 +2019,47 @@
   <button class="btn ghost" id="exportBtn">Export backup</button>
   <button class="btn ghost admin-only" id="importBtn">Import backup</button>
   <button class="btn ghost admin-only" id="resetBtn">🔄 Reset…</button>
+  <button class="dnc" id="dncBtn" type="button">do not click</button>
   <input type="file" id="importFile" accept="application/json" hidden>
 </footer>
 
 <div id="toast"></div>
+<div id="achv" role="status" aria-live="polite"></div>
+<div id="fridayBar" hidden></div>
+<div id="mondayCup" hidden aria-hidden="true"><span class="cup-steam">〰</span><span class="cup"><span class="cup-coffee"></span></span></div>
+<div id="lamp" aria-hidden="true"><div class="lamp-beam"></div>
+  <svg class="lamp-svg" viewBox="0 0 180 220"><defs>
+    <linearGradient id="lmMetal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a5f6b"/><stop offset=".5" stop-color="#2d3038"/><stop offset="1" stop-color="#1b1d22"/></linearGradient>
+    <linearGradient id="lmShade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f7d5b"/><stop offset=".55" stop-color="#1d5a40"/><stop offset="1" stop-color="#0f3726"/></linearGradient>
+    <radialGradient id="lmBulb"><stop offset="0" stop-color="#fffbe8"/><stop offset=".55" stop-color="#ffe7a3"/><stop offset="1" stop-color="#ffc861"/></radialGradient></defs>
+    <ellipse cx="52" cy="210" rx="46" ry="9" fill="rgba(0,0,0,.45)"/>
+    <path d="M14 206 Q14 192 52 190 Q90 192 90 206 Q90 212 52 213 Q14 212 14 206 Z" fill="url(#lmMetal)"/>
+    <ellipse cx="52" cy="196" rx="30" ry="5" fill="#6b707c" opacity=".7"/>
+    <path d="M52 194 L92 112" stroke="url(#lmMetal)" stroke-width="7" stroke-linecap="round"/>
+    <path d="M58 190 L96 116" stroke="#8a8f99" stroke-width="1.4" opacity=".5"/>
+    <circle cx="92" cy="112" r="7" fill="#3b3f48" stroke="#777c86" stroke-width="1.5"/>
+    <path d="M92 112 L62 44" stroke="url(#lmMetal)" stroke-width="6.5" stroke-linecap="round"/>
+    <path d="M78 104 Q70 80 64 58" stroke="#b9a37a" stroke-width="1.5" fill="none" opacity=".7"/>
+    <circle cx="62" cy="42" r="7" fill="#3b3f48" stroke="#777c86" stroke-width="1.5"/>
+    <g transform="translate(62 42) rotate(-20)">
+      <circle cx="0" cy="0" r="10" fill="url(#lmShade)"/>
+      <path d="M2 -9 L46 -24 L46 24 L2 9 Z" fill="url(#lmShade)"/>
+      <path d="M6 -8 L44 -21" stroke="#5fb38e" stroke-width="2" opacity=".6"/>
+      <ellipse cx="46" cy="0" rx="7" ry="24" fill="#0c2a1d"/>
+      <ellipse cx="47" cy="0" rx="5.5" ry="21" fill="url(#lmBulb)"/>
+    </g></svg></div>
 
 <script>
 (function () {
   // =====================================================================
   // GOOGLE SHEETS SYNC: paste your Apps Script Web App URL between the quotes.
   // See README.md for setup. Leave it "" to save in this browser only.
-  const API_URL = "https://script.google.com/macros/s/AKfycbysRj6YGgVotEv-QwOENbaRmzWDPDLn75vy5OdttLUwddqaGS-JWRsz8ykuoBdDYkJt/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbwpqTF08I_Hjl1IBKq5aCxjfM-zYQAd6sV2H1upx3Lfj_rU0iGtkjSKcrm6hpJW3bKd/exec";
   // =====================================================================
 
   const KEY = "employee-appreciation-zone-v1";
   // Must match SCRIPT_VERSION in google-apps-script/Code.gs. If it doesn't, admins see a warning to redeploy.
-  const SCRIPT_VERSION = "2026-12-14-sticky2";
+  const SCRIPT_VERSION = "2026-12-14-pulls";
 
   // ===== Shared update logic (identical copy in index.html and google-apps-script/Code.gs) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -1785,6 +2088,18 @@
       image: image, color: PROMO_COLORS.indexOf(p.color) >= 0 ? p.color : "yellow" };
   }
   function promo(s) { return (s && s.settings && s.settings.promo) || defaultPromo(); }
+  // Points earned per calendar month (gold = 1, platinum = the trade price), for Employee of the Month. Keeps the last 3 months.
+  // 🥚 Easter eggs people can find (the admin's profile lists them and who found each)
+  var EGG_KEYS = ["konami", "stapler", "banner", "raise", "coin", "pin", "peel", "mouse", "dnc", "late", "friday", "monday", "april",
+    "owl", "procrastinator", "typo", "slap", "coffee", "pizza", "hi5"];
+  function monthKey(t) { var d = new Date(t || Date.now()); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2); }
+  function tallyMonth(s, id, pts) {
+    var M = s.settings.months && typeof s.settings.months === "object" ? s.settings.months : {}, k = monthKey();
+    var m = M[k] = M[k] || {};
+    m[id] = Math.max(0, (m[id] || 0) + pts);
+    Object.keys(M).sort().slice(0, -3).forEach(function (x) { delete M[x]; });
+    s.settings.months = M;
+  }
 
   function cleanRewards(r) {
     r = r || {};
@@ -1843,19 +2158,23 @@
       v = String(v || "");
       return v.length <= 45000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(v) ? v : "";
     };
+    // Birthday: month and day only ("03-14"). Start date: "2021-06-01".
+    var cleanBday = function (v) { v = String(v || ""); return /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v) ? v : ""; };
+    var cleanDay = function (v) { v = String(v || ""); return /^(19|20)\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v) ? v : ""; };
     var cleanEmp = function (e) {
       return { id: str(e.id, 20), name: str(e.name, 40), title: str(e.title, 60),
         gold: num(e.gold), plat: num(e.plat), beersClaimed: num(e.beersClaimed), packsClaimed: num(e.packsClaimed),
-        mtgPacksClaimed: num(e.mtgPacksClaimed), avatar: cleanAvatar(e.avatar) };
+        mtgPacksClaimed: num(e.mtgPacksClaimed), avatar: cleanAvatar(e.avatar), birthday: cleanBday(e.birthday), started: cleanDay(e.started) };
     };
+    var shouts = function () { return s.settings.shouts = Array.isArray(s.settings.shouts) ? s.settings.shouts : []; };
     var https = function (u) { u = str(u, 500); return /^https:\/\//.test(u) ? u : ""; };
     var cleanPull = function (p) {
       p = p || {};
       var c = { id: str(p.id, 20), t: Number(p.t) || Date.now(), emp: str(p.emp, 20), game: p.game === "mtg" ? "mtg" : "pokemon",
         cardId: str(p.cardId, 80), name: str(p.name, 80), setName: str(p.setName, 80), rarity: str(p.rarity, 40),
-        image: https(p.image), imageLarge: https(p.imageLarge), url: https(p.url),
+        image: https(p.image), imageLarge: https(p.imageLarge), url: https(p.url), edition: p.edition === "1st" ? "1st" : "",
         price: Math.min(1e6, Math.max(0, Math.round((Number(p.price) || 0) * 100) / 100)) };
-      return c.id && c.name && c.image && find(c.emp) ? c : null;
+      return c.id && c.name && find(c.emp) ? c : null; // no picture is fine: the page shows a card back
     };
     var cleanGame = function (g) {
       g = g || {};
@@ -1898,8 +2217,10 @@
         break;
       case "adjust":
         e = find(op.id);
-        if (e && (op.field === "gold" || op.field === "plat") && (op.delta === 1 || op.delta === -1))
-          e[op.field] = Math.max(0, e[op.field] + op.delta);
+        if (e && (op.field === "gold" || op.field === "plat") && (op.delta === 1 || op.delta === -1) && e[op.field] + op.delta >= 0) {
+          e[op.field] += op.delta;
+          tallyMonth(s, e.id, op.delta * (op.field === "plat" ? R.trade : 1)); // counts toward Employee of the Month
+        }
         break;
       case "redeemBeer":
         e = find(op.id);
@@ -1924,8 +2245,35 @@
         e = find(op.id);
         if (e && (cleanName(op.name) === cleanName(e.name) || !nameProblem(s.employees, op.name, e.id))) {
           e.name = str(cleanName(op.name), 40); e.title = str(String(op.title || "").trim(), 60);
+          if (op.birthday !== undefined) e.birthday = cleanBday(op.birthday);
+          if (op.started !== undefined) e.started = cleanDay(op.started);
         }
         break;
+      case "addShout": { // 📣 the shout-out wall (the server fills in who it's from)
+        var sh = op.shout || {}, text = str(String(sh.text || "").replace(/\s+/g, " ").trim(), 200), list = shouts();
+        if (sh.id && text && find(String(sh.to)) && String(op.from || "") && String(op.from) !== String(sh.to) && !list.some(function (x) { return x.id === sh.id; }))
+          list.unshift({ id: str(sh.id, 20), t: Number(sh.t) || Date.now(), from: str(op.from, 20), to: str(sh.to, 20), text: text, star: false });
+        s.settings.shouts = list.slice(0, 80);
+        break;
+      }
+      case "foundEgg": { // 🥚 who found which secret, and when (the server fills in who)
+        var ek = String(op.key || ""), EG = s.settings.eggs && typeof s.settings.eggs === "object" ? s.settings.eggs : {};
+        if (EGG_KEYS.indexOf(ek) >= 0 && find(String(op.who))) {
+          EG[ek] = EG[ek] && typeof EG[ek] === "object" ? EG[ek] : {};
+          if (!EG[ek][op.who]) EG[ek][op.who] = Number(op.t) > 0 && Number(op.t) <= Date.now() + 60000 ? Number(op.t) : Date.now();
+          s.settings.eggs = EG;
+        }
+        break;
+      }
+      case "deleteShout":
+        s.settings.shouts = shouts().filter(function (x) { return x.id !== op.id; });
+        break;
+      case "starShout": { // the admin turns a shout-out into a gold star
+        var x = shouts().filter(function (y) { return y.id === op.id; })[0];
+        e = x && find(x.to);
+        if (x && !x.star && e) { x.star = true; e.gold++; tallyMonth(s, e.id, 1); }
+        break;
+      }
       case "tradeGold":
         e = find(op.id);
         if (e && e.gold >= R.trade) { e.gold -= R.trade; e.plat++; }
@@ -1945,6 +2293,9 @@
         break;
       case "setPromo":
         s.settings.promo = cleanPromo(op.promo);
+        break;
+      case "setEotm": // show or hide the Employee of the Month plaque
+        s.settings.eotmOff = op.on === false;
         break;
       case "setTheme":
         if (THEMES.indexOf(op.theme) >= 0) s.settings.theme = op.theme;
@@ -1998,7 +2349,8 @@
         if (has("pong")) s.matches = [];
         if (has("mtg")) s.mtgGames = [];
         if (has("pulls")) s.pulls = [];
-        if (has("feed")) s.feed = [];
+        if (has("feed")) { s.feed = []; s.settings.shouts = []; }
+        if (has("stars")) s.settings.months = {};
         if (s.settings) s.settings.awards = {}; // award history starts over
         break;
       }
@@ -2020,6 +2372,11 @@
           if (n.settings && n.settings.awards && typeof n.settings.awards === "object" && !Array.isArray(n.settings.awards)) s.settings.awards = n.settings.awards;
           if (n.settings && n.settings.promo) s.settings.promo = cleanPromo(n.settings.promo);
           if (n.settings && n.settings.rewards) s.settings.rewards = cleanRewards(n.settings.rewards);
+          if (n.settings && n.settings.months && typeof n.settings.months === "object") s.settings.months = n.settings.months;
+          if (n.settings && n.settings.champs && typeof n.settings.champs === "object") s.settings.champs = n.settings.champs;
+          if (n.settings && Array.isArray(n.settings.shouts)) s.settings.shouts = n.settings.shouts.slice(0, 80);
+          if (n.settings && n.settings.eggs && typeof n.settings.eggs === "object") s.settings.eggs = n.settings.eggs;
+          if (n.settings && n.settings.eotmOff === true) s.settings.eotmOff = true;
         }
         break;
       }
@@ -2152,6 +2509,7 @@
     if (res.online) online = res.online;
     if (res.arcade) setCounts(res.arcade);
     if (res.chat) setChatUnread(res.chat);
+    takeHi5(res);
     checkScriptVersion(res);
     renderUserbar();
     if (res.state && !pending) { awardsReady = true; adopt(res.state); }
@@ -2161,6 +2519,7 @@
   // Signed out (or session expired): forget everything this browser cached and show the login card.
   function signedOut(msg) {
     saveToken(""); me = null; online = [];
+    clearAchv(); // no pop-ups once you've clocked out
     if (chatWith) closeChat();
     chatUnread = {}; $("#chatBadge").hidden = true;
     arcade = { games: [], results: [], counts: { invites: 0, myTurn: 0 } }; viewGame = null; lastCounts = null;
@@ -2253,7 +2612,12 @@
   }
 
   // Clock in / out: your badge swipes through a card reader. Resolves when it's done (or skipped).
+  let clockBusy = false; // pop-ups (badges, birthdays) wait while the clock-in animation plays
   function punchClock(dir, name) {
+    clockBusy = true;
+    return punchClockFx(dir, name).then(v => { clockBusy = false; return v; }, () => { clockBusy = false; });
+  }
+  function punchClockFx(dir, name) {
     return new Promise(resolve => {
       if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return resolve();
       const fx = $("#punchFx"), now = new Date(), timers = [];
@@ -2399,7 +2763,10 @@
     if (key === chatShown) return;
     chatShown = key;
     const box = $("#chatMsgs"), atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
-    let html = all.map(m => `<div class="bubble ${m.from === me.id ? "mine" : ""} ${m.sending ? "sending" : ""}">${esc(m.text)}<time>${m.sending ? "Sending…" : chatTime(m.t)}</time></div>`).join("");
+    chatEggs(chatMsgs);
+    let html = all.map(m => { const act = chatAction(m);
+      return act ? `<div class="chat-act">${act}<time>${m.sending ? "Sending…" : chatTime(m.t)}</time></div>`
+        : `<div class="bubble ${m.from === me.id ? "mine" : ""} ${m.sending ? "sending" : ""}">${esc(m.text)}<time>${m.sending ? "Sending…" : chatTime(m.t)}</time></div>`; }).join("");
     const last = chatMsgs[chatMsgs.length - 1];
     if (last && last.from === me.id && last.read && !chatSending.length) html += `<div class="chat-seen">✓ Seen ${chatTime(last.read)}</div>`;
     box.innerHTML = html || `<div class="chat-empty">No messages yet.<br>Say hi to ${esc(chatName(chatWith))}! 👋</div>`;
@@ -2428,6 +2795,8 @@
     if (!text || !id) return;
     input.value = ""; input.style.height = "";
     const temp = { id: "tmp" + Date.now(), from: me.id, to: id, text, t: Date.now(), sending: true };
+    if (/^\/slap/i.test(text)) { flyAcross("🐟"); foundEgg("slap"); }
+    if (/^\/coffee/i.test(text)) { flyAcross("☕"); foundEgg("coffee"); }
     chatSending.push(temp); renderChat();
     try {
       const res = await api({ type: "chat", cmd: "send", with: id, text });
@@ -2455,7 +2824,7 @@
   setInterval(async () => {
     if (!API_URL || !token || !me || me.mustChange || document.hidden || chatWith || unreadBusy) return;
     unreadBusy = true;
-    try { const res = await api({ type: "chat", cmd: "unread" }); if (res.chat) { setChatUnread(res.chat); renderUserbar(); } } catch (e) {}
+    try { const res = await api({ type: "chat", cmd: "unread" }); if (res.chat) { setChatUnread(res.chat); renderUserbar(); } takeHi5(res); } catch (e) {}
     unreadBusy = false;
   }, 10000);
 
@@ -2608,8 +2977,9 @@
     const chip = (p) => {
       const av = avatarHTML(byId(p.id) || { name: p.name }, 24), n = chatUnread[p.id] || 0;
       if (p.id === me.id) return `<span class="chip me">${av}<span class="cname">${esc(p.name)} (you)</span></span>`;
-      return `<button type="button" class="chip ${p.off ? "off" : ""}" data-chat="${esc(p.id)}" title="Chat with ${esc(p.name)}">${av}<span class="cname">${esc(p.name)}</span>`
-        + (n ? `<span class="cbadge">${n}</span>` : "") + `<span aria-hidden="true">💬</span></button>`;
+      return `<span class="chiprow"><button type="button" class="chip ${p.off ? "off" : ""}" data-chat="${esc(p.id)}" title="Chat with ${esc(p.name)}">${av}<span class="cname">${esc(p.name)}</span>`
+        + (n ? `<span class="cbadge">${n}</span>` : "") + `<span aria-hidden="true">💬</span></button>`
+        + (p.off ? "" : `<button type="button" class="hi5btn" data-hi5="${esc(p.id)}" title="High five ${esc(p.name)}">🙌</button>`) + "</span>";
     };
     $("#onlineList").innerHTML = people.concat(away).map(chip).join("") || '<span class="note" style="margin:0">Just you</span>';
     $("#chatHint").hidden = people.length + away.length < 2;
@@ -2722,13 +3092,15 @@
       grid.innerHTML = '<div class="card empty-state">No employees yet. Hire someone above!</div>';
       return;
     }
+    const eo = eotmNow(), eotmIds = new Set(eo ? eo.who.map(x => x.id) : []), eotmSub = eo ? eo.sub : ""; // phones: a rosette on the winner's card
     grid.innerHTML = list.map((e, i) => {
       const beers = Math.floor(e.gold / RW().gold.cost);
       const toward = e.gold % RW().gold.cost;
       const tilt = (([...e.id].reduce((a, c) => a + c.charCodeAt(0), 0) % 5) - 2) * 0.6; // tilt follows the person, not the position
       return `
-      <div class="card emp" style="--tilt:${tilt}deg" data-id="${e.id}">
+      <div class="card emp${fallenCards.has(e.id) ? " fallen" : ""}" style="--tilt:${tilt}deg" data-id="${e.id}">
         <span class="pin" title="Drag the pin to move this card"></span>
+        ${eotmIds.has(e.id) ? `<div class="eotm-pin" title="Employee of the Month: ${esc(eotmSub)}"><b>🏆</b><span>EMPLOYEE<br>OF THE<br>MONTH</span><i>${esc(eotmSub)}</i></div>` : ""}
         ${editingId === e.id ? `
         <div class="edit-form">
           <input type="text" class="edit-name" maxlength="40" placeholder="Name" value="${esc(e.name)}">
@@ -2738,9 +3110,9 @@
             <button class="btn green" data-act="saveEdit">Save</button>
           </div>
         </div>` : `
-        <h3><span class="nm ${API_URL ? "link" : ""}" ${API_URL ? `data-act="profile" role="button" tabindex="0" title="View ${esc(e.name)}'s profile"` : ""}>${avatarHTML(e, 34)}<span>${esc(e.name)}</span></span> <span class="acts">
+        <h3><span class="nm ${API_URL ? "link" : ""}" ${API_URL ? `data-act="profile" role="button" tabindex="0" title="View ${esc(e.name)}'s profile"` : ""}>${avatarHTML(e, 34)}<span>${esc(e.name)}${partyIcons(e)}</span></span> <span class="acts">
           <button class="btn ghost admin-only" data-act="remove" title="Remove employee">✕</button></span></h3>
-        <div class="title">${esc(e.title || "Valued Team Member")}</div>`}
+        <div class="title">${esc(shownTitle(e))}</div>`}
 
         <div class="row">
           <span class="label">Gold Stars</span>
@@ -2807,7 +3179,7 @@
     ev.preventDefault();
     const card = pin.closest(".emp"), r = card.getBoundingClientRect();
     cardDrag = { card, pin, id: card.dataset.id, offX: ev.clientX - r.left, offY: ev.clientY - r.top,
-      startNext: card.nextElementSibling, moved: false };
+      startNext: card.nextElementSibling, moved: false, sx: ev.clientX, sy: ev.clientY, travel: false };
     pin.setPointerCapture(ev.pointerId);
     card.classList.add("dragging");
     document.body.classList.add("drag-active");
@@ -2820,6 +3192,7 @@
   }
   document.addEventListener("pointermove", (ev) => {
     if (!cardDrag) return;
+    if (Math.abs(ev.clientX - cardDrag.sx) + Math.abs(ev.clientY - cardDrag.sy) > 6) cardDrag.travel = true;
     const { card } = cardDrag, grid = $("#empGrid");
     const over = document.elementFromPoint(ev.clientX, ev.clientY);
     const target = over && over.closest("#empGrid .emp");
@@ -2833,7 +3206,7 @@
   });
   function endDrag() {
     if (!cardDrag) return;
-    const { card, id, startNext } = cardDrag;
+    const { card, id, startNext, travel } = cardDrag;
     card.classList.remove("dragging");
     card.style.transform = "";
     document.body.classList.remove("drag-active");
@@ -2843,7 +3216,7 @@
       const e = byId(id);
       commit({ op: "moveEmployee", id, before: next ? next.dataset.id : null });
       if (e) toast(`📌 Moved ${e.name}`);
-    } else renderEmployees();
+    } else { renderEmployees(); if (!travel) pinTapped(id); } // a tap, not a drag
   }
   document.addEventListener("pointerup", endDrag);
   document.addEventListener("pointercancel", endDrag);
@@ -3363,7 +3736,10 @@
     if (me.admin) fillRenameBar();
     const form = $("#pfEdit");
     form.hidden = !e || other;
-    if (e && !other && !form.contains(document.activeElement)) { $("#pfEditName").value = e.name; $("#pfEditTitle").value = e.title || ""; }
+    if (e && !other && !form.contains(document.activeElement)) {
+      $("#pfEditName").value = e.name; $("#pfEditTitle").value = e.title || "";
+      setBday("pf", e.birthday); $("#pfStarted").value = e.started || "";
+    }
     // wording: "you" on your own profile, their first name on someone else's
     const first = e ? e.name.split(/\s+/)[0] : "", your = other ? `${first}'s` : "Your", yourL = other ? "their" : "your";
     if (!e) {
@@ -3373,9 +3749,12 @@
       if (!body.querySelector("#trafficBody")) { // already showing: leave it be (no flicker on the 20-second refresh)
         body.innerHTML = `<h3 class="section-title tf-head">📈 Site Traffic <span class="tf-updated" id="trafficUpdated"></span>
             <button class="tf-refresh" id="trafficRefresh" title="Get the latest numbers"><span class="ic">↻</span> Refresh</button></h3>
-          <div class="card" id="trafficBody"><div class="empty-state">Loading…</div></div>`;
+          <div class="card" id="trafficBody"><div class="empty-state">Loading…</div></div>
+          <h3 class="section-title">🥚 Easter Eggs <small style="font-size:13px; font-weight:normal">Hidden surprises, how to trigger them, and who's found each one. Only you can see this.</small></h3>
+          <div class="card" id="eggAdmin"></div>`;
         if (trafficData) renderTraffic(trafficData);
       }
+      renderEggAdmin();
       if (!trafficData || Date.now() - trafficAt > 60000) loadTraffic();
       return;
     }
@@ -3437,10 +3816,13 @@
         return `<div class="pf-badge ${mine ? "" : "locked"}" tabindex="0">${patchSVG(a)}<b>${esc(a.title)}</b>`
           + (mine ? `<small>${blueStars(esc(a.detail || ""))}</small><small class="when">🕒 ${esc(earnedText(rec))}</small>` : "")
           + `<div class="tip">${mine ? "🏅 Held now. " : "🔒 Not yet. "}${esc(info[1])}</div></div>`;
-      }).join("")}</div></div>
+      }).join("")}${secretBadgesHTML(e)}</div></div>
+      <h3 class="section-title">📋 ${esc(your)} Performance Review</h3>
+      ${reviewHTML(e, { rank, n: state.employees.length, pong, streak, streakType, mtg, ar, pulls, held, other, first })}
+      ${shoutsOnProfile(e, other, first)}
       <h3 class="section-title">🎴 ${esc(your)} Pulls <small style="font-size:13px; font-weight:normal">${plural(pulls.length, "card")} · ${usd(pullValue) || "$0.00"}</small></h3>
       <div class="card">${pulls.length ? `<div class="pf-pulls">${pulls.slice(0, 24).map(p => `<a href="${esc(p.url || p.imageLarge)}" target="_blank" rel="noopener"
-          title="${esc(p.name + (p.price ? " · " + usd(p.price) : ""))}"><img src="${esc(p.image || p.imageLarge)}" alt="${esc(p.name)}" loading="lazy"></a>`).join("")}</div>`
+          title="${esc(p.name + (p.edition === "1st" ? " (1st Edition)" : "") + (p.price ? " · " + usd(p.price) : ""))}">${cardPic(p.image || p.imageLarge, p.name)}</a>`).join("")}</div>`
         : `<div class="note" style="margin:0">No pulls logged yet.${other ? "" : ' <a href="#" data-goto="pulls">Log one</a>.'}</div>`}</div>
       <h3 class="section-title">📜 Recent Activity <small style="font-size:13px; font-weight:normal">${other ? `${esc(first)} has` : "You've"} handed out ${plural(given, "thing")} in the Hall of Records</small></h3>
       <div class="card"><ul class="log feed">${mine.length ? mine.map(f => `<li><time>${fmt(f.t)}</time><br>${blueStars(esc(f.msg))}</li>`).join("")
@@ -3453,10 +3835,12 @@
     const name = cleanName($("#pfEditName").value), title = $("#pfEditTitle").value.trim();
     const problem = name === cleanName(e.name) ? "" : nameProblem(state.employees, name, e.id);
     if (problem) { toast(problem); return; }
-    if (name === e.name && title === (e.title || "")) { toast("Nothing changed"); return; }
+    const birthday = getBday("pf"), started = $("#pfStarted").value;
+    if (birthday === null) return;
+    if (name === e.name && title === (e.title || "") && birthday === (e.birthday || "") && started === (e.started || "")) { toast("Nothing changed"); return; }
     if (name !== e.name) log(`📛 ${e.name} is now known as ${name}.`);
     if (title !== (e.title || "")) log(`🎖️ ${name} has been ${title ? `promoted to ${title}` : "stripped of their title"}.`);
-    commit({ op: "editEmployee", id: e.id, name, title });
+    commit({ op: "editEmployee", id: e.id, name, title, birthday, started });
     if (me) { me.name = name; rememberMe(); }
     renderUserbar();
     toast("✏️ Profile saved");
@@ -3472,13 +3856,15 @@
     const e = byId(sel.value), bar = $("#renBar");
     if (!bar.contains(document.activeElement) || document.activeElement === sel) {
       $("#renName").value = e ? e.name : ""; $("#renTitle").value = e ? (e.title || "") : "";
+      setBday("ren", e && e.birthday); $("#renStarted").value = e ? e.started || "" : "";
     }
-    $("#renName").disabled = $("#renTitle").disabled = !e;
+    ["#renName", "#renTitle", "#renBdM", "#renBdD", "#renStarted"].forEach(s => $(s).disabled = !e);
   }
   $("#renWho").addEventListener("change", () => {
     const e = byId($("#renWho").value);
     $("#renName").value = e ? e.name : ""; $("#renTitle").value = e ? (e.title || "") : "";
-    $("#renName").disabled = $("#renTitle").disabled = !e;
+    setBday("ren", e && e.birthday); $("#renStarted").value = e ? e.started || "" : "";
+    ["#renName", "#renTitle", "#renBdM", "#renBdD", "#renStarted"].forEach(s => $(s).disabled = !e);
     if (e) $("#renName").focus();
   });
   $("#renBar").addEventListener("submit", (ev) => {
@@ -3488,10 +3874,12 @@
     const name = cleanName($("#renName").value), title = $("#renTitle").value.trim();
     const problem = name === cleanName(e.name) ? "" : nameProblem(state.employees, name, e.id);
     if (problem) { toast(problem); return; }
-    if (name === e.name && title === (e.title || "")) { toast("Nothing changed"); return; }
+    const birthday = getBday("ren"), started = $("#renStarted").value;
+    if (birthday === null) return;
+    if (name === e.name && title === (e.title || "") && birthday === (e.birthday || "") && started === (e.started || "")) { toast("Nothing changed"); return; }
     if (name !== e.name) log(`📛 ${e.name} is now known as ${name}.`);
     if (title !== (e.title || "")) log(`🎖️ ${name} has been ${title ? `promoted to ${title}` : "stripped of their title"}.`);
-    commit({ op: "editEmployee", id: e.id, name, title });
+    commit({ op: "editEmployee", id: e.id, name, title, birthday, started });
     toast(`✏️ Saved ${name}`);
     $("#renName").blur(); $("#renTitle").blur();
   });
@@ -3592,7 +3980,9 @@
   }
   // Profile badges: embroidered patches. Color by group: gold = stars, red = ping pong, purple = cards and Magic.
   const AWARD_INFO = {
-    "Employee of the Month": ["stars", "Most lifetime points on the board."],
+    "Employee of the Month": ["stars", "Most points earned last month."],
+    "Lifetime Achievement": ["stars", "Most lifetime points on the board."],
+    "Arcade Champ of the Week": ["arcade", "Won last week's leaderboard in a solo game. Comes with a gold star."],
     "Most Appreciated This Week": ["stars", "Most stars in the last 7 days."],
     "Dragon Sitting on a Hoard": ["stars", "Most unspent gold stars."],
     "Still Waiting for Recognition": ["stars", "Fewest lifetime points. Their time will come."],
@@ -3607,10 +3997,11 @@
     "Professional Pack Ripper": ["cards", "Most platinum prizes claimed."],
     "Platinum Prize Collector": ["cards", "Most platinum prizes claimed."]
   };
-  const PATCH_COLORS = { stars: ["#f7d24a", "#a87400", "#5a3d00"], pong: ["#e8574b", "#7c1a13", "#ffe1dc"], cards: ["#7d55e0", "#341d7a", "#ece4ff"] };
+  const PATCH_COLORS = { stars: ["#f7d24a", "#a87400", "#5a3d00"], pong: ["#e8574b", "#7c1a13", "#ffe1dc"], cards: ["#7d55e0", "#341d7a", "#ece4ff"], arcade: ["#2bb3a3", "#0c4f48", "#e3fffb"],
+    secret: ["#3a2f5b", "#17112b", "#f3e9ff"], egg: ["#f4ecd8", "#8a6d3b", "#4a3a1c"] };
   let patchN = 0;
   function patchSVG(a) {
-    const g = (AWARD_INFO[a.title] || ["stars"])[0], [bg, edge, txt] = PATCH_COLORS[g], pid = "patch" + (++patchN);
+    const g = a.group || (AWARD_INFO[a.title] || ["stars"])[0], [bg, edge, txt] = PATCH_COLORS[g], pid = "patch" + (++patchN);
     const fs = Math.min(10, 150 / (a.title.length * 0.66)).toFixed(1); // the name runs around a 240° arc and shrinks to fit
     return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><path id="${pid}" d="M18.8 68 A36 36 0 1 1 81.2 68"/></defs>
       <circle cx="50" cy="50" r="47" fill="${edge}"/><circle cx="50" cy="50" r="43" fill="${bg}"/>
@@ -3702,8 +4093,14 @@
 
     const awards = [];
     const add = (em, title, res, detail) => awards.push({ em, title, res, detail });
-    const eotm = topBy(lifetime);
-    add("🏆", "Employee of the Month", eotm, eotm && `${plural(eotm.v, "lifetime point")}. Parking spot not included.`);
+    const pk = prevMonthKey(), eotm = monthLeader(pk);
+    add("🏆", "Employee of the Month", eotm, eotm && `${plural(eotm.v, "point")} in ${monthName(pk)}. Parking spot not included.`);
+    const legend = topBy(lifetime);
+    add("🏅", "Lifetime Achievement", legend, legend && `${plural(legend.v, "lifetime point")}. A legend in their own lunchtime.`);
+    const champs = ((state.settings && state.settings.champs && state.settings.champs.list) || []).filter(c => byId(c.emp));
+    const champIds = [...new Set(champs.map(c => c.emp))];
+    add("🕹️", "Arcade Champ of the Week", champIds.length ? { who: champIds.map(byId), v: champs.length } : null,
+      champs.map(c => `${SOLO_LABEL[c.game] || c.game} (${c.score}${c.game === "typing" ? " WPM" : " pts"})`).join(" · ") + ". Gold star delivered.");
     const hot = topBy(recentPraise);
     add("📣", "Most Appreciated This Week", hot, hot && `${plural(hot.v, "star")} in the last 7 days. Suspicious.`);
     const ride = topBy(e => e.beersClaimed);
@@ -3741,6 +4138,7 @@
 
     currentAwards = awards;
     trackAwardTimes(awards);
+    checkNewBadges(awards);
     $("#awards").innerHTML = awards.map(a => a.res ? `
       <div class="award"><div class="em">${blueStars(a.em)}</div><div class="t">${a.title}</div>
         <div class="who">${esc(names(a.res.who))}</div><div class="d">${esc(a.detail)}</div></div>` : `
@@ -3871,7 +4269,7 @@
 
   // ---------- Card search (Scryfall for Magic, TCGdex for Pokémon; both free, no key) ----------
   const cap = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
-  const usd = (n) => n ? "$" + Number(n).toFixed(2) : "";
+  const usd = (n) => n ? "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "";
 
   async function searchCards(game, q) {
     if (game === "mtg") {
@@ -3885,15 +4283,47 @@
         return { game: "mtg", cardId: c.id, name: c.name, setName: `${c.set_name} #${c.collector_number}`, rarity: cap(c.rarity),
           image: imgs.small || imgs.normal || "", imageLarge: imgs.normal || imgs.large || imgs.small || "",
           url: c.scryfall_uri || "", price: parseFloat(c.prices && (c.prices.usd || c.prices.usd_foil)) || 0 };
-      }).filter(c => c.image).slice(0, 40);
+      }).filter(c => c.image);
     }
-    const res = await fetch("https://api.tcgdex.net/v2/en/cards?name=" + encodeURIComponent(q));
-    if (!res.ok) throw new Error("TCGdex " + res.status);
-    const list = await res.json();
-    return (Array.isArray(list) ? list : []).filter(c => c.image).reverse().slice(0, 40).map(c => ({
-      game: "pokemon", cardId: c.id, name: c.name, setName: `${c.id.slice(0, c.id.lastIndexOf("-"))} #${c.localId}`, rarity: "",
-      image: c.image + "/low.webp", imageLarge: c.image + "/high.webp",
-      url: "https://www.tcgplayer.com/search/pokemon/product?q=" + encodeURIComponent(c.name), price: 0, needsDetail: true }));
+    // Pokémon (TCGdex). Every printing comes back, newest set first. Extra words after the name narrow it to a set:
+    // "charizard base set", "pikachu 30th". "1st edition" in the search picks 1st Edition for you.
+    const sets = await pokemonSets();
+    let words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    pullWantFirst = /\b(1st|first)\b/.test(q.toLowerCase());
+    words = words.filter(w => !["1st", "first", "edition", "ed", "ed."].includes(w));
+    if (!words.length) return [];
+    for (let k = Math.min(words.length, 4); k >= 1; k--) { // the longest run of words that's a card name; the rest is the set
+      const res = await fetch("https://api.tcgdex.net/v2/en/cards?name=" + encodeURIComponent(words.slice(0, k).join(" ")));
+      if (!res.ok) throw new Error("TCGdex " + res.status);
+      const list = await res.json(), rest = words.slice(k);
+      if (!Array.isArray(list) || !list.length) continue;
+      const rows = list.filter(c => c && c.id).map(c => {
+        const sid = c.id.slice(0, c.id.lastIndexOf("-")), s = sets[sid] || {};
+        return { game: "pokemon", cardId: c.id, name: c.name, setTitle: s.n || sid, setId: sid, rank: s.r == null ? 1e6 : s.r,
+          setName: `${s.n || sid} #${c.localId}`, localId: String(c.localId || ""), rarity: "",
+          image: c.image ? c.image + "/low.webp" : "", imageLarge: c.image ? c.image + "/high.webp" : "",
+          url: "https://www.tcgplayer.com/search/pokemon/product?q=" + encodeURIComponent(c.name), price: 0, needsDetail: true };
+      }).filter(r => rest.every(w => (r.setTitle + " " + r.setId).toLowerCase().includes(w)));
+      if (!rows.length) continue;
+      const num = (x) => parseInt(x, 10) || 0;
+      return rows.sort((a, b) => b.rank - a.rank || num(a.localId) - num(b.localId) || a.localId.localeCompare(b.localId));
+    }
+    return [];
+  }
+  // TCGdex's set list (oldest first), kept for a day: set names for the results, and the order they came out in.
+  let pkSets = null;
+  async function pokemonSets() {
+    if (pkSets) return pkSets;
+    const k = KEY + "-pksets";
+    try { const c = JSON.parse(localStorage.getItem(k)); if (c && c.map && Date.now() - c.t < 864e5) return (pkSets = c.map); } catch (e) {}
+    try {
+      const r = await fetch("https://api.tcgdex.net/v2/en/sets");
+      if (!r.ok) return {};
+      const list = await r.json(), map = {};
+      (Array.isArray(list) ? list : []).forEach((s, i) => { if (s && s.id) map[s.id] = { n: String(s.name || s.id), r: i }; });
+      try { localStorage.setItem(k, JSON.stringify({ t: Date.now(), map })); } catch (e) {}
+      return (pkSets = map);
+    } catch (e) { return {}; }
   }
 
   // The Pokémon list only has names and pictures; fetch set name, rarity and price for the card that was picked.
@@ -3902,15 +4332,26 @@
       const r = await fetch("https://api.tcgdex.net/v2/en/cards/" + encodeURIComponent(card.cardId));
       if (!r.ok) return { ...card, needsDetail: false };
       const d = await r.json();
-      let price = 0;
+      // TCGplayer prices come per printing: "1st-edition…" keys are 1st Edition, the rest are the regular (unlimited) card
+      let price = 0, price1st = 0;
       const tp = (d.pricing && d.pricing.tcgplayer) || {};
-      Object.keys(tp).forEach(k => { const v = tp[k]; if (v && typeof v === "object") price = Math.max(price, Number(v.marketPrice) || 0); });
-      return { ...card, setName: `${(d.set && d.set.name) || card.setName.split(" #")[0]} #${d.localId}`, rarity: d.rarity || "", price, needsDetail: false };
+      Object.keys(tp).forEach(k => {
+        const v = tp[k], m = v && typeof v === "object" ? Number(v.marketPrice) || Number(v.midPrice) || 0 : 0;
+        if (/^1st/i.test(k)) price1st = Math.max(price1st, m); else price = Math.max(price, m);
+      });
+      const hasFirst = !!(d.variants && d.variants.firstEdition) || price1st > 0;
+      const pic = card.image || (d.image ? d.image + "/low.webp" : ""), big = card.imageLarge || (d.image ? d.image + "/high.webp" : "");
+      return { ...card, image: pic, imageLarge: big, setName: `${(d.set && d.set.name) || card.setName.split(" #")[0]} #${d.localId}`,
+        rarity: d.rarity || "", price, price1st, hasFirst, edition: hasFirst && pullWantFirst ? "1st" : "", needsDetail: false };
     } catch (e) { return { ...card, needsDetail: false }; }
   }
 
   // ---------- Card Pulls page ----------
-  let pullGame = "pokemon", pullResults = [], pullSel = null, wallFilter = "all";
+  let pullGame = "pokemon", pullResults = [], pullSel = null, wallFilter = "all", pullShown = 40, pullWantFirst = false;
+  // A card's picture, or a card back when the database doesn't have one yet (brand-new sets)
+  const cardPic = (src, name, big) => src ? `<img src="${esc(src)}" alt="${esc(name)}" loading="lazy">`
+    : `<span class="card-ph ${big ? "big" : ""}"><b>${esc(name)}</b><small>No picture yet</small></span>`;
+  const pullPrice = (c) => c.edition === "1st" ? c.price1st || 0 : c.price;
 
   function fillPeople(sel, placeholder) {
     const v = sel.value;
@@ -3922,8 +4363,8 @@
     const who = byId(p.emp);
     return `<div class="pulled">
       ${p.price ? `<span class="price">${usd(p.price)}</span>` : ""}
-      <a href="${esc(p.url || p.imageLarge)}" target="_blank" rel="noopener" title="${esc(`${p.name}\n${p.setName}${p.rarity ? " · " + p.rarity : ""}`)}">
-        <img src="${esc(p.imageLarge || p.image)}" alt="${esc(p.name)}" loading="lazy"></a>
+      <a href="${esc(p.url || p.imageLarge)}" target="_blank" rel="noopener" title="${esc(`${p.name}${p.edition === "1st" ? " (1st Edition)" : ""}\n${p.setName}${p.rarity ? " · " + p.rarity : ""}`)}">
+        ${cardPic(p.imageLarge || p.image, p.name)}${p.edition === "1st" ? '<span class="ed1" title="1st Edition">1st<br>EDITION</span>' : ""}</a>
       <div class="cap"><b>${esc(p.name)}</b>${opts.hideWho ? "" : `${esc(who ? who.name : "?")} · `}${fmt(p.t).split(" ").slice(0, 2).join(" ")}</div>
       ${canManagePull(p) ? `<button class="btn ghost del" data-delpull="${p.id}" title="Remove this pull">✕</button>` : ""}
     </div>`;
@@ -3943,7 +4384,7 @@
     fillPeople($("#wallWho"), "Everyone");
     $("#pullHint").innerHTML = pullGame === "mtg"
       ? 'Newest printings first. Tip: narrow it down with Scryfall syntax, like <code>sol ring set:cmm</code>.'
-      : "Newest sets first. Partial names work, like <code>pika</code>.";
+      : "Newest sets first. Add the set to narrow it down, like <code>charizard base set</code> or <code>pikachu 30th</code>. Add <code>1st edition</code> to pick that printing.";
     $("#pullQuery").placeholder = pullGame === "mtg" ? "Card name, e.g. Sol Ring" : "Card name, e.g. Charizard";
     const who = $("#wallWho").value;
     const list = state.pulls.filter(p => (wallFilter === "all" || p.game === wallFilter) && (!who || p.emp === who))
@@ -3955,23 +4396,27 @@
   }
 
   function renderPullResults() {
-    $("#pullResults").innerHTML = pullResults.map((c, i) => `
+    const more = pullResults.length - pullShown;
+    $("#pullResults").innerHTML = pullResults.slice(0, pullShown).map((c, i) => `
       <button class="result ${pullSel && pullSel.cardId === c.cardId ? "sel" : ""}" data-res="${i}" title="${esc(c.name + " · " + c.setName)}">
-        <img src="${esc(c.image)}" alt="${esc(c.name)}" loading="lazy"><span>${esc(c.setName)}</span></button>`).join("");
+        ${cardPic(c.image, c.name)}<span>${esc(c.setName)}</span></button>`).join("")
+      + (more > 0 ? `<button class="btn ghost pull-more" data-more="1">Show ${Math.min(40, more)} more <small>(${more} left)</small></button>` : "");
+    $("#pullCount").textContent = pullResults.length ? `${plural(pullResults.length, "printing")} found` : "";
   }
 
   function renderPick() {
     const c = pullSel, out = $("#pullPick");
     if (!c) { out.innerHTML = '<div class="empty-state">Search for a card, then click it to add it to someone\'s pulls.</div>'; return; }
     out.innerHTML = `<div class="pick">
-      <img src="${esc(c.imageLarge)}" alt="${esc(c.name)}">
+      ${cardPic(c.imageLarge, c.name, true)}
       <div>
         <h3>${esc(c.name)}</h3>
         <dl>
           <dt>Game</dt><dd>${c.game === "mtg" ? "🧙 Magic: The Gathering" : "⚡ Pokémon"}</dd>
           <dt>Set</dt><dd>${esc(c.setName)}</dd>
           ${c.rarity ? `<dt>Rarity</dt><dd>${esc(c.rarity)}</dd>` : ""}
-          <dt>Value</dt><dd>${c.needsDetail ? "Looking up…" : (usd(c.price) || "Unknown")}</dd>
+          ${c.hasFirst ? `<dt>Edition</dt><dd><div class="seg ed-seg"><button type="button" data-ed="" class="${c.edition ? "" : "active"}">Unlimited</button><button type="button" data-ed="1st" class="${c.edition ? "active" : ""}">1st Edition</button></div></dd>` : ""}
+          <dt>Value</dt><dd>${c.needsDetail ? "Looking up…" : (usd(pullPrice(c)) || "Unknown")}</dd>
         </dl>
         <button class="btn green" id="pullAdd">+ Add to pulls</button>
         ${c.url ? `<a class="btn ghost" href="${esc(c.url)}" target="_blank" rel="noopener">View card ↗</a>` : ""}
@@ -3984,6 +4429,7 @@
     const btn = $("#pullSearch");
     btn.disabled = true; btn.textContent = "Searching…";
     try {
+      pullShown = 40;
       pullResults = await searchCards(pullGame, q);
       if (!pullResults.length) toast(`No ${pullGame === "mtg" ? "Magic" : "Pokémon"} cards found for "${q}"`);
     } catch (e) {
@@ -3997,6 +4443,7 @@
   $("#pullQuery").addEventListener("keydown", e => { if (e.key === "Enter") doPullSearch(); });
 
   $("#pullResults").addEventListener("click", async (ev) => {
+    if (ev.target.closest("[data-more]")) { pullShown += 40; renderPullResults(); return; }
     const b = ev.target.closest("[data-res]");
     if (!b) return;
     pullSel = pullResults[+b.dataset.res];
@@ -4008,16 +4455,18 @@
   });
 
   $("#pullPick").addEventListener("click", (ev) => {
+    const ed = ev.target.closest("[data-ed]");
+    if (ed && pullSel) { pullSel.edition = ed.dataset.ed; renderPick(); return; }
     if (!ev.target.closest("#pullAdd") || !pullSel) return;
     const emp = byId($("#pullWho").value);
     if (!emp) { toast("Who pulled it? Pick a person first."); $("#pullWho").focus(); return; }
-    const c = pullSel;
+    const c = { ...pullSel, price: pullPrice(pullSel), name: pullSel.name };
     const brag = c.price >= 20 ? pick(["Absolute heater!", "Frame it immediately.", "Don't let it near the coffee."])
       : c.price >= 5 ? pick(["Not bad at all.", "Respectable pull.", "Sleeve that one."])
       : pick(["It's the thought that counts.", "Into the bulk box it goes.", "Still better than a meeting."]);
-    log(`🎴 ${emp.name} pulled ${c.name} (${c.setName})${c.price ? ` worth ${usd(c.price)}` : ""}. ${brag}`);
+    log(`🎴 ${emp.name} pulled ${c.edition === "1st" ? "a 1st Edition " : ""}${c.name} (${c.setName})${c.price ? ` worth ${usd(c.price)}` : ""}. ${brag}`);
     commit({ op: "addPull", pull: { id: uid(), t: Date.now(), emp: emp.id, game: c.game, cardId: c.cardId, name: c.name,
-      setName: c.setName, rarity: c.rarity, image: c.image, imageLarge: c.imageLarge, url: c.url, price: c.price } });
+      setName: c.setName, rarity: c.rarity, image: c.image, imageLarge: c.imageLarge, url: c.url, price: c.price, edition: c.edition || "" } });
     toast(`🎴 Added ${c.name} to ${emp.name}'s pulls`);
     confetti(c.game === "mtg" ? ["🧙", "✨", "🎴"] : ["⚡", "✨", "🎴"]);
     pullSel = null; renderPullResults(); renderPick();
@@ -4036,7 +4485,7 @@
 
   $("#pullGameSeg").addEventListener("click", (ev) => {
     const b = ev.target.closest("[data-game]"); if (!b) return;
-    pullGame = b.dataset.game; pullResults = []; pullSel = null;
+    pullGame = b.dataset.game; pullResults = []; pullSel = null; pullShown = 40;
     $("#pullGameSeg").querySelectorAll("button").forEach(x => x.classList.toggle("active", x === b));
     renderPullResults(); renderPick(); renderPulls();
   });
@@ -5666,6 +6115,11 @@
     toast(p.on ? "📌 Sticky note saved" : "📌 Sticky note hidden");
   });
   $("#promoBtn").addEventListener("click", openPromo);
+  $("#eotmBtn").addEventListener("click", () => {
+    const on = !!(state.settings && state.settings.eotmOff); // currently off → turn on
+    commit({ op: "setEotm", on });
+    toast(on ? "🏆 Employee of the Month plaque is showing" : "🏆 Employee of the Month plaque is hidden");
+  });
   $("#promoClose").addEventListener("click", closePromo);
   $("#peCancel").addEventListener("click", closePromo);
   $("#promoPanel").addEventListener("click", (ev) => { if (ev.target.id === "promoPanel") closePromo(); });
@@ -5691,7 +6145,692 @@
     confetti([r.gold.icon, ...r.plat.filter(Boolean).map(p => p.icon), "🎉"]);
   });
 
-  function renderAll() { if (me || !API_URL) applyTheme(effectiveTheme()); renderRates(); renderPromo(); renderEmployees(); renderPong(); renderMtg(); renderPulls(); renderStats(); renderFeed(); if (gamesTabOpen()) renderArcade(); renderProfile(); }
+  // =====================================================================
+  // 🎂 Birthdays & work anniversaries · 🏆 Employee of the Month plaque · 🏅 achievement toasts
+  // 📋 performance reviews · 📣 shout-out wall
+  // =====================================================================
+  const SOLO_LABEL = { catcher: "Beer Catcher", typing: "Typing Race", word: "Daily Word" };
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const two = (n) => String(n).padStart(2, "0");
+  // Birthday pickers (month + day, no year)
+  ["pf", "ren"].forEach(p => {
+    $(`#${p}BdM`).innerHTML = '<option value="">Month</option>' + MONTHS.map((m, i) => `<option value="${two(i + 1)}">${m}</option>`).join("");
+    $(`#${p}BdD`).innerHTML = '<option value="">Day</option>' + Array.from({ length: 31 }, (_, i) => `<option value="${two(i + 1)}">${i + 1}</option>`).join("");
+  });
+  function setBday(p, v) { const [m = "", d = ""] = String(v || "").split("-"); $(`#${p}BdM`).value = m; $(`#${p}BdD`).value = d; }
+  function getBday(p) { // "03-14", "" for none, or null (after a toast) when only half is filled in or the day doesn't exist
+    const m = $(`#${p}BdM`).value, d = $(`#${p}BdD`).value;
+    if (!m && !d) return "";
+    if (!m || !d) { toast("Pick both the month and the day for the birthday (or neither)."); return null; }
+    if (+d > new Date(2024, +m, 0).getDate()) { toast(`${MONTHS[+m - 1]} doesn't have ${+d} days.`); return null; }
+    return `${m}-${d}`;
+  }
+  const mdOf = (d) => `${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+  function bdayOn(e, d = new Date()) {
+    if (!e || !e.birthday) return false;
+    if (e.birthday === mdOf(d)) return true;
+    const leap = new Date(d.getFullYear(), 1, 29).getMonth() === 1; // Feb 29 birthdays party on Feb 28 in other years
+    return e.birthday === "02-29" && !leap && mdOf(d) === "02-28";
+  }
+  function annivOn(e, d = new Date()) { // years of service if today is their work anniversary, else 0
+    if (!e || !e.started) return 0;
+    const [y, m, dd] = e.started.split("-").map(Number), yrs = d.getFullYear() - y;
+    return yrs > 0 && m === d.getMonth() + 1 && dd === d.getDate() ? yrs : 0;
+  }
+  const yearsHere = (e) => { if (!e || !e.started) return 0; const s = new Date(e.started + "T00:00"), n = new Date();
+    return n.getFullYear() - s.getFullYear() - (mdOf(n) < mdOf(s) ? 1 : 0); };
+  const ord = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+  function partyIcons(e) {
+    const a = annivOn(e);
+    return (bdayOn(e) ? ' <span title="Birthday today!">🎂</span>' : "") + (a ? ` <span title="${ord(a)} work anniversary today!">🎉</span>` : "");
+  }
+
+  // Employee of the Month: points earned in a calendar month (kept by the server)
+  const monthTally = (k) => (state.settings && state.settings.months && state.settings.months[k]) || {};
+  function prevMonthKey() { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return monthKey(d.getTime()); }
+  const monthName = (k, year) => new Date(+k.slice(0, 4), +k.slice(5) - 1, 1).toLocaleDateString([], { month: "long", year: year ? "numeric" : undefined });
+  function monthLeader(k) {
+    const t = monthTally(k);
+    let best = 0, who = [];
+    state.employees.forEach(e => { const v = t[e.id] || 0; if (v > best) { best = v; who = [e]; } else if (v && v === best) who.push(e); });
+    return best > 0 ? { who, v: best } : null;
+  }
+  // Who the plaque is for right now: last month's winner, or this month's front-runner. null when hidden or nobody yet.
+  function eotmNow() {
+    if (state.settings && state.settings.eotmOff) return null;
+    const pk = prevMonthKey(), last = monthLeader(pk);
+    if (last) return { who: last.who, sub: monthName(pk) };
+    const ck = monthKey(), race = monthLeader(ck);
+    return race ? { who: race.who, sub: `${MONTHS[+ck.slice(5) - 1]} leader` } : null;
+  }
+  function seeded(str) { // the same text always gives the same "random" picks
+    let h = 2166136261;
+    for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+    return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 100000) / 100000; };
+  }
+  const seedPick = (rnd, a) => a[Math.floor(rnd() * a.length)];
+  const PLAQUE_QUOTES = ["Synergized the break room.", "Refilled the coffee pot. Twice.", "Answered an email on the first try.",
+    "Never once replied-all by accident.", "Found the good stapler and told no one.", "Attended a meeting that could have been an email, and stayed awake.",
+    "Unjammed the printer with nothing but hope.", "Labeled their lunch. Respect.", "Said \"let's take this offline\" and meant it.",
+    "Brought donuts. Enough said.", "Turned it off and on again.", "Circled back. Touched base. Moved the needle."];
+
+  function renderSpotlight() {
+    const box = $("#spotlight");
+    if (!state.employees.length) { box.hidden = true; box.innerHTML = ""; $("#eotmCorner").hidden = true; return; }
+    const now = new Date(), parts = [];
+    // 🎂 today and coming up
+    const today = [], soon = [];
+    state.employees.forEach(e => {
+      if (bdayOn(e)) today.push({ e, em: "🎂", txt: `Happy birthday, <b>${esc(e.name)}</b>!` });
+      const a = annivOn(e);
+      if (a) today.push({ e, em: "🎉", txt: `<b>${esc(e.name)}</b>: ${plural(a, "year")} here today!` });
+      for (let i = 1; i <= 14; i++) {
+        const d = new Date(now); d.setDate(now.getDate() + i);
+        const when = i === 1 ? "tomorrow" : d.toLocaleDateString([], { weekday: i < 7 ? "long" : undefined, month: i < 7 ? undefined : "short", day: i < 7 ? undefined : "numeric" });
+        if (bdayOn(e, d)) soon.push({ i, txt: `🎂 <b>${esc(e.name)}</b>'s birthday, ${when}` });
+        const y = annivOn(e, d);
+        if (y) soon.push({ i, txt: `🎉 <b>${esc(e.name)}</b>'s ${ord(y)} work anniversary, ${when}` });
+      }
+    });
+    soon.sort((a, b) => a.i - b.i);
+    if (today.length || soon.length) parts.push(`<div class="celebrate"><h3>${today.length ? "🎈 Celebrations today" : "🗓️ Coming up"}</h3>
+      ${today.map(c => `<div class="cel-today"><span class="big">${c.em}</span>${avatarHTML(c.e, 34)}<span class="link" data-act="profile" data-id="${esc(c.e.id)}">${c.txt}</span></div>`).join("")}
+      ${soon.length ? `<div class="cel-next">${today.length ? "Coming up: " : ""}${soon.slice(0, 4).map(s => s.txt).join("<br>")}</div>` : ""}</div>`);
+    // 🏆 plaque
+    const pk = prevMonthKey(), last = monthLeader(pk), ck = monthKey(), race = monthLeader(ck);
+    const plaque = (lead, top, sub, pts, extra) => {
+      const rnd = seeded(top + sub + lead.who.map(e => e.id).join()), e1 = lead.who[0];
+      return `<div class="plaque"><div class="pl-in"><div class="pl-top">${top}</div><div class="pl-month">${sub}</div>
+        <div class="pl-photos">${lead.who.slice(0, 3).map(e => avatarHTML(e, lead.who.length > 1 ? 64 : 84)).join("")}</div>
+        <div class="pl-name">${lead.who.slice(0, 3).map(e => `<span class="link" data-act="profile" data-id="${esc(e.id)}">${esc(e.name)}</span>`).join(" & ")}</div>
+        ${lead.who.length === 1 ? `<div class="pl-title">${esc(e1.title || "Valued Team Member")}</div>` : ""}
+        <div class="pl-quote">“${esc(seedPick(rnd, PLAQUE_QUOTES))}”</div><div class="pl-pts">${pts}</div>${extra || ""}</div></div>`;
+    };
+    const plaqueOff = !!(state.settings && state.settings.eotmOff), before = parts.length;
+    if (plaqueOff) { /* the admin hid it */ }
+    else if (last) parts.push(plaque(last, "EMPLOYEE OF THE MONTH", monthName(pk, true), `${plural(last.v, "point")} earned in ${monthName(pk)}`,
+      race ? `<div class="pl-race">${monthName(ck)} race: ${esc(names(race.who))} ${race.who.length > 1 ? "lead" : "leads"} with ${race.v}</div>` : ""));
+    else if (race) {
+      const left = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate();
+      parts.push(plaque(race, "EMPLOYEE OF THE MONTH", `${monthName(ck, true)} · front-runner`, `${plural(race.v, "point")} so far · ${plural(left, "day")} left`));
+    }
+    // big screens: the plaque hangs in the top-left corner instead (CSS hides the Star Board copy there)
+    const pq = parts.length > before ? parts[parts.length - 1] : "", corner = $("#eotmCorner");
+    corner.hidden = !pq;
+    const cornerHTML = pq ? '<span class="pin" aria-hidden="true"></span>' + pq : "";
+    if (corner.innerHTML !== cornerHTML) corner.innerHTML = cornerHTML;
+    const onlyPlaque = pq && parts.length === 1 && matchMedia("(min-width: 1440px)").matches;
+    box.hidden = !parts.length || onlyPlaque;
+    box.innerHTML = parts.join("");
+    const eb = $("#eotmBtn"); if (eb) eb.textContent = plaqueOff ? "🏆 Plaque: Off" : "🏆 Plaque: On";
+    // a little confetti the first time each day there's something to celebrate
+    if (today.length && me && awardsReady) {
+      const k = KEY + "-party-" + now.toDateString();
+      let done = false; try { done = !!localStorage.getItem(k); localStorage.setItem(k, "1"); } catch (e) {}
+      if (!done) setTimeout(() => confetti(["🎂", "🎉", "🎈", "🥳", "⭐"]), 600);
+      const mine = me && byId(me.id);
+      const mk = KEY + "-mine-" + now.toDateString() + (me && me.id);
+      let told = false; try { told = !!localStorage.getItem(mk); localStorage.setItem(mk, "1"); } catch (e) {}
+      if (mine && !told && bdayOn(mine)) achieve({ title: "Happy Birthday!", em: "🎂", kicker: "🎂 It's your day", detail: "The cake is in the break room (allegedly). Take the good chair." });
+      if (mine && !told && annivOn(mine)) achieve({ title: `${ord(annivOn(mine))} Work Anniversary`, em: "🎉", kicker: "🎉 Happy anniversary",
+        detail: `${plural(annivOn(mine), "year")} of loyal service. Your reward: more work.` });
+    }
+  }
+  $("#eotmCorner").addEventListener("click", (ev) => { const t = ev.target.closest("[data-act=profile]"); if (t && API_URL && me) openProfile(t.dataset.id); });
+  addEventListener("resize", () => { if (state.employees.length) renderSpotlight(); });
+  $("#spotlight").addEventListener("click", (ev) => { const t = ev.target.closest("[data-act=profile]"); if (t && API_URL && me) openProfile(t.dataset.id); });
+
+  // 🏅 Achievement toasts: when you pick up a badge (also ones earned while you were away)
+  var achvQ = [], achvBusy = false, achvT = 0; // var: sign-out can clear these before this line has run
+  const loggedIn = () => !!(me && (!API_URL || token));
+  function achieve(a) { if (!loggedIn()) return; achvQ.push(a); if (!achvBusy) nextAchv(); }
+  function clearAchv() { if (achvQ) achvQ.length = 0; achvBusy = false; clearTimeout(achvT); $("#achv").classList.remove("show"); }
+  function nextAchv() {
+    if (!loggedIn()) { clearAchv(); return; } // only while you're clocked in
+    const fx = $("#punchFx");
+    if (clockBusy || (fx && (!fx.hidden || fx.classList.contains("show")))) { achvBusy = true; setTimeout(nextAchv, 600); return; } // wait for the clock-in animation
+    const a = achvQ.shift(), el = $("#achv");
+    if (!a) { achvBusy = false; return; }
+    achvBusy = true;
+    el.innerHTML = `<div class="ac-patch">${patchSVG(a)}</div><div><small>${esc(a.kicker || "🏅 Badge unlocked!")}</small><b>${esc(a.title)}</b><span>${blueStars(esc(a.detail || ""))}</span></div>`;
+    el.classList.add("show");
+    clearTimeout(achvT);
+    achvT = setTimeout(hideAchv, 4800);
+  }
+  function hideAchv() { clearTimeout(achvT); $("#achv").classList.remove("show"); setTimeout(nextAchv, 500); }
+  $("#achv").addEventListener("click", hideAchv);
+  function checkNewBadges(awards) {
+    if (!API_URL || !me || !awardsReady || pending || !byId(me.id)) return;
+    const held = awards.filter(a => a.res && a.res.who.some(w => w && w.id === me.id)).map(a => a.title);
+    const k = KEY + "-badges-" + me.id;
+    let prev = null;
+    try { prev = JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(held)); } catch (e) {}
+    if (!Array.isArray(prev)) return; // first visit: just remember what you already have
+    const tk = KEY + "-badgetoasts-" + me.id;
+    let told = {};
+    try { told = JSON.parse(localStorage.getItem(tk)) || {}; } catch (e) {}
+    held.filter(t => !prev.includes(t) && !(told[t] && Date.now() - told[t] < 7 * 864e5)).forEach(t => {
+      told[t] = Date.now();
+      achieve(awards.find(a => a.title === t));
+    });
+    try { localStorage.setItem(tk, JSON.stringify(told)); } catch (e) {}
+  }
+
+  // 📋 Performance reviews: written from real stats. The same person gets the same review all quarter.
+  function reviewHTML(e, x) {
+    const R = RW(), G = R.gold, now = new Date(), q = `Q${Math.floor(now.getMonth() / 3) + 1} ${now.getFullYear()}`;
+    const rnd = seeded(e.id + q), life = lifetime(e), yrs = yearsHere(e);
+    const pw = x.pong.singles[0] + x.pong.doubles[0], pl = x.pong.singles[1] + x.pong.doubles[1];
+    const shouts = (state.settings && state.settings.shouts) || [];
+    const got = shouts.filter(s => s.to === e.id).length, gave = shouts.filter(s => s.from === e.id).length;
+    const best = x.pulls[0];
+    const shuffle = (a) => a.map(v => [rnd(), v]).sort((p, r) => p[0] - r[0]).map(p => p[1]);
+    const good = shuffle([
+      e.gold >= 5 && `Hoards gold stars with the discipline of a dragon (${e.gold} unspent).`,
+      e.beersClaimed >= 3 && `Has redeemed ${e.beersClaimed} ${many(e.beersClaimed, G.name)}, showing strong follow-through on incentives.`,
+      pw >= 5 && `Dominant presence at the ping pong table (${pw} wins).`,
+      x.streakType === "W" && x.streak >= 3 && `Riding a ${x.streak}-game ping pong win streak. Momentum is a core competency.`,
+      x.mtg.wins >= 3 && `${x.mtg.wins} Magic wins. Strategic thinking is off the charts (and the table).`,
+      x.ar.w >= 3 && `${x.ar.w} arcade wins. Excellent hand-eye coordination during company time.`,
+      x.pulls.length >= 5 && `Logged ${x.pulls.length} card pulls. Cardboard procurement is outstanding.`,
+      best && best.price >= 20 && `Pulled a ${usd(best.price)} card. Luck is a skill, legally speaking.`,
+      got >= 2 && `Received ${got} shout-outs from peers, who may or may not have been bribed.`,
+      gave >= 3 && `Gave ${gave} shout-outs. A true culture carrier.`,
+      x.held.length >= 2 && `Holds ${x.held.length} official badges. Wall space is running low.`,
+      yrs >= 2 && `${yrs} years of loyal service. Knows where the good stapler is.`
+    ].filter(Boolean)).slice(0, 3);
+    const fill = shuffle(["Consistently shows up. Usually on time.", "Has a pulse and a parking spot.", "Never once set the microwave on fire (that we can prove).",
+      "Laughs at the boss's jokes at an acceptable rate."]);
+    while (good.length < 2) good.push(fill.pop());
+    const bad = shuffle([
+      pl >= 5 && `Has absorbed ${pl} ping pong losses. Consider using the paddle.`,
+      x.streakType === "L" && x.streak >= 3 && `On a ${x.streak}-game ping pong losing streak. Thoughts and prayers.`,
+      life === 0 && "Has yet to be appreciated. Try appreciating others, loudly.",
+      e.gold >= G.cost && e.beersClaimed === 0 && "Has unclaimed rewards. Leaving free stuff on the table is a red flag.",
+      pw + pl === 0 && "Has never played ping pong. Teamwork concerns have been noted.",
+      x.mtg.games === 0 && "Unclear stance on Magic: The Gathering.",
+      gave === 0 && "Has not given a single shout-out. Kindness is free.",
+      x.pulls.length === 0 && "Zero card pulls logged. Cardboard engagement is low."
+    ].filter(Boolean)).slice(0, 2);
+    const fill2 = shuffle(["Could refill the coffee pot more often.", "Replies-all a little too enthusiastically.", "Uses the good mugs.",
+      "Microwaves fish. We all know."]);
+    while (bad.length < 2) bad.push(fill2.pop());
+    const ratings = [["Has Expectations", 1], ["Meets Expectations, Mostly", 3], ["Exceeds Expectations", 4], ["Exceeds Expectations (Suspiciously)", 5]];
+    const frac = x.rank / Math.max(1, x.n);
+    const [rating, stars] = life === 0 ? ["Pending Further Observation", 2] : x.rank === 1 ? ratings[3] : frac <= 1 / 3 ? ratings[2] : frac <= 2 / 3 ? ratings[1] : ratings[0];
+    const goals = shuffle([
+      `Earn ${G.cost - (e.gold % G.cost)} more gold ${G.cost - (e.gold % G.cost) === 1 ? "star" : "stars"} to unlock the next ${G.icon} ${G.name}.`,
+      "Win the weekly arcade title. Gold star included.", "Give at least three shout-outs.", "Log a card pull worth $20 or more.",
+      "Become Employee of the Month. Parking spot still not included.", "Learn where the office plants are kept, and water them."]).slice(0, 2);
+    const comment = seedPick(rnd, ["Would hire again, probably.", "Great at meetings that could have been emails.", "We are proud to have them on the team and legally required to say so.",
+      "A real self-starter, once the coffee kicks in.", "Brings a lot to the table. Mostly snacks.", "Synergy levels are within acceptable range."]);
+    const raise = seedPick(rnd, [`one (1) ${G.icon} ${G.name}`, "a firm handshake", "0.0%, effective immediately", "a slightly better chair", "a sincere thumbs-up"]);
+    return `<div class="card review"><div class="rv-stamp">CONFIDENTIAL</div>
+      <div class="rv-head"><span>EMPLOYEE: ${esc(e.name.toUpperCase())}</span><span>PERIOD: ${q}</span></div>
+      <div class="rv-rating">${"⭐".repeat(stars)}${"☆".repeat(5 - stars)} ${esc(rating)}</div>
+      <h4>Strengths</h4><ul>${good.map(t => `<li>${esc(t)}</li>`).join("")}</ul>
+      <h4>Areas for improvement</h4><ul>${bad.map(t => `<li>${esc(t)}</li>`).join("")}</ul>
+      <h4>Goals for next quarter</h4><ul>${goals.map(t => `<li>${esc(t)}</li>`).join("")}</ul>
+      <h4>Manager's comments</h4><div>${esc(comment)} Recommended raise: ${esc(raise)}.</div>
+      <div class="rv-sign">— Management (probably)</div></div>`;
+  }
+
+  // 📣 Shout-outs
+  const shoutList = () => (state.settings && Array.isArray(state.settings.shouts) && state.settings.shouts) || [];
+  const shoutFrom = (id) => id === "admin" ? "Admin" : (byId(id) ? byId(id).name : "a former employee");
+  const SHOUT_COLORS = ["#fff3a8", "#ffd6e5", "#d4ecff", "#d7f5d0", "#ffe2c4", "#e8dcff"];
+  function shoutsOnProfile(e, other, first) {
+    const got = shoutList().filter(s => s.to === e.id), gave = shoutList().filter(s => s.from === e.id).length;
+    return `<h3 class="section-title">📣 Shout-outs <small style="font-size:13px; font-weight:normal">${got.length} received · ${gave} given</small></h3>
+      <div class="card">${got.length ? `<div class="pf-shouts">${got.slice(0, 4).map(s => `<div>“${esc(s.text)}”${s.star ? " ⭐" : ""}<br>
+        <small>— ${esc(shoutFrom(s.from))}, ${fmt(s.t)}</small></div>`).join("")}</div>`
+        : `<div class="note" style="margin:0">No shout-outs yet. <a href="#" data-goto="shouts">${other ? `Give ${esc(first)} one!` : "Go give someone one."}</a></div>`}</div>`;
+  }
+  let shoutSeenInit = false;
+  function renderShouts() {
+    const list = shoutList(), canPost = !!(API_URL ? me : true);
+    $("#shForm").hidden = !canPost; $("#shLogin").hidden = canPost;
+    // who it's for: everyone but you
+    const sel = $("#shTo"), keep = sel.value;
+    const opts = '<option value="">Who is it for?</option>' + [...state.employees].filter(e => !me || e.id !== me.id)
+      .sort((a, b) => a.name.localeCompare(b.name)).map(e => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join("");
+    if (sel.innerHTML !== opts) { sel.innerHTML = opts; sel.value = byId(keep) ? keep : ""; }
+    $("#shWall").innerHTML = list.length ? list.map(s => {
+      const to = byId(s.to), rnd = seeded(s.id), mine = me && (me.admin || s.from === me.id);
+      return `<div class="shout" style="--sbg:${seedPick(rnd, SHOUT_COLORS)};--tilt:${(rnd() * 4 - 2).toFixed(1)}deg" data-id="${esc(s.id)}">
+        <span class="pin"></span>
+        <div class="sh-to">${avatarHTML(to || { name: "?" }, 36)}<div><small>Shout-out to</small>${esc(to ? to.name : "a former employee")}</div></div>
+        <div class="sh-text">${esc(s.text)}</div>
+        <div class="sh-foot"><span>— ${esc(shoutFrom(s.from))} · ${fmt(s.t)}</span>
+          <span>${s.star ? '<span class="sh-star">⭐ Earned a gold star</span>'
+            : me && me.admin && to && s.to !== me.id ? '<button class="btn gold mini" data-sh="star" title="Give them a gold star for this">+⭐ Gold star</button>' : ""}
+          ${mine ? '<button class="sh-del" data-sh="del" title="Delete this shout-out">✕</button>' : ""}</span></div></div>`;
+    }).join("") : '<div class="card empty-state">No shout-outs yet. Be the first to say something nice!</div>';
+    pizzaEggs(list);
+    // a toast when someone shouts you out
+    if (me && awardsReady && !pending && byId(me.id)) {
+      const k = KEY + "-shoutseen-" + me.id;
+      let seen = null; try { seen = Number(localStorage.getItem(k)); } catch (e) {}
+      const newest = list.reduce((m, s) => Math.max(m, s.t), 0);
+      if (seen) list.filter(s => s.to === me.id && s.t > seen && s.from !== me.id).slice(0, 3).reverse()
+        .forEach(s => achieve({ title: `From ${shoutFrom(s.from)}`, em: "📣", kicker: "📣 You got a shout-out!", detail: `“${s.text}”` }));
+      try { if (newest > (seen || 0) || !seen) localStorage.setItem(k, String(Math.max(newest, seen || 0) || Date.now())); } catch (e) {}
+    }
+  }
+  $("#shText").addEventListener("input", () => $("#shCount").textContent = `${$("#shText").value.length}/200`);
+  $("#shForm").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const to = $("#shTo").value, text = $("#shText").value.replace(/\s+/g, " ").trim();
+    if (!to) { toast("Pick who the shout-out is for"); return; }
+    if (!text) { toast("Write something nice first"); return; }
+    if (me && to === me.id) { toast("You can't shout yourself out. Nice try."); return; }
+    commit({ op: "addShout", from: me ? me.id : "admin", shout: { id: uid(), t: Date.now(), to, text } });
+    if (/pizza/i.test(text)) { for (let i = 0; i < 3; i++) setTimeout(() => flyAcross("🍕"), i * 450); foundEgg("pizza"); }
+    $("#shText").value = ""; $("#shCount").textContent = "0/200"; $("#shTo").value = "";
+    toast(`📣 Shout-out posted for ${byId(to).name}!`);
+  });
+  $("#shWall").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-sh]"), card = b && b.closest(".shout");
+    if (!b || !card) return;
+    const s = shoutList().find(x => x.id === card.dataset.id);
+    if (!s) return;
+    if (b.dataset.sh === "del") {
+      if (!confirm("Delete this shout-out?")) return;
+      commit({ op: "deleteShout", id: s.id });
+      toast("Shout-out deleted");
+    } else if (b.dataset.sh === "star") {
+      const e = byId(s.to);
+      if (!e) return;
+      log(`⭐ ${e.name} earned a gold star for a shout-out from ${shoutFrom(s.from)}: “${s.text.slice(0, 80)}${s.text.length > 80 ? "…" : ""}”`);
+      commit({ op: "starShout", id: s.id });
+      confetti(["⭐", "📣", "✨"]);
+      toast(`⭐ ${e.name} got a gold star!`);
+    }
+  });
+
+
+  // =====================================================================
+  // 🥚 Easter eggs. Finds are saved (state.settings.eggs) so the admin can see who found what.
+  // =====================================================================
+  // key: [emoji, name, how to find it (admin only), secret badge?]
+  const EGGS = {
+    konami: ["🎮", "Konami Code", "Type ↑ ↑ ↓ ↓ ← → ← → B A (outside a text box). The page goes 8-bit for 30 seconds.", true],
+    stapler: ["🔴", "The Red Stapler", "Type “stapler” anywhere. A red stapler slides in; click it and it runs off."],
+    banner: ["🔤", "Falling Letters", "Click the big banner title 10 times quickly. The letters fall and pile up, then put themselves back."],
+    raise: ["💼", "Ask HR", "Type “raise” or “promotion” anywhere."],
+    coin: ["🪙", "Spinning Stars", "Hold Shift and click a row of gold stars on someone's card."],
+    pin: ["📌", "Loose Pin", "Click a card's red pin 5 times. The card falls and hangs by a corner; click the pin again to fix it."],
+    peel: ["🗒️", "Peeling Note", "Click the “Ping Pong glory = priceless” note at the top. It peels back."],
+    mouse: ["🐭", "Mouse Catcher", "Every few minutes a mouse runs along the bottom of the screen. Click it.", true],
+    dnc: ["🚫", "Do Not Click", "Click the faint “do not click” in the footer."],
+    late: ["💡", "Working Late", "Visit after 6 PM. The board dims and a desk lamp turns on."],
+    friday: ["⏳", "Weekend Countdown", "Be on the site Friday at 4:59 PM for the countdown and the 5:00 PM party."],
+    monday: ["🌅", "Monday Fuel", "Visit on a Monday before 9 AM. A coffee cup fills up as the morning goes on."],
+    april: ["🃏", "April Fools", "Visit on April 1. Everyone's titles get shuffled and the banner changes."],
+    owl: ["🦉", "Night Owl", "Visit between midnight and 5 AM.", true],
+    procrastinator: ["🛋️", "Professional Procrastinator", "Spend an hour on the site in one day.", true],
+    typo: ["🔍", "Typo Hunter", "Click the misspelled word in the Hall of Records title.", true],
+    slap: ["🐟", "Trout Slap", "Type /slap in a chat."],
+    coffee: ["☕", "Coffee Delivery", "Type /coffee in a chat. A coffee flies across both screens."],
+    pizza: ["🍕", "Pizza Party", "Post a shout-out with the word “pizza”. A pizza floats across everyone's screen."],
+    hi5: ["🙌", "High Five", "Two people tap 🙌 next to each other's names in the 🟢 online list within 15 seconds."]
+  };
+  const SECRET_BADGES = Object.keys(EGGS).filter(k => EGGS[k][3]);
+  const eggsOf = () => (state.settings && state.settings.eggs) || {};
+  const iFound = (k) => !!(me && eggsOf()[k] && eggsOf()[k][me.id]);
+  const eggWaiting = new Set(), eggSent = new Set();
+  function eggToasted(key) { // pop-ups already shown in this browser, so each one only ever shows once
+    const k = KEY + "-eggtoasts-" + (me && me.id);
+    let list = [];
+    try { list = JSON.parse(localStorage.getItem(k)) || []; } catch (e) {}
+    if (list.includes(key)) return true;
+    try { localStorage.setItem(k, JSON.stringify(list.concat(key))); } catch (e) {}
+    return false;
+  }
+  function foundEgg(key) {
+    if (!API_URL || !EGGS[key]) return;
+    if (!me || !awardsReady || me.mustChange) { eggWaiting.add(key); return; } // logged after the board loads
+    if (!byId(me.id) || iFound(key) || eggSent.has(key)) return; // the admin login isn't on the board
+    eggSent.add(key);
+    commit({ op: "foundEgg", key, who: me.id, t: Date.now() });
+    if (eggToasted(key)) return;
+    const [em, name, , badge] = EGGS[key], n = Object.keys(EGGS).filter(iFound).length;
+    achieve({ title: name, em, group: badge ? "secret" : "egg", kicker: badge ? "🤫 Secret badge found!" : "🥚 Easter egg found!",
+      detail: `You've found ${n} of ${Object.keys(EGGS).length} hidden things. Keep looking…` });
+  }
+  const typing = (el) => el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+  function flyAcross(ch, cls = "") { // an emoji floats across the screen
+    const s = document.createElement("div");
+    s.className = "fly " + cls; s.textContent = ch;
+    s.style.top = (18 + Math.random() * 50) + "vh";
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 4200);
+  }
+
+  // ---- Secret words and the Konami code ----
+  const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
+  let keyBuf = "", konamiAt = 0;
+  // Secret words work anywhere: on the page, or typed into a text box (chat, shout-outs…), on a computer or a phone. Never in PIN boxes.
+  const secretBox = (el) => el && el.type === "password";
+  const visibleBox = (el) => typing(el) && el.offsetParent !== null; // a hidden box that still has focus doesn't count
+  function secretWords(chars) {
+    keyBuf = (keyBuf + chars.toLowerCase()).slice(-12);
+    const word = (w) => new RegExp("(^|[^a-z])" + w + "$").test(keyBuf); // a whole word, so "praise" doesn't count
+    if (word("stapler")) { keyBuf = ""; showStapler(); }
+    else if (word("raise") || word("promotion")) { const w = word("raise") ? "raise" : "promotion"; keyBuf = ""; askHR(w); }
+  }
+  document.addEventListener("keydown", (ev) => {
+    if (ev.ctrlKey || ev.metaKey || ev.altKey || secretBox(ev.target)) return;
+    if (visibleBox(ev.target)) return; // text boxes: the input event below sees what was typed (phones too)
+    const k = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
+    konamiAt = k === KONAMI[konamiAt] ? konamiAt + 1 : (k === KONAMI[0] ? 1 : 0);
+    if (konamiAt === KONAMI.length) { konamiAt = 0; retroMode(); }
+    if (ev.key.length === 1) secretWords(ev.key);
+  });
+  document.addEventListener("input", (ev) => {
+    if (secretBox(ev.target) || !visibleBox(ev.target)) return;
+    if (ev.inputType && ev.inputType.startsWith("insert") && ev.data) secretWords(ev.data);
+  });
+  let retroT = 0;
+  function retroMode() {
+    document.body.classList.add("retro");
+    flyAcross("👾", "big");
+    toast("🎮 PLAYER 1 READY. 8-bit mode for 30 seconds!");
+    clearTimeout(retroT);
+    retroT = setTimeout(() => document.body.classList.remove("retro"), 30000);
+    foundEgg("konami");
+  }
+  const STAPLER_SVG = `<svg viewBox="0 0 120 60" aria-hidden="true"><rect x="6" y="44" width="104" height="10" rx="4" fill="#3a3a3a"/>
+    <path d="M10 44 Q12 22 40 18 L104 14 Q114 14 112 24 L110 36 Q108 42 98 42 L14 46 Z" fill="#d62828"/>
+    <path d="M40 20 L104 16" stroke="#ff8a8a" stroke-width="3" stroke-linecap="round"/><circle cx="16" cy="44" r="5" fill="#555"/></svg>`;
+  function showStapler() {
+    if ($("#stapler")) return;
+    const s = document.createElement("div");
+    s.id = "stapler"; s.title = "Is that… your stapler?";
+    s.innerHTML = `<div class="st-say">I believe you have my stapler.</div>${STAPLER_SVG}`;
+    document.body.appendChild(s);
+    requestAnimationFrame(() => s.classList.add("in"));
+    s.addEventListener("click", () => { s.classList.add("run"); s.querySelector(".st-say").textContent = "Okay, fine. I'll burn the building down."; setTimeout(() => s.remove(), 1600); }, { once: true });
+    setTimeout(() => { if (s.isConnected && !s.classList.contains("run")) { s.classList.remove("in"); setTimeout(() => s.remove(), 700); } }, 9000);
+    foundEgg("stapler");
+  }
+  function askHR(word) {
+    if ($("#hrPop")) return;
+    const p = document.createElement("div");
+    p.id = "hrPop";
+    p.innerHTML = `<div class="hr-card"><div class="hr-head">🏢 HUMAN RESOURCES</div><div class="hr-re">RE: Your request for a ${word}</div>
+      <p>We have carefully reviewed your request.</p><p><b>Request denied.</b> Please try again never.</p>
+      <div class="hr-stamp">DENIED</div><button class="btn" type="button">OK 😔</button></div>`;
+    document.body.appendChild(p);
+    const close = () => p.remove();
+    p.addEventListener("click", (ev) => { if (ev.target === p || ev.target.closest("button")) close(); });
+    setTimeout(close, 9000);
+    foundEgg("raise");
+  }
+
+  // ---- The banner title: click it 10 times and the letters fall off ----
+  let bannerClicks = [];
+  document.querySelector("header .banner h1").addEventListener("click", () => {
+    const now = Date.now();
+    bannerClicks = bannerClicks.filter(t => now - t < 4000).concat(now);
+    if (bannerClicks.length >= 10) { bannerClicks = []; dropLetters(); }
+  });
+  function dropLetters() {
+    const h1 = document.querySelector("header .banner h1");
+    if (h1.dataset.dropping) return;
+    h1.dataset.dropping = "1";
+    const cs = getComputedStyle(h1), range = document.createRange(), letters = [];
+    const walk = document.createTreeWalker(h1, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walk.nextNode())) {
+      let i = 0;
+      for (const ch of node.textContent) { // whole characters, so emoji aren't split
+        range.setStart(node, i); range.setEnd(node, i + ch.length); i += ch.length;
+        const r = range.getBoundingClientRect();
+        if (ch.trim() && r.width) letters.push({ ch, r });
+      }
+    }
+    h1.style.visibility = "hidden";
+    const els = letters.map(({ ch, r }) => {
+      const s = document.createElement("span");
+      s.className = "fall-letter"; s.textContent = ch;
+      Object.assign(s.style, { left: r.left + "px", top: r.top + "px", font: cs.font, color: cs.color, textShadow: cs.textShadow, letterSpacing: cs.letterSpacing });
+      document.body.appendChild(s);
+      return { s, r };
+    });
+    requestAnimationFrame(() => els.forEach(({ s, r }, i) => {
+      const dx = (Math.random() - .5) * 160, dy = innerHeight - r.top - r.height - 6 - Math.random() * 26;
+      s.style.transitionDelay = (Math.random() * .5).toFixed(2) + "s";
+      s.style.transform = `translate(${dx}px, ${dy}px) rotate(${Math.round((Math.random() - .5) * 200)}deg)`;
+    }));
+    setTimeout(() => els.forEach(({ s }) => { s.style.transitionDelay = "0s"; s.style.transitionDuration = ".9s"; s.style.transform = ""; }), 4200);
+    setTimeout(() => { els.forEach(({ s }) => s.remove()); h1.style.visibility = ""; delete h1.dataset.dropping; }, 5300);
+    foundEgg("banner");
+  }
+
+  // ---- Shift-click gold stars: they spin and make a coin sound ----
+  let audioCtx = null;
+  function coinSound() {
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const t = audioCtx.currentTime;
+      [[988, 0], [1319, .08]].forEach(([f, d]) => {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = "square"; o.frequency.value = f;
+        g.gain.setValueAtTime(.08, t + d); g.gain.exponentialRampToValueAtTime(.001, t + d + .35);
+        o.connect(g).connect(audioCtx.destination); o.start(t + d); o.stop(t + d + .36);
+      });
+    } catch (e) {}
+  }
+  $("#empGrid").addEventListener("click", (ev) => {
+    const row = ev.shiftKey && ev.target.closest(".stars");
+    if (!row || !row.querySelector(".g")) return;
+    row.classList.remove("spin"); void row.offsetWidth; row.classList.add("spin");
+    coinSound();
+    foundEgg("coin");
+  });
+
+  // ---- Click a card's pin 5 times: the card falls and hangs by a corner ----
+  const fallenCards = new Set(), pinTaps = {};
+  function pinTapped(id) {
+    if (fallenCards.has(id)) { fallenCards.delete(id); renderEmployees(); toast("📌 Pinned back up. Good as new."); return; }
+    const now = Date.now();
+    pinTaps[id] = (pinTaps[id] || []).filter(t => now - t < 3000).concat(now);
+    if (pinTaps[id].length >= 5) { pinTaps[id] = []; fallenCards.add(id); renderEmployees(); foundEgg("pin"); }
+  }
+
+  // ---- The ping pong note peels back ----
+  $("#ratePong").addEventListener("click", () => {
+    const n = $("#ratePong");
+    n.classList.toggle("peeled");
+    clearTimeout(n._t);
+    if (n.classList.contains("peeled")) { n._t = setTimeout(() => n.classList.remove("peeled"), 6000); foundEgg("peel"); }
+  });
+
+  // ---- The office mouse ----
+  function runMouse() {
+    if (document.hidden || $("#officeMouse") || !me) return;
+    const m = document.createElement("button");
+    m.id = "officeMouse"; m.type = "button"; m.textContent = "🐁"; m.setAttribute("aria-label", "A mouse!");
+    const ltr = Math.random() < .5;
+    m.classList.add(ltr ? "ltr" : "rtl");
+    document.body.appendChild(m);
+    m.addEventListener("click", () => {
+      m.classList.add("caught"); m.textContent = "🪤";
+      toast("🪤 Gotcha! Facilities has been notified.");
+      foundEgg("mouse");
+      setTimeout(() => m.remove(), 1500);
+    }, { once: true });
+    setTimeout(() => { if (!m.classList.contains("caught")) m.remove(); }, 7200);
+  }
+  (function mouseLater() { setTimeout(() => { runMouse(); mouseLater(); }, (60 + Math.random() * 180) * 1000); })();
+
+  // ---- Do not click ----
+  $("#dncBtn").addEventListener("click", () => {
+    document.body.classList.remove("shake"); void document.body.offsetWidth; document.body.classList.add("shake");
+    const o = document.createElement("div");
+    o.id = "oneJob"; o.textContent = "You had one job.";
+    document.body.appendChild(o);
+    setTimeout(() => { o.remove(); document.body.classList.remove("shake"); }, 2400);
+    foundEgg("dnc");
+  });
+
+  // ---- Typo hunter ----
+  $("#typoWord").addEventListener("click", () => {
+    const w = $("#typoWord");
+    if (w.textContent !== "Recrods") return;
+    w.textContent = "Records"; w.classList.add("fixed");
+    foundEgg("typo");
+  });
+
+  // ---- Chat commands: /slap and /coffee ----
+  function chatAction(m) { // a special chat message, or null
+    const t = String(m.text || "").trim().toLowerCase(), from = chatName(m.from), to = chatName(m.from === me.id ? chatWith : me.id);
+    if (t.startsWith("/slap")) return `🐟 <b>${esc(from)}</b> slaps <b>${esc(to)}</b> around a bit with a large trout.`;
+    if (t.startsWith("/coffee")) return `☕ <b>${esc(from)}</b> sent <b>${esc(to)}</b> a hot cup of coffee.`;
+    return null;
+  }
+  const flownCoffee = new Set();
+  function chatEggs(list) {
+    list.forEach(m => {
+      if (m.from === me.id || flownCoffee.has(m.id) || Date.now() - m.t > 90000) return;
+      if (/^\s*\/coffee/i.test(m.text)) { flownCoffee.add(m.id); flyAcross("☕"); }
+      if (/^\s*\/slap/i.test(m.text)) { flownCoffee.add(m.id); flyAcross("🐟"); }
+    });
+  }
+
+  // ---- 🙌 High fives ----
+  let hi5AskShown = "";
+  async function raiseHand(id) {
+    if (!API_URL || !me) return;
+    try {
+      const res = await api({ type: "hi5", to: id });
+      if (res.error === "bad request") { toast("🙌 High fives need the latest Google script. Ask the admin to redeploy it."); return; }
+      if (res.matched) highFive(id);
+      else toast(`🙌 Hand raised! ${chatName(id)} has ${res.seconds || 15} seconds to high-five you back.`);
+    } catch (e) { toast("Couldn't reach the server. Try again."); }
+  }
+  function highFive(id) {
+    const o = document.createElement("div");
+    o.className = "hi5-pop"; o.innerHTML = `🙌<small>High five with ${esc(chatName(id))}!</small>`;
+    document.body.appendChild(o);
+    setTimeout(() => o.remove(), 2200);
+    confetti(["🙌", "✨", "⭐"]);
+    foundEgg("hi5");
+  }
+  function takeHi5(res) {
+    if (!res || !me) return;
+    if (res.hi5got) highFive(res.hi5got);
+    if (res.hi5ask && res.hi5ask !== hi5AskShown) {
+      hi5AskShown = res.hi5ask;
+      toast(`🙌 ${chatName(res.hi5ask)} wants a high five! Open 🟢 at the top and tap 🙌 next to their name.`);
+      setTimeout(() => { if (hi5AskShown === res.hi5ask) hi5AskShown = ""; }, 20000);
+    }
+  }
+  $("#onlineList").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-hi5]");
+    if (b) { ev.stopPropagation(); raiseHand(b.dataset.hi5); }
+  }, true);
+
+  // ---- Pizza shout-outs ----
+  function pizzaEggs(list) {
+    if (!me) return;
+    const k = KEY + "-pizza-" + me.id, pz = list.filter(s => /pizza/i.test(s.text));
+    let seen = null; try { seen = localStorage.getItem(k); } catch (e) {}
+    const newest = pz.reduce((a, s) => Math.max(a, s.t), 0);
+    if (seen !== null && pz.some(s => s.t > Number(seen) && Date.now() - s.t < 3 * 864e5 && s.from !== me.id)) {
+      for (let i = 0; i < 3; i++) setTimeout(() => flyAcross("🍕"), i * 450);
+    }
+    try { if (seen === null || newest > Number(seen)) localStorage.setItem(k, String(Math.max(newest, Number(seen) || 0))); } catch (e) {}
+  }
+
+  // ---- Time-based ones, the typo, April Fools: checked on every render ----
+  function aprilFools() { const d = new Date(); return d.getMonth() === 3 && d.getDate() === 1; }
+  function shownTitle(e) { // April 1: everyone gets the next person's title
+    const t = (x) => x.title || "Valued Team Member";
+    if (!aprilFools() || state.employees.length < 2) return t(e);
+    const L = state.employees, i = L.findIndex(x => x.id === e.id);
+    return t(L[(i + 1) % L.length]);
+  }
+  function renderEggs() {
+    const now = new Date(), h = now.getHours(), day = now.getDay();
+    // after hours: dim the board, turn on the lamp
+    const late = h >= 18 || h < 6;
+    document.body.classList.toggle("after-hours", late && !!me);
+    if (late && me) document.querySelector("header .banner p").textContent = h < 6 ? "Seriously. Go to bed." : "Why are you still here?";
+    // Monday before 9 AM: the coffee cup fills up
+    const cup = $("#mondayCup"), mon = day === 1 && h < 9 && !!me;
+    cup.hidden = !mon;
+    if (mon) {
+      const pct = Math.max(5, Math.min(100, Math.round(((h * 60 + now.getMinutes()) - 300) / 240 * 100)));
+      cup.style.setProperty("--fill", pct + "%");
+      cup.title = `Monday fuel: ${pct}% full`;
+    }
+    // April Fools
+    if (aprilFools() && me) document.querySelector("header .banner h1").textContent = "⭐ EMPLOYEE DEPRECIATION ZONE ⭐";
+    // the typo stays fixed for whoever found it
+    const w = $("#typoWord");
+    if (iFound("typo")) { if (w.textContent !== "Records") w.textContent = "Records"; } else if (!w.classList.contains("fixed")) w.textContent = "Recrods";
+    if (me && awardsReady) {
+      if (late) foundEgg("late");
+      if (h < 5) foundEgg("owl");
+      if (mon) foundEgg("monday");
+      if (aprilFools()) foundEgg("april");
+      eggWaiting.forEach(k => { eggWaiting.delete(k); foundEgg(k); });
+    }
+  }
+  // Friday 4:59 PM countdown, then a party at 5:00
+  let partyDone = "";
+  setInterval(() => {
+    const now = new Date(), bar = $("#fridayBar");
+    const on = now.getDay() === 5 && now.getHours() === 16 && now.getMinutes() === 59 && !!me;
+    bar.hidden = !on;
+    if (on) { bar.innerHTML = `⏳ The weekend starts in <b>0:${String(60 - now.getSeconds()).padStart(2, "0")}</b>`; foundEgg("friday"); }
+    if (now.getDay() === 5 && now.getHours() === 17 && now.getMinutes() === 0 && me && partyDone !== now.toDateString()) {
+      partyDone = now.toDateString();
+      confetti(["🍻", "🎉", "🥳", "⭐", "🍕"]);
+      toast("🍻 IT'S THE WEEKEND! Clock out responsibly.");
+      foundEgg("friday");
+    }
+  }, 1000);
+  setInterval(() => { if (me) renderEggs(); }, 60000);
+  // An hour on the site in one day (counted only while the page is open and showing)
+  setInterval(() => {
+    if (!me || document.hidden || !byId(me.id)) return;
+    const k = KEY + "-time-" + me.id + "-" + new Date().toDateString();
+    let s = 0; try { s = Number(localStorage.getItem(k)) || 0; localStorage.setItem(k, String(s + 15)); } catch (e) {}
+    if (s + 15 >= 3600) foundEgg("procrastinator");
+  }, 15000);
+
+  // ---- Secret badges on profiles, and the admin's list ----
+  function secretBadgesHTML(e) {
+    return SECRET_BADGES.map(k => {
+      const t = eggsOf()[k] && eggsOf()[k][e.id], [em, name] = EGGS[k];
+      return t ? `<div class="pf-badge" tabindex="0">${patchSVG({ title: name, em, group: "secret" })}<b>${esc(name)}</b><small>🤫 Secret badge</small>
+          <small class="when">🕒 ${esc(earnedText({ t }))}</small><div class="tip">🤫 A secret badge. ${esc(EGGS[k][2].split(".")[0])}.</div></div>`
+        : `<div class="pf-badge locked" tabindex="0">${patchSVG({ title: "???", em: "❓", group: "secret" })}<b>???</b><div class="tip">🤫 A secret badge. Keep exploring…</div></div>`;
+    }).join("");
+  }
+  function renderEggAdmin() {
+    const box = $("#eggAdmin");
+    if (!box) return;
+    const E = eggsOf(), people = state.employees.length;
+    const rows = Object.entries(EGGS).map(([k, [em, name, how, badge]]) => {
+      const finders = Object.entries(E[k] || {}).filter(([id]) => byId(id)).sort((a, b) => a[1] - b[1]);
+      return `<tr class="${finders.length ? "" : "none"}"><td class="eg-em">${em}</td>
+        <td><b>${esc(name)}</b>${badge ? ' <span class="eg-badge">🤫 badge</span>' : ""}<div class="eg-how">${esc(how)}</div></td>
+        <td class="eg-n">${finders.length}<small>/${people}</small></td>
+        <td class="eg-who">${finders.length ? finders.map(([id, t]) => `<span title="${esc(new Date(t).toLocaleString())}">${esc(byId(id).name)}</span>`).join("")
+          : '<span class="none">Nobody yet</span>'}</td></tr>`;
+    });
+    const total = Object.keys(EGGS).length, any = Object.keys(EGGS).filter(k => Object.keys(E[k] || {}).some(byId)).length;
+    const top = state.employees.map(e => ({ e, n: Object.keys(EGGS).filter(k => E[k] && E[k][e.id]).length })).filter(x => x.n).sort((a, b) => b.n - a.n).slice(0, 3);
+    box.innerHTML = `<div class="eg-sum"><b>${any}</b> of ${total} found by someone${top.length ? ` · Top hunters: ${top.map(x => `${esc(x.e.name)} (${x.n})`).join(", ")}` : ""}</div>
+      <div class="eg-wrap"><table class="eg-table"><thead><tr><th></th><th>Secret · how to find it</th><th>Found</th><th>By (oldest first, hover for time)</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+  }
+
+
+  function renderAll() { if (me || !API_URL) applyTheme(effectiveTheme()); renderRates(); renderPromo(); renderSpotlight(); renderEmployees(); renderShouts(); renderPong(); renderMtg(); renderPulls(); renderStats(); renderFeed(); if (gamesTabOpen()) renderArcade(); renderProfile(); renderEggs(); }
   renderMtgRows();
   renderAll();
   if (API_URL) {
