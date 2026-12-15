@@ -39,7 +39,7 @@ var TEXT_COLS = {
 };
 
 // Bump this together with SCRIPT_VERSION in index.html. The page warns admins when they don't match.
-var SCRIPT_VERSION = "2026-12-15-stargivers";
+var SCRIPT_VERSION = "2026-12-15-guests";
 
 var SESSION_DAYS = 30;
 var CACHE_SECONDS = 600;   // edits typed straight into the Sheet show up on the site within 10 minutes     // how long "stay logged in" lasts
@@ -1024,8 +1024,11 @@ function saveState_(s) {
   }));
   writeSheet_("MtgGames", (s.mtgGames || []).map(function (g) {
     var ids = g.players.map(function (p) { return p.id; });
-    return { id: g.id, t: g.t, date: fmt(g.t), format: g.format, winner: g.winners.join(","), winnerName: names(g.winners), how: g.how,
-      playerNames: g.players.map(function (p) { return names([p.id]) + (p.deck ? " (" + p.deck + ")" : ""); }).join(", "),
+    var seatName = function (p) { return p.name ? p.name + " (guest)" : names([p.id]); };
+    var byIdSeat = function (id) { return g.players.filter(function (p) { return p.id === id; })[0] || { id: id }; };
+    return { id: g.id, t: g.t, date: fmt(g.t), format: g.format, winner: g.winners.join(","),
+      winnerName: g.winners.map(function (id) { return seatName(byIdSeat(id)); }).join(" & "), how: g.how,
+      playerNames: g.players.map(function (p) { return seatName(p) + (p.deck ? " (" + p.deck + ")" : ""); }).join(", "),
       players: JSON.stringify(g.players) };
   }));
   var settingRows = [{ key: "theme", value: (s.settings && s.settings.theme) || "default" },
@@ -1166,15 +1169,20 @@ function applyOp(s, op) {
     g = g || {};
     var seats = { "1v1": 2, "1v1v1": 3, "1v1v1v1": 4, "2v2": 4 };
     var format = String(g.format || "");
+    // A seat is someone on the board, or a guest who isn't on the site: id "guest1".."guest8" plus the name typed in.
+    var isGuest = function (id) { return /^guest[1-8]$/.test(id); };
     var players = (Array.isArray(g.players) ? g.players : []).slice(0, 8).map(function (p) {
-      var team = Number(p && p.team);
-      return { id: str(p && p.id, 20), deck: str(p && p.deck, 60), team: team === 1 || team === 2 ? team : 0 };
+      var team = Number(p && p.team), id = str(p && p.id, 20);
+      var seat = { id: id, deck: str(p && p.deck, 60), team: team === 1 || team === 2 ? team : 0 };
+      if (isGuest(id)) seat.name = str(String((p && p.name) || "").replace(/\s+/g, " ").trim(), 30);
+      return seat;
     });
     var ids = players.map(function (p) { return p.id; });
     // Older games stored a single "winner"; newer ones store "winners" (two people for 2v2).
     var winners = (Array.isArray(g.winners) ? g.winners : String(g.winner || "").split(",")).map(String).filter(Boolean);
     var ok = g.id && players.length >= 2 && winners.length >= 1 &&
-      ids.every(function (id, i) { return id && find(id) && ids.indexOf(id) === i; }) &&
+      ids.every(function (id, i) { return id && (find(id) || (isGuest(id) && players[i].name)) && ids.indexOf(id) === i; }) &&
+      ids.some(function (id) { return !isGuest(id); }) && // at least one person from the board
       winners.every(function (id, i) { return ids.indexOf(id) >= 0 && winners.indexOf(id) === i; });
     if (ok && seats[format]) ok = players.length === seats[format];
     else if (ok) { format = format === "1v1" ? "1v1" : "pod"; }
