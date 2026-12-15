@@ -51,7 +51,7 @@ Repo **Settings → Pages → Build and deployment**: Source **Deploy from a bra
 2. Add everyone on the **Star Board** (their name there is their login name).
 3. Click **🛡️ Admin** at the top. For each person, click **Give starting PIN** and tell them that PIN privately.
 4. Each person clocks in with their name and starting PIN, then picks their own PIN.
-5. Tick **admin** next to your own name so you can do admin things from your personal login too.
+5. Tick **can give stars** next to anyone who should be able to give out stars (a **star giver**). Only star givers and the `admin` login can give or take away stars, and nobody can change their own. Admin tasks (hiring, settings, resets) are done from the built-in `admin` login.
 
 **Forgot a PIN?** In the Admin panel, click **Reset PIN** and give them a new starting PIN. It also signs them out everywhere.
 
@@ -71,7 +71,7 @@ Repo **Settings → Pages → Build and deployment**: Source **Deploy from a bra
 ### Extras the script sets up by itself
 - **New tabs:** the script creates the **Chat** and **Scores** tabs in your Sheet the first time they're needed.
 - **Birthdays & start dates** are two extra columns on the **Employees** tab (birthday is month and day only, like `03-14`). Shout-outs, monthly points for Employee of the Month, and the weekly arcade champs are saved as rows on the **Settings** tab.
-- **Easter eggs:** 20 hidden surprises. Log in as admin and open your profile to see the full list, how to trigger each one, and who has found it. Finds are saved as an `eggs` row on the **Settings** tab.
+- **Easter eggs:** 21 hidden surprises. Log in as admin and open your profile to see the full list, how to trigger each one, and who has found it. Finds are saved as an `eggs` row on the **Settings** tab.
 - **Weekly arcade champs** are handed out by the first visit of each new week (Monday, in the script's time zone): last week's top Beer Catcher run, top Typing Race run and most Daily Word points each earn a gold star.
   Chat messages are deleted 1 day after they're read, and unread ones after 30 days.
 - **`WORD_SECRET`:** the Daily Word game adds this Script Property the first time someone plays. It decides

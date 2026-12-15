@@ -39,7 +39,7 @@ var TEXT_COLS = {
 };
 
 // Bump this together with SCRIPT_VERSION in index.html. The page warns admins when they don't match.
-var SCRIPT_VERSION = "2026-12-15-lamp";
+var SCRIPT_VERSION = "2026-12-15-stargivers";
 
 var SESSION_DAYS = 30;
 var CACHE_SECONDS = 600;   // edits typed straight into the Sheet show up on the site within 10 minutes     // how long "stay logged in" lasts
@@ -166,8 +166,11 @@ function permissionProblem_(me, action, state) {
     case "editEmployee":
       return me.admin || action.id === self ? "" : "You can only edit your own name and title.";
     case "adjust":
-      if (state.settings && state.settings.adminStars && !me.admin) return "Only the admin can give out stars right now.";
+      if (!me.stars) return "Only star givers can give or take away stars.";
       return action.id === self ? "You can't add or remove your own stars. Someone else has to do it." : "";
+    case "redeemBeer":
+    case "redeemPack":
+      return me.admin || action.id === self ? "" : "You can only claim your own rewards.";
     case "addPull":
       return me.admin || (action.pull && action.pull.emp === self) ? "" : "You can only log your own pulls.";
     case "deletePull": {
@@ -190,7 +193,7 @@ function permissionProblem_(me, action, state) {
     }
     case "starShout": {
       var y = (state.settings.shouts || []).filter(function (z) { return z.id === action.id; })[0];
-      if (!me.admin) return "Only an admin can turn a shout-out into a gold star.";
+      if (!me.stars) return "Only star givers can turn a shout-out into a gold star.";
       return y && y.to === self ? "You can't give yourself a star." : "";
     }
   }
@@ -237,7 +240,7 @@ function login_(body) {
   props.setProperty("sess_" + token, sess);
   cache.put("sess_" + token, sess, 21600);
   cache.put("seen_" + who, String(Date.now()), ONLINE_SECONDS * 2);
-  var me = { who: who, admin: !!acct.admin, mustChange: !!acct.temp };
+  var me = { who: who, admin: who === "admin", stars: starGiver_(who, acct), mustChange: !!acct.temp };
   var out = reply_(me, state);
   out.token = token;
   return out;
@@ -256,8 +259,11 @@ function session_(token) {
   if (!acct || (s.who !== "admin" && (acct.v || 0) !== (s.v || 0))) { endSession_(token); return null; }
   cache.put("sess_" + token, raw, 21600);
   cache.put("seen_" + s.who, String(Date.now()), ONLINE_SECONDS * 2); // "who's online"
-  return { who: s.who, admin: !!acct.admin, mustChange: !!acct.temp };
+  return { who: s.who, admin: s.who === "admin", stars: starGiver_(s.who, acct), mustChange: !!acct.temp };
 }
+// ⭐ Who can give out (and take away) stars: the admin login, and anyone the admin has made a star giver.
+// (People who were marked "admin" before star givers existed count as star givers.)
+function starGiver_(who, acct) { return who === "admin" || !!(acct && (acct.stars || acct.admin)); }
 
 function endSession_(token) {
   token = String(token || "");
@@ -318,10 +324,12 @@ function admin_(me, body) {
       CacheService.getScriptCache().remove("fail_" + emp.id);
       break;
     }
-    case "setAdmin": {
+    case "setStars":
+    case "setAdmin": { // (setAdmin: what older pages send)
       if (!emp) return { error: "That person isn't on the board." };
       var a = account_(emp.id) || {};
-      a.admin = !!body.admin;
+      a.stars = body.stars !== undefined ? !!body.stars : !!body.admin;
+      delete a.admin;
       saveAccount_(emp.id, a);
       break;
     }
@@ -330,7 +338,7 @@ function admin_(me, body) {
   }
   var accounts = state.employees.map(function (e) {
     var x = account_(e.id) || {};
-    return { id: e.id, status: x.hash ? (x.temp ? "temp" : "active") : "none", admin: !!x.admin, lastLogin: x.lastLogin || 0 };
+    return { id: e.id, status: x.hash ? (x.temp ? "temp" : "active") : "none", stars: !!(x.stars || x.admin), lastLogin: x.lastLogin || 0 };
   });
   return { accounts: accounts, online: online_(state) };
 }
@@ -340,7 +348,7 @@ function reply_(me, state) {
   var name = displayName_(me, state);
   if (!name) return { error: "login" };
   var out = { version: SCRIPT_VERSION, state: state, online: online_(state), arcade: arcadeCounts_(me.who, loadGames_(true)), chat: chatUnread_(me.who),
-    me: { id: me.who, name: name, admin: me.admin, mustChange: me.mustChange } };
+    me: { id: me.who, name: name, admin: me.admin, stars: !!me.stars, mustChange: me.mustChange } };
   hi5Notes_(me.who, out);
   return out;
 }

@@ -1595,7 +1595,7 @@
     <p class="note" style="margin-top:0">Give each person a starting PIN and tell them privately. They pick their own PIN the first time they log in.
       Setting a new starting PIN also signs that person out everywhere, which is how you handle a forgotten PIN.</p>
     <table>
-      <thead><tr><th>Person</th><th>Login</th><th>Last login</th><th>Admin</th><th></th></tr></thead>
+      <thead><tr><th>Person</th><th>Login</th><th>Last login</th><th title="Star givers can give and take away stars">⭐ Star giver</th><th></th></tr></thead>
       <tbody id="acctRows"><tr><td colspan="5" class="empty-state">Loading…</td></tr></tbody>
     </table>
     <p class="note">The built-in <b>admin</b> login (password = ADMIN_PASSCODE in Script Properties) always works, even if every other admin is removed.</p>
@@ -1758,7 +1758,6 @@
 <main>
   <!-- STAR BOARD -->
   <section class="panel active" id="panel-stars">
-    <div class="star-rule-note" id="starRuleNote" hidden></div>
     <div id="spotlight" hidden></div>
     <div class="grid" id="empGrid"></div>
   </section>
@@ -2022,7 +2021,6 @@
           <button class="btn" id="themeBtn">🎨 Theme</button>
           <button class="btn" id="promoBtn">📌 Sticky Note</button>
           <button class="btn" id="eotmBtn" title="Show or hide the Employee of the Month plaque">🏆 Plaque: On</button>
-          <button class="btn" id="starRuleBtn" title="Choose who can give out stars: everyone, or only the admin">⭐ Stars: Everyone</button>
           <button class="btn" id="resetBtn2">🔄 Reset…</button>
         </div>
       </div>
@@ -2124,12 +2122,12 @@
   // =====================================================================
   // GOOGLE SHEETS SYNC: paste your Apps Script Web App URL between the quotes.
   // See README.md for setup. Leave it "" to save in this browser only.
-  const API_URL = "https://script.google.com/macros/s/AKfycbwe6QMW43_AwlIo0w79FxXJI4hFhHlR2VXfVuDJHb7AHOwnKKkDZxdEyMtj7Ki-CbDj/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbzKI5fDOYyobK3FCVOkKttJ_WWlvuB-T7QVc3cudsG3-2YSpMoNF34-Z6CjkwGjPJwP/exec";
   // =====================================================================
 
   const KEY = "employee-appreciation-zone-v1";
   // Must match SCRIPT_VERSION in google-apps-script/Code.gs. If it doesn't, admins see a warning to redeploy.
-  const SCRIPT_VERSION = "2026-12-15-lamp";
+  const SCRIPT_VERSION = "2026-12-15-stargivers";
 
   // ===== Shared update logic (identical copy in index.html and google-apps-script/Code.gs) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -2569,7 +2567,7 @@
     try { t ? localStorage.setItem(KEY + "-token", t) : (localStorage.removeItem(KEY + "-token"), localStorage.removeItem(KEY + "-me")); } catch (e) {}
   }
   // Remember who's logged in, so a refresh shows you right away while Google wakes up.
-  function rememberMe() { try { if (me) localStorage.setItem(KEY + "-me", JSON.stringify({ id: me.id, name: me.name, admin: !!me.admin })); } catch (e) {} }
+  function rememberMe() { try { if (me) localStorage.setItem(KEY + "-me", JSON.stringify({ id: me.id, name: me.name, admin: !!me.admin, stars: !!me.stars })); } catch (e) {} }
 
   function adopt(remote) {
     const next = normState(remote);
@@ -3092,7 +3090,7 @@
           ${nameProblem(state.employees, e.name, e.id) ? `<div class="status-none" style="font-size:12px">⚠️ ${esc(nameProblem(state.employees, e.name, e.id))}</div>` : ""}</td>
         <td class="status-${a.status}">${label[a.status]}</td>
         <td>${a.lastLogin ? fmt(a.lastLogin) : "—"}</td>
-        <td><label style="cursor:pointer"><input type="checkbox" data-admin="${a.id}" ${a.admin ? "checked" : ""}> admin</label></td>
+        <td><label style="cursor:pointer" title="Star givers can give and take away stars"><input type="checkbox" data-stars="${a.id}" ${(a.stars !== undefined ? a.stars : a.admin) ? "checked" : ""}> can give stars</label></td>
         <td><button class="btn gold" data-temppin="${a.id}" style="padding:6px 10px; font-size:13px">${a.status === "none" ? "Give starting PIN" : "Reset PIN"}</button></td>
       </tr>`;
     }).join("") : '<tr><td colspan="5" class="empty-state">Add people on the Star Board first.</td></tr>';
@@ -3114,9 +3112,9 @@
     if (await adminCall({ cmd: "setTempPin", id: e.id, pin: pin.trim() })) toast(`🔑 ${e.name}'s starting PIN is set`);
   });
   $("#acctRows").addEventListener("change", async (ev) => {
-    const c = ev.target.closest("[data-admin]"); if (!c) return;
+    const c = ev.target.closest("[data-stars]"); if (!c) return;
     const e = byId(c.dataset.admin);
-    if (await adminCall({ cmd: "setAdmin", id: c.dataset.admin, admin: c.checked })) toast(`${e ? e.name : "They"} ${c.checked ? "is now an admin 🛡️" : "is no longer an admin"}`);
+    if (await adminCall({ cmd: "setStars", id: c.dataset.stars, stars: c.checked })) toast(`${e ? e.name : "They"} ${c.checked ? "can now give out stars ⭐" : "can no longer give out stars"}`);
   });
 
   // Platinum stars are blue stars. Text keeps 💠 as their code (feed history, toasts); this draws them blue.
@@ -3216,13 +3214,13 @@
           <div class="reward">
             <div class="big">${esc(RW().gold.icon)} ${beers}</div>
             <small>${esc(many(beers, RW().gold.name))} owed</small>
-            <button class="btn gold" data-act="beer" ${beers ? "" : "disabled"}>${boozy() ? "Pour one" : "Claim one"}</button>
+            ${canRedeem(e.id) ? `<button class="btn gold" data-act="beer" ${beers ? "" : "disabled"}>${boozy() ? "Pour one" : "Claim one"}</button>` : ""}
           </div>
           <div class="reward packs">
             <div class="big">${PSTAR} ${e.plat}</div>
             <small>platinum prize${e.plat === 1 ? "" : "s"} owed</small>
             <div class="pack-btns">
-              ${RW().plat.map((p, k) => p ? `<button class="btn ${k ? "mtg" : "plat"}" data-act="${k ? "mtgpack" : "pack"}" ${e.plat ? "" : "disabled"}
+              ${!canRedeem(e.id) ? "" : RW().plat.map((p, k) => p ? `<button class="btn ${k ? "mtg" : "plat"}" data-act="${k ? "mtgpack" : "pack"}" ${e.plat ? "" : "disabled"}
                 title="Redeem 1 platinum star for ${esc(aOrAn(p.name))}">${esc(p.icon)} ${esc(p.name)}</button>` : "").join("")}
             </div>
           </div>
@@ -3243,6 +3241,7 @@
   // ---------- Drag cards by their red pin ----------
   // What the logged-in person may do (browser-only mode has no logins, so everything is allowed there).
   const isSelf = (id) => !!(API_URL && me && me.id === id);
+  const canRedeem = (id) => !API_URL || isSelf(id); // only you can pour your own beer or open your own pack
   const canEditPerson = (id) => !API_URL || !!(me && (me.admin || me.id === id));
   const canManagePull = (p) => !API_URL || !!(me && (me.admin || me.id === p.emp));
 
@@ -3335,6 +3334,7 @@
     const id = e.id;
 
     if (/^(gold|plat)[+-]$/.test(act) && starLock(id)) { toast(starLock(id)); return; }
+    if (["beer", "pack", "mtgpack"].includes(act) && !canRedeem(id)) { toast("Only they can claim their own rewards."); return; }
     if (act === "edit" && !canEditPerson(id)) { toast("You can only edit your own name and title."); return; }
     if (act === "gold+") {
       log(`⭐ ${e.name} earned a gold star ${pick(goldQuips)}.`);
@@ -6200,11 +6200,6 @@
     toast(p.on ? "📌 Sticky note saved" : "📌 Sticky note hidden");
   });
   $("#promoBtn").addEventListener("click", openPromo);
-  $("#starRuleBtn").addEventListener("click", () => {
-    const adminOnly = !adminStars();
-    commit({ op: "setStarRule", adminOnly });
-    toast(adminOnly ? "🔒 Only the admin can give out stars now" : "⭐ Everyone can give out stars again");
-  });
   $("#eotmBtn").addEventListener("click", () => {
     const on = !!(state.settings && state.settings.eotmOff); // currently off → turn on
     commit({ op: "setEotm", on });
@@ -6304,20 +6299,16 @@
     "Unjammed the printer with nothing but hope.", "Labeled their lunch. Respect.", "Said \"let's take this offline\" and meant it.",
     "Brought donuts. Enough said.", "Turned it off and on again.", "Circled back. Touched base. Moved the needle."];
 
-  // ⭐ Who can give out stars: anyone but yourself, or (if the admin switched it on) only the admin
-  const adminStars = () => !!(state.settings && state.settings.adminStars);
+  // ⭐ Who can give out stars: star givers (the admin picks them in 🔑 Logins & PINs) and the admin login. Never yourself.
+  const canGiveStars = () => !API_URL || !!(me && (me.stars !== undefined ? me.stars : me.admin));
   function starLock(id) {
-    if (API_URL && me && !me.admin && adminStars()) return "Only the admin can give out stars right now.";
+    if (API_URL && me && !canGiveStars()) return "Only star givers can give or take away stars.";
     return isSelf(id) ? "You can't add or remove your own stars. Someone else has to do it." : "";
   }
   const starLockAttr = (id) => starLock(id) ? `disabled title="${esc(starLock(id))}"` : "";
   function renderStarRule() {
-    const on = adminStars(), note = $("#starRuleNote"), b = $("#starRuleBtn");
-    // everyone but the admin: the star buttons simply aren't there (no note)
-    document.body.classList.toggle("stars-locked", on && !!API_URL && !!me && !me.admin);
-    note.hidden = !on || !me || !me.admin;
-    if (on) note.innerHTML = "🔒 <b>Admin-only stars is on.</b> Only you can give out stars. Switch it off with ⭐ Stars on your profile.";
-    if (b) b.textContent = on ? "⭐ Stars: Admin only" : "⭐ Stars: Everyone";
+    // people who aren't star givers: the star buttons simply aren't there
+    document.body.classList.toggle("stars-locked", !!API_URL && !!me && !canGiveStars());
   }
   function renderSpotlight() {
     const box = $("#spotlight");
@@ -6508,7 +6499,7 @@
         <div class="sh-text">${esc(s.text)}</div>
         <div class="sh-foot"><span>— ${esc(shoutFrom(s.from))} · ${fmt(s.t)}</span>
           <span>${s.star ? '<span class="sh-star">⭐ Earned a gold star</span>'
-            : me && me.admin && to && s.to !== me.id ? '<button class="btn gold mini" data-sh="star" title="Give them a gold star for this">+⭐ Gold star</button>' : ""}
+            : me && canGiveStars() && to && s.to !== me.id ? '<button class="btn gold mini" data-sh="star" title="Give them a gold star for this">+⭐ Gold star</button>' : ""}
           ${mine ? '<button class="sh-del" data-sh="del" title="Delete this shout-out">✕</button>' : ""}</span></div></div>`;
     }).join("") : '<div class="card empty-state">No shout-outs yet. Be the first to say something nice!</div>';
     pizzaEggs(list);
