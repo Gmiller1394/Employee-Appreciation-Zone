@@ -20,7 +20,7 @@ var SHEETS = {
   MtgGames: ["id", "t", "date", "format", "winner", "winnerName", "how", "playerNames", "players"],
   Games: ["id", "type", "status", "created", "updated", "date", "playerA", "playerB", "names", "winner", "stake", "paid", "state"],
   Settings: ["key", "value"],
-  Chat: ["id", "t", "date", "from", "fromName", "to", "toName", "text", "readAt"],
+  Chat: ["id", "t", "date", "from", "fromName", "to", "toName", "text", "readAt", "reactions"],
   Scores: ["id", "t", "date", "day", "game", "emp", "name", "score", "detail"],
   Traffic: ["t", "date", "type", "who", "name", "device"],
   Inbox: ["id", "t", "date", "kind", "from", "fromName", "text", "where", "device", "status"]
@@ -34,14 +34,14 @@ var TEXT_COLS = {
   MtgGames: ["id", "date", "format", "winner", "winnerName", "how", "playerNames", "players"],
   Games: ["id", "type", "status", "date", "playerA", "playerB", "names", "winner", "stake", "paid", "state"],
   Settings: ["key", "value"],
-  Chat: ["id", "date", "from", "fromName", "to", "toName", "text"],
+  Chat: ["id", "date", "from", "fromName", "to", "toName", "text", "reactions"],
   Scores: ["id", "date", "day", "game", "emp", "name", "detail"],
   Traffic: ["date", "type", "who", "name", "device"],
   Inbox: ["id", "date", "kind", "from", "fromName", "text", "where", "device", "status"]
 };
 
 // Bump this together with SCRIPT_VERSION in index.html. The page warns admins when they don't match.
-var SCRIPT_VERSION = "2026-12-15-mines";
+var SCRIPT_VERSION = "2026-12-15-reacts";
 
 var SESSION_DAYS = 30;
 var CACHE_SECONDS = 21600; // the fast copy of the board lasts 6 hours; typing in the Sheet clears it right away (see onEdit)     // how long "stay logged in" lasts
@@ -545,10 +545,13 @@ var CHAT_KEEP_READ_MS = 864e5;
 var CHAT_KEEP_UNREAD_DAYS = 30;
 var CHAT_MAX_LEN = 500;
 var CHAT_PER_MINUTE = 20;
+var CHAT_REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🔥", "🎉"]; // same list as the page
 
 function readChat_() {
   return readSheet_("Chat").map(function (r) {
-    return { id: String(r.id), t: Number(r.t) || 0, from: String(r.from), to: String(r.to), text: String(r.text), read: Number(r.readAt) || 0 };
+    var rx = {};
+    try { rx = JSON.parse(String(r.reactions || "{}")) || {}; } catch (e) {}
+    return { id: String(r.id), t: Number(r.t) || 0, from: String(r.from), to: String(r.to), text: String(r.text), read: Number(r.readAt) || 0, rx: rx };
   });
 }
 function liveChat_(msgs) {
@@ -567,7 +570,7 @@ function saveChat_(msgs, employees) {
   };
   writeSheet_("Chat", msgs.map(function (m) {
     return { id: m.id, t: m.t, date: Utilities.formatDate(new Date(m.t), tz, "yyyy-MM-dd HH:mm"), from: m.from, fromName: name(m.from),
-      to: m.to, toName: name(m.to), text: m.text, readAt: m.read || "" };
+      to: m.to, toName: name(m.to), text: m.text, readAt: m.read || "", reactions: m.rx && Object.keys(m.rx).length ? JSON.stringify(m.rx) : "" };
   }));
   cachePut_("chat", msgs);
 }
@@ -593,7 +596,7 @@ function chat_(me, body) {
   if (me.mustChange) return { error: "mustChange" };
   var cmd = String(body.cmd || "");
   if (cmd === "unread") { var u = { version: SCRIPT_VERSION, chat: chatUnread_(me.who) }; hi5Notes_(me.who, u); return u; }
-  if (cmd !== "list" && cmd !== "send") return { error: "bad request" };
+  if (cmd !== "list" && cmd !== "send" && cmd !== "react") return { error: "bad request" };
 
   var state = loadState_(true), other = String(body.with || "");
   var known = other === "admin" || state.employees.some(function (e) { return e.id === other; });
@@ -612,14 +615,23 @@ function chat_(me, body) {
   // Opening a conversation marks their messages to you as read. Only write when something changes.
   var mine = function (m) { return m.from === other && m.to === me.who && !m.read; };
   var msgs = liveChat_(loadChat_(true));
-  if (cmd === "send" || msgs.some(mine)) {
+  // 👍 Reactions: one per person per message, only in your own conversations. The same emoji again takes it back.
+  var rxId = String(body.id || ""), rxEmoji = String(body.emoji || "");
+  if (cmd === "react" && rxEmoji && CHAT_REACTIONS.indexOf(rxEmoji) < 0) return { error: "bad request" };
+  var inConvo = function (m) { return (m.from === me.who && m.to === other) || (m.from === other && m.to === me.who); };
+  if (cmd === "send" || cmd === "react" || msgs.some(mine)) {
     var lock = LockService.getScriptLock();
     lock.waitLock(20000); HOLDING_LOCK_ = true;
     try {
       msgs = loadChat_();
       var now = Date.now();
       msgs.forEach(function (m) { if (mine(m)) m.read = now; });
-      if (cmd === "send") msgs.push({ id: Utilities.getUuid().replace(/-/g, "").slice(0, 12), t: now, from: me.who, to: other, text: text, read: 0 });
+      if (cmd === "send") msgs.push({ id: Utilities.getUuid().replace(/-/g, "").slice(0, 12), t: now, from: me.who, to: other, text: text, read: 0, rx: {} });
+      if (cmd === "react") msgs.forEach(function (m) {
+        if (m.id !== rxId || !inConvo(m)) return;
+        m.rx = m.rx || {};
+        if (!rxEmoji || m.rx[me.who] === rxEmoji) delete m.rx[me.who]; else m.rx[me.who] = rxEmoji;
+      });
       saveChat_(msgs, state.employees);
       msgs = liveChat_(msgs);
     } finally {
