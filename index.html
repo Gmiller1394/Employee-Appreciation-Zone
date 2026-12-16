@@ -1050,6 +1050,26 @@
   .cap-pick { display: flex; gap: 12px; flex-wrap: wrap; }
   .cap-pick label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
   .cap-pick select { padding: 4px 6px; }
+  /* 🎮 admin game switches */
+  .ga-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 24px; }
+  .ga-cols h4 { margin: 4px 0 8px; font-size: 15px; }
+  .ga-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; cursor: pointer; opacity: .55; }
+  .ga-item.on { opacity: 1; }
+  .ga-item:hover { background: #f6efdf; }
+  .ga-ic { font-size: 20px; width: 50px; text-align: center; flex: none; white-space: nowrap; letter-spacing: -2px; }
+  .ga-item small { display: block; color: var(--muted); font-size: 12.5px; }
+  /* ⌨️🏁 live typing race */
+  .race-bars { display: grid; gap: 8px; margin: 6px 0 12px; }
+  .rb { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 10px; font-size: 14px; font-weight: bold; }
+  .rb > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rb-track { position: relative; height: 16px; border-radius: 8px; background: #efe6d2; overflow: hidden; }
+  .rb-track i { position: absolute; inset: 0 auto 0 0; width: 0; background: linear-gradient(90deg, #f5b700, #e08a00); border-radius: 8px; transition: width .4s; }
+  .rb.them .rb-track i { background: linear-gradient(90deg, #8fbfe8, #2f63b0); }
+  .rb-track em { position: absolute; right: 3px; top: -2px; font-style: normal; font-size: 13px; }
+  .race-ready { display: grid; gap: 8px; max-width: 420px; margin: 10px auto; }
+  .rr-row { display: flex; justify-content: space-between; padding: 8px 12px; border: 2px solid #e5d7b9; border-radius: 8px; background: #fff; }
+  .rr-row b { color: var(--muted); } .rr-row b.yes { color: #2c8a3c; }
+  .cg-wrap canvas { display: block; width: 100%; touch-action: none; }
   /* 💣 Minesweeper */
   .ms { display: grid; justify-items: center; gap: 10px; }
   .ms-bar { display: flex; align-items: center; justify-content: space-between; width: min(100%, 432px); background: #c9c2b5;
@@ -1144,7 +1164,7 @@
   .tr-text .cur { border-bottom: 3px solid var(--blue); }
   .tr-wait { font: 15px/1.5 system-ui, sans-serif; color: var(--muted); }
   .tr-count { display: block; text-align: center; font: bold 60px Impact, "Arial Black", sans-serif; color: var(--red); }
-  #trInput { width: 100%; box-sizing: border-box; margin-top: 8px; font: 17px/1.4 system-ui, sans-serif; padding: 8px 10px; border: 2px solid #d8c9a8; border-radius: 6px; resize: none; }
+  #trInput, #rcInput { width: 100%; box-sizing: border-box; margin-top: 8px; font: 17px/1.4 system-ui, sans-serif; padding: 8px 10px; border: 2px solid #d8c9a8; border-radius: 6px; resize: none; }
   .tr-bar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 8px; font-size: 15px; }
   .tr-bar b { font-size: 20px; }
   .tr-bar .btn { margin-left: auto; }
@@ -2137,12 +2157,9 @@
     <div class="two-col" id="arcadeOn">
       <div class="card" id="gameView"></div>
       <div>
-        <div class="card" style="margin-bottom:22px">
+        <div class="card" style="margin-bottom:22px" id="chCard">
           <h2>⚔️ Challenge Someone</h2>
-          <div class="game-picks" id="gamePicks">
-            <button class="game-pick active" data-game="chess"><span class="gi">♟️</span><b>Chess</b><small>The classic. Checkmate wins</small></button>
-            <button class="game-pick" data-game="bs"><span class="gi">🚢💥</span><b>Battleship</b><small>Hide your fleet, sink theirs</small></button>
-          </div>
+          <div class="game-picks" id="gamePicks"></div>
           <div class="ch-row">
             <select id="chOpp" aria-label="Who to challenge"></select>
             <label><input type="checkbox" id="chStake" checked> Winner gets ⭐</label>
@@ -2350,12 +2367,12 @@
   // =====================================================================
   // GOOGLE SHEETS SYNC: paste your Apps Script Web App URL between the quotes.
   // See README.md for setup. Leave it "" to save in this browser only.
-  const API_URL = "https://script.google.com/macros/s/AKfycbyitS3L14lZXGl83sbdBhzPLjLEMBbFEsrGViJA4z-riEtoy3w5xzBdhbKNC9MIGUKW/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbxbmTcRNLWsgamVaRi_3LvVat7NiOf1Ic0USvjGPPX-xnMkrV4buDv5G-BTGsVPh8c5/exec";
   // =====================================================================
 
   const KEY = "employee-appreciation-zone-v1";
   // Must match SCRIPT_VERSION in google-apps-script/Code.gs. If it doesn't, admins see a warning to redeploy.
-  const SCRIPT_VERSION = "2026-12-15-gamecap";
+  const SCRIPT_VERSION = "2026-12-15-games2";
 
   // ===== Shared update logic (identical copy in index.html and google-apps-script/Code.gs) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -2603,6 +2620,9 @@
       case "setEotm": // show or hide the Employee of the Month plaque
         s.settings.eotmOff = op.on === false;
         break;
+      case "setGamesOff": // 🎮 the admin turns games on and off
+        s.settings.gamesOff = (Array.isArray(op.off) ? op.off : []).map(String).filter(function (k, i, a) { return ALL_GAMES.indexOf(k) >= 0 && a.indexOf(k) === i; });
+        break;
       case "setGameCap": // 🎮 most stars anyone can win from games in a day / a week
         s.settings.gameCap = cleanCap(op.cap);
         break;
@@ -2689,6 +2709,7 @@
           if (n.settings && Array.isArray(n.settings.shouts)) s.settings.shouts = n.settings.shouts.slice(0, 80);
           if (n.settings && n.settings.eggs && typeof n.settings.eggs === "object") s.settings.eggs = n.settings.eggs;
           if (n.settings && n.settings.gameCap) s.settings.gameCap = cleanCap(n.settings.gameCap);
+          if (n.settings && Array.isArray(n.settings.gamesOff)) s.settings.gamesOff = n.settings.gamesOff.map(String).filter(function (k) { return ALL_GAMES.indexOf(k) >= 0; });
           if (n.settings && n.settings.gameStars && typeof n.settings.gameStars === "object") s.settings.gameStars = n.settings.gameStars;
           if (n.settings && n.settings.eotmOff === true) s.settings.eotmOff = true;
           if (n.settings && n.settings.adminStars === true) s.settings.adminStars = true;
@@ -4099,12 +4120,14 @@
           <h3 class="section-title tf-head">📥 Inbox <span class="tf-updated" id="inboxCounts"></span>
             <button class="tf-refresh" id="inboxRefresh" title="Check for new ones"><span class="ic">↻</span> Refresh</button></h3>
           <div class="card" id="inboxBody"><div class="empty-state">Loading…</div></div>
+          <h3 class="section-title">🎮 Games <small style="font-size:13px; font-weight:normal">Turn games on and off for everyone. Games already in progress can still be finished.</small></h3>
+          <div class="card" id="gamesAdmin"></div>
           <h3 class="section-title">🥚 Easter Eggs <small style="font-size:13px; font-weight:normal">Hidden surprises, how to trigger them, and who's found each one. Only you can see this.</small></h3>
           <div class="card" id="eggAdmin"></div>`;
         if (trafficData) renderTraffic(trafficData);
         if (inboxItems) renderInbox();
       }
-      renderEggAdmin();
+      renderEggAdmin(); renderGamesAdmin();
       if (!inboxItems || Date.now() - inboxAt > 60000) loadInbox();
       if (!trafficData || Date.now() - trafficAt > 60000) loadTraffic();
       return;
@@ -5043,8 +5066,12 @@
     c4: { name: "Connect Four", icon: "🔴🟡", marks: ["🔴", "🟡"] },
     rps: { name: "Rock Paper Scissors", icon: "✊✋✌️", marks: ["", ""] },
     bs: { name: "Battleship", icon: "🚢💥", marks: ["", ""] },
-    chess: { name: "Chess", icon: "♟️", marks: ["", ""] }
+    chess: { name: "Chess", icon: "♟️", marks: ["", ""] },
+    race: { name: "Live Typing Race", icon: "⌨️🏁", marks: ["", ""] }
   };
+  const GAME_TAGS = { chess: "The classic. Checkmate wins", bs: "Hide your fleet, sink theirs", race: "Type the same passage, live. First to finish wins",
+    ttt: "Three in a row", c4: "Four in a row", rps: "First to 3 wins" };
+  const MULTI_GAMES = ["chess", "bs", "race", "ttt", "c4", "rps"];
   const RPS = { r: "✊", p: "✋", s: "✌️" };
   let arcade = { games: [], results: [], counts: { invites: 0, myTurn: 0 } };
   let gamePick = "chess", viewGame = null, lastCounts = null, gameBusy = false;
@@ -5055,6 +5082,7 @@
     const i = myIdx(g);
     if (g.status !== "active" || i < 0) return false;
     if (g.type === "rps") return !g.state.picks[i];
+    if (g.type === "race") return !g.state.start ? !g.state.ready[i] : true;
     if (g.type === "bs" && g.state.phase === "setup") return !g.state.fleets[i];
     return g.state.turn === i;
   };
@@ -5119,9 +5147,20 @@
     const why = !API_URL ? "🎮 Games need the Google Sheets connection, so everyone plays on the same board."
       : !me ? "" : me.id === "admin" ? "🎮 Log in as yourself to play. The admin login can't join games." : "";
     off.hidden = !why; on.hidden = !!why; off.textContent = why;
-    $("#soloCard").hidden = !!why || !me;
+    $("#soloCard").hidden = !!why || !me || !Object.keys(SOLO_INFO).some(gameOn);
     if (why || !me) return;
+    if (solo && !gameOn(solo)) { closeSolo(); return; }
     renderSoloTiles();
+    // challenge picks: only the head-to-head games that are on
+    const multiOn = MULTI_GAMES.filter(gameOn), picks = $("#gamePicks");
+    if (!multiOn.includes(gamePick)) gamePick = multiOn[0] || "";
+    const pickKey = multiOn.join(",") + "|" + gamePick;
+    if (picks.dataset.k !== pickKey) {
+      picks.dataset.k = pickKey;
+      picks.innerHTML = multiOn.map(k => `<button class="game-pick ${k === gamePick ? "active" : ""}" data-game="${k}"><span class="gi">${GAME_INFO[k].icon}</span>
+        <b>${GAME_INFO[k].name}</b><small>${GAME_TAGS[k]}</small></button>`).join("");
+    }
+    $("#chCard").hidden = !multiOn.length;
 
     // challenge form
     const sel = $("#chOpp"), v = sel.value;
@@ -5173,9 +5212,11 @@
   }
 
   function renderGameView() {
-    if (solo && !viewGame) return renderSoloView();
+    if (solo && !viewGame) { raceStop(); return renderSoloView(); }
     $("#gameView").dataset.solo = "";
     const box = $("#gameView"), g = viewGame;
+    if (g && g.type === "race" && g.status === "active" && g.state.start) return renderRace(g); // the live race keeps its own screen
+    raceStop();
     if (!g) {
       const n = arcade.games.filter(x => x.status === "active" && isMyTurn(x)).length;
       box.innerHTML = `<h2>🕹️ The Arcade</h2><div class="empty-state">${n ? `It's your turn in ${plural(n, "game")}. Pick one from <b>Your Games</b>.`
@@ -5193,8 +5234,8 @@
       if (g.state.resigned != null) status += ` <span style="font-size:15px">(${esc(pname(g.players[g.state.resigned]))} resigned)</span>`;
     } else if (isMyTurn(g)) {
       cls = "mine";
-      status = g.type === "chess" ? (g.state.check === cColorOf(g.state, i) ? "Your turn. You're in check! ⚠️" : "Your turn!") : g.type === "rps" ? "Make your pick!" : g.type === "bs" ? (g.state.phase === "setup" ? "Place your fleet!" : "Your turn: fire!") : "Your turn!";
-    } else { cls = "wait"; status = `Waiting for ${esc(pname(opp))}…`; }
+      status = g.type === "chess" ? (g.state.check === cColorOf(g.state, i) ? "Your turn. You're in check! ⚠️" : "Your turn!") : g.type === "rps" ? "Make your pick!" : g.type === "race" ? "Press Ready when you're set!" : g.type === "bs" ? (g.state.phase === "setup" ? "Place your fleet!" : "Your turn: fire!") : "Your turn!";
+    } else { cls = "wait"; status = g.type === "race" ? `Waiting for ${esc(pname(opp))} to press Ready…` : `Waiting for ${esc(pname(opp))}…`; }
 
     let board = "";
     const canMove = g.status === "active" && isMyTurn(g) && !gameBusy;
@@ -5217,6 +5258,19 @@
       board = renderChess(g, i);
     } else if (g.type === "bs") {
       board = renderBattleship(g, i);
+    } else if (g.type === "race") {
+      const s = g.state;
+      if (g.status === "done") {
+        const w = g.players.indexOf(g.winner);
+        board = w >= 0 && s.wpm && s.wpm[w] ? `<div class="race-done"><div class="rps-score">⌨️ ${s.wpm[w]} WPM</div>
+          <div class="note" style="text-align:center"><b>${esc(pname(g.winner))}</b> crossed the line first with ${s.acc[w]}% accuracy${s.ms ? ` in ${(s.ms / 1000).toFixed(1)}s` : ""}.</div></div>` : "";
+      } else {
+        board = `<div class="race-ready">${[0, 1].map(k => `<div class="rr-row"><span>${esc(pname(g.players[k]))}${g.players[k] === me.id ? " (you)" : ""}</span>
+          <b class="${s.ready[k] ? "yes" : ""}">${s.ready[k] ? "✅ Ready" : "⏳ Not yet"}</b></div>`).join("")}
+          <p class="note" style="text-align:center">Both of you press <b>Ready</b>. Then a 3-second countdown, and the same passage appears for both of you.
+            First to type it all (at least 90% right) wins.</p>
+          ${!s.ready[i] ? `<div style="text-align:center"><button class="btn red" data-rready ${gameBusy ? "disabled" : ""}>🏁 I'm ready!</button></div>` : ""}</div>`;
+      }
     } else {
       const s = g.state, mine = s.picks[i], theirs = s.picks[1 - i];
       const sub = g.status !== "active" ? "" : mine ? `You picked ${RPS[mine]}. ${theirs ? "" : `Waiting for ${esc(pname(opp))}…`}`
@@ -5233,9 +5287,103 @@
       <div class="gstatus ${cls}">${status}</div>
       ${board}
       <div class="game-btns">
-        ${g.status === "active" ? '<button class="btn ghost" data-gres>🏳️ Resign</button>' : RETIRED_GAMES.includes(g.type) ? "" : `<button class="btn red" data-grematch>🔁 Rematch</button>`}
+        ${g.status === "active" ? '<button class="btn ghost" data-gres>🏳️ Resign</button>' : !gameOn(g.type) ? "" : `<button class="btn red" data-grematch>🔁 Rematch</button>`}
         <button class="btn ghost" data-gclose>Close</button>
       </div>`;
+  }
+
+
+  // ---------- ⌨️🏁 Live Typing Race (client) ----------
+  let rc = null; // { id, text, startAt, timers… }
+  function raceStop() {
+    if (!rc) return;
+    clearInterval(rc.cd); clearInterval(rc.tick);
+    rc = null; $("#gameView").dataset.race = "";
+  }
+  function renderRace(g) {
+    const box = $("#gameView"), i = myIdx(g), opp = g.players[1 - i];
+    if (rc && rc.id === g.id) { rc.oppProg = g.state.prog ? g.state.prog[1 - i] : rc.oppProg; paintRace(); return; }
+    raceStop();
+    const text = g.state.text || "";
+    rc = { id: g.id, text, startAt: performance.now() + (g.state.wait || 0), started: false, oppProg: (g.state.prog || [0, 0])[1 - i], right: 0, sending: false, finishing: false, lastSent: -1 };
+    box.dataset.race = g.id;
+    box.innerHTML = `<div class="game-head"><h2>⌨️🏁 Live Typing Race</h2>${g.stake ? '<span class="tag s">⭐ on the line</span>' : ""}</div>
+      <div class="race-bars">
+        <div class="rb"><span>${esc(pname(me.id))} (you)</span><div class="rb-track"><i id="rbMe"></i><em>🏁</em></div></div>
+        <div class="rb them"><span>${esc(pname(opp))}</span><div class="rb-track"><i id="rbThem"></i><em>🏁</em></div></div>
+      </div>
+      <div class="tr">
+        <div class="tr-text" id="rcText"><span class="tr-count" id="rcCount">3</span></div>
+        <textarea id="rcInput" rows="2" disabled spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" placeholder="Get ready…" aria-label="Type the passage"></textarea>
+        <div class="tr-bar"><span>⚡ <b id="rcWpm">0</b> WPM</span><span>🎯 <b id="rcAcc">100</b>%</span><span>⏱ <b id="rcTime">0.0</b>s</span></div>
+        <div class="tr-msg" id="rcMsg" aria-live="polite"></div>
+      </div>
+      <div class="game-btns"><button class="btn ghost" data-gres>🏳️ Resign</button><button class="btn ghost" data-gclose>Close</button></div>`;
+    const input = $("#rcInput");
+    rc.cd = setInterval(() => {
+      const left = rc.startAt - performance.now();
+      if (left > 0) { $("#rcCount").textContent = Math.ceil(left / 1000); return; }
+      clearInterval(rc.cd);
+      rc.started = true; input.disabled = false; input.placeholder = "Type here…"; input.focus();
+      paintRace();
+    }, 100);
+    rc.tick = setInterval(() => { if (rc && rc.started) { paintRace(); raceSend(); } }, 900);
+    input.addEventListener("input", () => {
+      if (!rc || !rc.started || rc.finishing) return;
+      if (input.value.length > rc.text.length) input.value = input.value.slice(0, rc.text.length);
+      paintRace();
+      if (input.value.length >= rc.text.length) raceFinish();
+    });
+    ["paste", "drop"].forEach(e => input.addEventListener(e, (ev) => { ev.preventDefault(); toast("No pasting. Type it like a champ! ⌨️"); }));
+    paintRace();
+  }
+  function paintRace() {
+    if (!rc) return;
+    const input = $("#rcInput"); if (!input) return;
+    const typed = input.value, text = rc.text;
+    let right = 0, html = "";
+    if (rc.started) {
+      for (let k = 0; k < text.length; k++) {
+        const ch = text[k], c = typed[k];
+        if (c === ch) right++;
+        html += `<span class="${c == null ? (k === typed.length ? "cur" : "") : c === ch ? "ok" : "bad"}">${esc(ch)}</span>`;
+      }
+      $("#rcText").innerHTML = html;
+      const sec = Math.max(0, (performance.now() - rc.startAt) / 1000);
+      $("#rcTime").textContent = sec.toFixed(1);
+      $("#rcWpm").textContent = sec > 1 ? Math.round((right / 5) / (sec / 60)) : 0;
+      $("#rcAcc").textContent = typed.length ? Math.round(right / Math.min(typed.length, text.length) * 100) : 100;
+    }
+    rc.right = right;
+    const pct = (n) => text.length ? Math.min(100, n / text.length * 100) : 0;
+    $("#rbMe").style.width = pct(right) + "%";
+    $("#rbThem").style.width = pct(rc.oppProg) + "%";
+  }
+  async function raceSend() {
+    if (!rc || rc.sending) return;
+    rc.sending = true;
+    const id = rc.id;
+    try {
+      const res = await api({ type: "games", cmd: "progress", id, n: rc.right });
+      if (!rc || rc.id !== id) return;
+      if (res.prog) { const i = myIdx(viewGame || { players: [] }); rc.oppProg = res.prog[1 - i] || 0; paintRace(); }
+      if (res.status && res.status !== "active") { raceStop(); arcadeCall({ cmd: "get", id }); } // someone crossed the line
+    } catch (e) {} finally { if (rc) rc.sending = false; }
+  }
+  async function raceFinish() {
+    if (!rc || rc.finishing) return;
+    const text = rc.text, typed = $("#rcInput").value;
+    let right = 0;
+    for (let k = 0; k < text.length; k++) if (typed[k] === text[k]) right++;
+    const acc = right / text.length;
+    if (acc < 0.9) { $("#rcMsg").textContent = `Too many typos (${Math.round(acc * 100)}% right). Fix a few to cross the finish line!`; return; }
+    rc.finishing = true; $("#rcInput").disabled = true; $("#rcMsg").textContent = "🏁 Crossing the finish line…";
+    const id = rc.id;
+    const res = await arcadeCall({ cmd: "move", id, move: { typed } });
+    if (!res) { // too slow (they already won), or a typo check
+      if (rc && rc.id === id) { rc.finishing = false; $("#rcInput").disabled = false; }
+      arcadeCall({ cmd: "get", id });
+    }
   }
 
   // ---------- Battleship (client side: placing ships and drawing the boards) ----------
@@ -5542,7 +5690,6 @@
   }
 
   // ---------- Chess: board & moves (the Google script checks every move too) ----------
-  const RETIRED_GAMES = ["ttt", "c4", "rps"];
   const CHESS_GLYPH = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
   let chessSel = null;   // { gameId, sq }: the piece you've picked up
   let chessPromo = null; // { gameId, from, to }: waiting for you to choose a promotion piece
@@ -5633,7 +5780,8 @@
       const m = legal.find(x => x.from === move.from && x.to === move.to && (x.promo || "") === (move.promo || ""));
       if (m) g.state = cMove(g.state, m, legal);
     }
-    if (g.type !== "rps" && g.type !== "chess" && !(g.type === "bs" && move.fleet)) g.state.turn = 1 - i;
+    if (g.type === "race" && move.ready) g.state.ready[i] = true;
+    if (g.type !== "rps" && g.type !== "chess" && g.type !== "race" && !(g.type === "bs" && move.fleet)) g.state.turn = 1 - i;
     gameBusy = true; renderGameView();
     const res = await arcadeCall({ cmd: "move", id: g.id, move });
     gameBusy = false;
@@ -5648,6 +5796,7 @@
     if (t.dataset.cell != null) makeMove({ cell: +t.dataset.cell });
     else if (t.dataset.col != null) makeMove({ col: +t.dataset.col });
     else if (t.dataset.pick) makeMove({ pick: t.dataset.pick });
+    else if (t.hasAttribute("data-rready")) makeMove({ ready: true });
     else if (t.hasAttribute("data-gres")) {
       if (confirm("Resign this game? Your opponent wins.")) arcadeCall({ cmd: "resign", id: viewGame.id });
     } else if (t.hasAttribute("data-grematch")) {
@@ -5676,10 +5825,12 @@
     const b = ev.target.closest("[data-game]"); if (!b) return;
     gamePick = b.dataset.game;
     $("#gamePicks").querySelectorAll("button").forEach(x => x.classList.toggle("active", x === b));
+    $("#gamePicks").dataset.k = "";
   });
   $("#chSend").addEventListener("click", async () => {
     const opp = $("#chOpp").value, btn = $("#chSend");
     btn.disabled = true;
+    if (!gamePick) return;
     const res = await arcadeCall({ cmd: "create", game: gamePick, opponent: opp, stake: $("#chStake").checked });
     btn.disabled = false;
     if (res) toast(`⚔️ ${GAME_INFO[gamePick].name} challenge sent to ${opp ? pname(opp) : "everyone"}!`);
@@ -5687,6 +5838,12 @@
 
   // 💣 Minesweeper (shared with the page): the server hands out a seed; mines are laid out from it after the first click,
   // never under or next to it. The server rebuilds the same board to check that a win really cleared every safe square.
+  // 🎮 Every game the admin can turn on and off (shared with the page). Until the admin picks, the three old games stay off.
+  var ALL_GAMES = ["catcher", "word", "typing", "mines", "snake", "whack", "dodger", "chess", "bs", "race", "ttt", "c4", "rps"];
+  function gamesOffList(s) {
+    var off = s && s.settings && s.settings.gamesOff;
+    return Array.isArray(off) ? off : ["ttt", "c4", "rps"];
+  }
   // 🎮 Limit on stars from games (arcade wins and weekly champs): per day and per week, 0 = no limit (shared with the page)
   function cleanCap(c) {
     c = c && typeof c === "object" ? c : {};
@@ -5722,8 +5879,12 @@
     catcher: { name: "Beer Catcher", icon: "🍺", tag: "Catch stars, dodge meetings", unit: "pts" },
     word: { name: "Daily Word", icon: "🔤", tag: "One word a day, six tries", unit: "pts" },
     typing: { name: "Typing Race", icon: "⌨️", tag: "How fast can you type?", unit: "WPM" },
-    mines: { name: "Minesweeper", icon: "💣", tag: "Clear the office without a boom", unit: "" }
+    mines: { name: "Minesweeper", icon: "💣", tag: "Clear the office without a boom", unit: "" },
+    snake: { name: "Stapler Snake", icon: "📎", tag: "Eat paper clips, don't hit the wall", unit: "pts" },
+    whack: { name: "Whack-a-Meeting", icon: "📅", tag: "Cancel meetings before they book you", unit: "pts" },
+    dodger: { name: "Reply-All Dodger", icon: "✉️", tag: "Fly through the inbox storm", unit: "pts" }
   };
+  const gameOn = (k) => gamesOffList(state).indexOf(k) < 0;
   const minesTime = (ms) => ms < 60000 ? (ms / 1000).toFixed(1) + "s" : mmssMs(ms);
   const mmssMs = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
   const minesFromScore = (score) => score ? minesTime(36000000 / score) : "—";
@@ -5749,7 +5910,7 @@
   function renderSoloTiles() {
     const box = $("#soloTiles");
     if (!box) return;
-    box.innerHTML = Object.entries(SOLO_INFO).map(([k, info]) => {
+    box.innerHTML = Object.entries(SOLO_INFO).filter(([k]) => gameOn(k)).map(([k, info]) => {
       const b = soloBoards && soloBoards[k];
       let line = "Nobody's played today. Be first!";
       if (b && b.today.length) {
@@ -5790,6 +5951,9 @@
     if (solo === "word") buildWord();
     if (solo === "typing") buildTyping();
     if (solo === "mines") buildMines();
+    if (solo === "snake") buildSnake();
+    if (solo === "whack") buildWhack();
+    if (solo === "dodger") buildDodger();
     renderSoloBoard();
   }
 
@@ -5800,7 +5964,7 @@
     if (!b) { $("#soloRows").innerHTML = '<tr><td class="empty-state">Loading…</td></tr>'; $("#soloMine").textContent = ""; return; }
     const rows = b[soloPeriod] || [];
     const val = (x) => {
-      if (solo === "catcher") return `<b>${x.score}</b> pts`;
+      if (solo === "catcher" || solo === "snake" || solo === "whack" || solo === "dodger") return `<b>${x.score}</b> pts`;
       if (solo === "typing") return `<b>${x.score}</b> WPM <small>${x.d.acc}%</small>`;
       if (solo === "mines") return `<b>${minesFromScore(x.score)}</b> <small>${x.score} pts</small>`;
       if (soloPeriod === "today") return x.d.won ? `<b>${x.d.g}</b>/6 <small>${mmss(x.d.sec)}</small>` : "<b>✗</b> <small>missed</small>";
@@ -6103,6 +6267,277 @@
   }
 
 
+
+  // ----- 🕹️ A shared frame for the canvas games (Stapler Snake, Whack-a-Meeting, Reply-All Dodger) -----
+  function canvasGame(o) {
+    $("#soloStage").innerHTML = `<div class="bc-wrap cg-wrap"><canvas id="cgCanvas" style="aspect-ratio:${o.W} / ${o.H}" aria-label="${esc(SOLO_INFO[o.game].name)} game"></canvas>
+      <div class="bc-hud"><span>Score <b id="cgScore">0</b></span><span id="cgExtra"></span></div>
+      <div class="bc-over" id="cgOver"><div class="bc-big">${o.icon}</div><p>${o.intro}</p><p class="bc-how">${o.how}</p>
+        <button class="btn red" id="cgStart">${o.startLabel || "Start"}</button></div></div>`;
+    const cv = $("#cgCanvas"), ctx = cv.getContext("2d"), W = o.W, H = o.H;
+    let raf = 0, last = 0, running = false, ended = true, run = null, t = 0, score = 0;
+    const size = () => {
+      const w = cv.clientWidth, dpr = Math.min(devicePixelRatio || 1, 2);
+      cv.width = Math.round(w * dpr); cv.height = Math.round(w * H / W * dpr);
+      ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+      if (game) game.draw(ctx);
+    };
+    const api = {
+      W, H, add(n) { score = Math.max(0, score + n); $("#cgScore").textContent = score; },
+      get score() { return score; }, get t() { return t; }, get running() { return running; },
+      extra(html) { const x = $("#cgExtra"); if (x && x.innerHTML !== html) x.innerHTML = html; },
+      end() { end(); }
+    };
+    const game = o.make(api);
+    function loop(now) {
+      raf = requestAnimationFrame(loop);
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      if (document.hidden || !gamesTabOpen()) return; // paused while you look away
+      if (running) { t += dt; game.step(dt); }
+      game.draw(ctx);
+    }
+    async function start() {
+      $("#cgStart").disabled = true;
+      const res = await soloCall({ cmd: "start", game: o.game });
+      run = res && res.run;
+      if (!run) toast("Practice round: this score won't be saved.");
+      score = 0; t = 0; ended = false; $("#cgScore").textContent = 0; api.extra("");
+      game.reset();
+      $("#cgOver").hidden = true; size();
+      running = true; last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+    }
+    async function end() {
+      if (ended) return;
+      ended = true; running = false; cancelAnimationFrame(raf); game.draw(ctx);
+      const sec = Math.round(t), over = $("#cgOver");
+      over.hidden = false;
+      over.innerHTML = `<div class="bc-big">${o.overIcon}</div><p>${o.overText(score, sec)}</p><p id="cgMsg" class="bc-how">Saving…</p><button class="btn red" id="cgStart">Play again</button>`;
+      $("#cgStart").addEventListener("click", start);
+      if (!run) { $("#cgMsg").textContent = "Practice round, not saved."; return; }
+      const res = await soloCall({ cmd: "finish", game: o.game, run, score, sec });
+      const m = $("#cgMsg");
+      if (m) m.textContent = res ? soloResult(res, "Saved!") : "Not saved: " + (soloError || "something went wrong.");
+    }
+    const kd = (ev) => {
+      if (!running || ev.target.closest("input,textarea,select")) return;
+      if (game.key && game.key(ev.key)) ev.preventDefault();
+    };
+    const at = (ev) => { const r = cv.getBoundingClientRect(); return [(ev.clientX - r.left) / r.width * W, (ev.clientY - r.top) / r.height * H]; };
+    cv.addEventListener("pointerdown", (ev) => { if (!running) return; ev.preventDefault(); if (game.down) game.down(...at(ev)); });
+    cv.addEventListener("pointerup", (ev) => { if (!running) return; if (game.up) game.up(...at(ev)); });
+    document.addEventListener("keydown", kd);
+    addEventListener("resize", size);
+    $("#cgStart").addEventListener("click", start);
+    game.reset();
+    requestAnimationFrame(size);
+    soloStop = () => { running = false; cancelAnimationFrame(raf); document.removeEventListener("keydown", kd); removeEventListener("resize", size); };
+  }
+  const rrect = (ctx, x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); };
+
+  // ----- 📎 Stapler Snake -----
+  function buildSnake() {
+    canvasGame({ game: "snake", W: 400, H: 400, icon: "📎", overIcon: "📋",
+      intro: "Steer the <b>red stapler</b> to eat <b>📎 paper clips</b>. Each one makes you longer and a little faster.<br>Hit a wall or yourself and you get restructured.",
+      how: "Arrow keys or WASD on a computer. Swipe (or tap the side you want to turn to) on a phone.",
+      startLabel: "Start stapling",
+      overText: (s, sec) => `<b>Restructured!</b><br>You stapled <b>${s}</b> paper clip${s === 1 ? "" : "s"} in ${mmss(sec)}.`,
+      make(api) {
+        const N = 20, C = api.W / N;
+        let snake, dir, queue, food, acc, speed, sx = 0, sy = 0, bump = 0;
+        const place = () => {
+          do { food = { x: Math.floor(Math.random() * N), y: Math.floor(Math.random() * N) }; }
+          while (snake.some(p => p.x === food.x && p.y === food.y));
+        };
+        const turn = (dx, dy) => {
+          const lastDir = queue.length ? queue[queue.length - 1] : dir;
+          if ((dx === -lastDir.x && dy === -lastDir.y) || (dx === lastDir.x && dy === lastDir.y)) return;
+          if (queue.length < 3) queue.push({ x: dx, y: dy });
+        };
+        function tick() {
+          if (queue.length) dir = queue.shift();
+          const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+          const eat = head.x === food.x && head.y === food.y;
+          const body = eat ? snake : snake.slice(0, -1);
+          if (head.x < 0 || head.y < 0 || head.x >= N || head.y >= N || body.some(p => p.x === head.x && p.y === head.y)) {
+            if (navigator.vibrate) try { navigator.vibrate(80); } catch (e) {}
+            return api.end();
+          }
+          snake.unshift(head);
+          if (eat) { api.add(1); speed = Math.min(15, speed + 0.3); bump = 1; place(); } else snake.pop();
+        }
+        return {
+          reset() { snake = [{ x: 9, y: 10 }, { x: 8, y: 10 }, { x: 7, y: 10 }]; dir = { x: 1, y: 0 }; queue = []; acc = 0; speed = 7; place(); },
+          step(dt) {
+            acc += dt; bump = Math.max(0, bump - dt * 4);
+            while (acc >= 1 / speed && api.running) { acc -= 1 / speed; tick(); }
+            api.extra(`📏 ${snake.length}`);
+          },
+          key(k) {
+            const m = { ArrowUp: [0, -1], w: [0, -1], W: [0, -1], ArrowDown: [0, 1], s: [0, 1], S: [0, 1], ArrowLeft: [-1, 0], a: [-1, 0], A: [-1, 0], ArrowRight: [1, 0], d: [1, 0], D: [1, 0] }[k];
+            if (!m) return false; turn(m[0], m[1]); return true;
+          },
+          down(x, y) { sx = x; sy = y; },
+          up(x, y) {
+            const dx = x - sx, dy = y - sy;
+            if (Math.max(Math.abs(dx), Math.abs(dy)) > 18) { if (Math.abs(dx) > Math.abs(dy)) turn(Math.sign(dx), 0); else turn(0, Math.sign(dy)); return; }
+            const hx = (snake[0].x + .5) * C, hy = (snake[0].y + .5) * C; // a tap turns toward the side you tapped
+            if (dir.x) turn(0, y < hy ? -1 : 1); else turn(x < hx ? -1 : 1, 0);
+          },
+          draw(ctx) {
+            ctx.fillStyle = "#e9f0dc"; ctx.fillRect(0, 0, api.W, api.H);
+            ctx.fillStyle = "#dfe8cf";
+            for (let r = 0; r < N; r++) for (let c = (r % 2); c < N; c += 2) ctx.fillRect(c * C, r * C, C, C);
+            ctx.font = `${C * .95}px system-ui, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.save(); ctx.translate((food.x + .5) * C, (food.y + .5) * C); ctx.rotate(.5); ctx.fillText("📎", 0, 1); ctx.restore();
+            snake.slice(1).forEach((p, k) => { // the body: a row of staples
+              ctx.fillStyle = k % 2 ? "#9aa3ad" : "#b8c0c9"; rrect(ctx, p.x * C + 2, p.y * C + 2, C - 4, C - 4, 4); ctx.fill();
+              ctx.strokeStyle = "#7d8691"; ctx.lineWidth = 2; ctx.beginPath();
+              if (dir.x) { ctx.moveTo(p.x * C + C / 2, p.y * C + 5); ctx.lineTo(p.x * C + C / 2, p.y * C + C - 5); }
+              else { ctx.moveTo(p.x * C + 5, p.y * C + C / 2); ctx.lineTo(p.x * C + C - 5, p.y * C + C / 2); }
+              ctx.stroke();
+            });
+            const h = snake[0], s = 1 + bump * .25; // the head: a red stapler
+            ctx.save(); ctx.translate((h.x + .5) * C, (h.y + .5) * C); ctx.rotate(Math.atan2(dir.y, dir.x)); ctx.scale(s, s);
+            ctx.fillStyle = "#c8312a"; rrect(ctx, -C * .62, -C * .42, C * 1.24, C * .84, 6); ctx.fill();
+            ctx.fillStyle = "#e24b4a"; rrect(ctx, -C * .55, -C * .42, C * 1.1, C * .36, 5); ctx.fill();
+            ctx.fillStyle = "#3a3a3a"; rrect(ctx, -C * .62, C * .26, C * 1.24, C * .16, 3); ctx.fill();
+            ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(C * .28, -C * .16, C * .11, 0, 7); ctx.fill();
+            ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(C * .31, -C * .16, C * .055, 0, 7); ctx.fill();
+            ctx.restore();
+          }
+        };
+      } });
+  }
+
+  // ----- 📅 Whack-a-Meeting -----
+  function buildWhack() {
+    const ROUND = 30;
+    canvasGame({ game: "whack", W: 400, H: 420, icon: "📅", overIcon: "🗓️",
+      intro: `Meetings pop up in the cubicles. Tap them before they book you!<br><b>📅 +1</b> &nbsp; <b>📣 All-hands +3</b> &nbsp; <b>☕ Coffee break −2</b> (leave those alone!)<br>You have ${ROUND} seconds.`,
+      how: "Click or tap the cubicle. On a keyboard, keys 1–9 hit the cubicles like a number pad.",
+      startLabel: "Clear my calendar",
+      overText: (s) => `<b>Time's up!</b><br>You cleared <b>${s}</b> point${s === 1 ? "" : "s"} of meetings. Your calendar thanks you.`,
+      make(api) {
+        const KINDS = { m: { e: "📅", pts: 1 }, a: { e: "📣", pts: 3 }, c: { e: "☕", pts: -2 } };
+        let holes, spawnIn, floats;
+        const cell = (k) => ({ x: 20 + (k % 3) * 125, y: 40 + Math.floor(k / 3) * 125, w: 110, h: 110 });
+        function hit(k) {
+          const h = holes[k];
+          if (!h || h.hit) return;
+          h.hit = true; h.until = api.t + .3;
+          const pts = KINDS[h.kind].pts; api.add(pts);
+          const c = cell(k);
+          floats.push({ txt: pts > 0 ? "+" + pts : String(pts), x: c.x + c.w / 2, y: c.y + 20, life: 1, c: pts > 0 ? "#2c8a3c" : "#d43a2f" });
+          if (pts < 0 && navigator.vibrate) try { navigator.vibrate(60); } catch (e) {}
+        }
+        return {
+          reset() { holes = Array(9).fill(null); spawnIn = .4; floats = []; },
+          step(dt) {
+            if (api.t >= ROUND) return api.end();
+            api.extra(`⏱ ${Math.ceil(ROUND - api.t)}s`);
+            holes.forEach((h, k) => { if (h && api.t > h.until) holes[k] = null; });
+            spawnIn -= dt;
+            if (spawnIn <= 0) {
+              const free = holes.map((h, k) => h ? -1 : k).filter(k => k >= 0);
+              if (free.length) {
+                const r = Math.random(), kind = r < .14 ? "a" : r < .3 ? "c" : "m";
+                const k = free[Math.floor(Math.random() * free.length)], dur = Math.max(.6, 1.25 - api.t * .02);
+                holes[k] = { kind, t0: api.t, until: api.t + dur, hit: false };
+              }
+              spawnIn = Math.max(.3, .75 - api.t * .014);
+            }
+            floats.forEach(f => { f.y -= 50 * dt; f.life -= dt * 1.6; }); floats = floats.filter(f => f.life > 0);
+          },
+          key(k) { const n = { 7: 0, 8: 1, 9: 2, 4: 3, 5: 4, 6: 5, 1: 6, 2: 7, 3: 8 }[k]; if (n == null) return false; hit(n); return true; },
+          down(x, y) { for (let k = 0; k < 9; k++) { const c = cell(k); if (x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h) hit(k); } },
+          draw(ctx) {
+            ctx.fillStyle = "#cfc6b6"; ctx.fillRect(0, 0, api.W, api.H); // office carpet
+            ctx.fillStyle = "#c4bba9"; for (let i = 0; i < 40; i++) ctx.fillRect((i * 97) % 400, (i * 53) % 420, 3, 3);
+            for (let k = 0; k < 9; k++) {
+              const c = cell(k), h = holes[k];
+              ctx.fillStyle = "#8f9aa6"; rrect(ctx, c.x, c.y, c.w, c.h, 6); ctx.fill();       // cubicle walls
+              ctx.fillStyle = "#aab4bf"; rrect(ctx, c.x + 6, c.y + 6, c.w - 12, c.h - 12, 4); ctx.fill();
+              ctx.fillStyle = "#b9875a"; ctx.fillRect(c.x + 10, c.y + c.h - 38, c.w - 20, 26);  // desk
+              ctx.fillStyle = "#33393f"; ctx.fillRect(c.x + c.w / 2 - 16, c.y + c.h - 56, 32, 20); // monitor
+              if (h) {
+                const age = api.t - h.t0, life = h.until - h.t0, up = h.hit ? 1 : Math.min(1, age / .12, Math.max(0, (h.until - api.t) / .12));
+                ctx.save(); ctx.beginPath(); ctx.rect(c.x + 6, c.y + 6, c.w - 12, c.h - 44); ctx.clip();
+                ctx.font = "54px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+                ctx.globalAlpha = h.hit ? .5 : 1;
+                ctx.fillText(h.hit ? (h.kind === "c" ? "😬" : "✅") : KINDS[h.kind].e, c.x + c.w / 2, c.y + c.h - 44 - 30 * up);
+                ctx.restore();
+                if (!h.hit) { // a little countdown ring
+                  ctx.strokeStyle = h.kind === "c" ? "#d43a2f" : "#2f63b0"; ctx.lineWidth = 3;
+                  ctx.beginPath(); ctx.arc(c.x + c.w - 16, c.y + 16, 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, (h.until - api.t) / life)); ctx.stroke();
+                }
+              }
+              ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.font = "bold 12px system-ui"; ctx.textAlign = "left"; ctx.fillText([7, 8, 9, 4, 5, 6, 1, 2, 3][k], c.x + 9, c.y + 19);
+            }
+            ctx.font = "bold 22px system-ui, sans-serif"; ctx.textAlign = "center";
+            floats.forEach(f => { ctx.globalAlpha = Math.max(0, f.life); ctx.fillStyle = f.c; ctx.fillText(f.txt, f.x, f.y); }); ctx.globalAlpha = 1;
+            ctx.fillStyle = "#2b2118"; ctx.font = "bold 14px system-ui"; ctx.textAlign = "center"; ctx.fillText("🏢 Floor 3 · Open plan", api.W / 2, api.H - 12);
+          }
+        };
+      } });
+  }
+
+  // ----- ✉️ Reply-All Dodger -----
+  function buildDodger() {
+    canvasGame({ game: "dodger", W: 400, H: 500, icon: "✉️", overIcon: "📥",
+      intro: "Keep your email in the air and fly it through the gaps in the <b>Reply-All</b> inbox stacks.<br>Each stack you clear is a point. Touch one and you're cc'd forever.",
+      how: "Tap, click, or press Space to flap.",
+      startLabel: "Hit send",
+      overText: (s) => `<b>You got replied-all!</b><br>You dodged <b>${s}</b> inbox storm${s === 1 ? "" : "s"}.`,
+      make(api) {
+        const X = 110, R = 15, PW = 64;
+        let y, vy, pipes, spawnIn, clouds;
+        const flap = () => { vy = -400; };
+        return {
+          reset() { y = api.H / 2; vy = -200; pipes = []; spawnIn = .8; clouds = [0, 1, 2, 3].map(k => ({ x: k * 120, y: 40 + (k * 71) % 300 })); },
+          step(dt) {
+            const sp = 150 + Math.min(110, api.t * 2.5), gap = Math.max(128, 165 - api.t * 1.2);
+            vy += 1300 * dt; y += vy * dt;
+            spawnIn -= dt;
+            if (spawnIn <= 0) { pipes.push({ x: api.W + 10, gy: 90 + Math.random() * (api.H - 180 - gap) + gap / 2, gap, done: false }); spawnIn = 1.45; }
+            pipes.forEach(p => {
+              p.x -= sp * dt;
+              if (!p.done && p.x + PW < X - R) { p.done = true; api.add(1); }
+              const inX = X + R > p.x && X - R < p.x + PW, top = p.gy - p.gap / 2, bot = p.gy + p.gap / 2;
+              if (inX && (y - R < top || y + R > bot)) api.end();
+            });
+            pipes = pipes.filter(p => p.x > -PW - 10);
+            clouds.forEach(c => { c.x -= sp * .3 * dt; if (c.x < -80) c.x += 480; });
+            if (y - R < 0) { y = R; vy = Math.max(vy, 0); } // the ceiling just bumps you
+            if (y + R > api.H - 30) api.end();
+          },
+          key(k) { if (k === " " || k === "ArrowUp" || k === "w" || k === "W") { flap(); return true; } return false; },
+          down() { flap(); },
+          draw(ctx) {
+            const sky = ctx.createLinearGradient(0, 0, 0, api.H); sky.addColorStop(0, "#bfe0ff"); sky.addColorStop(1, "#eef7ff");
+            ctx.fillStyle = sky; ctx.fillRect(0, 0, api.W, api.H);
+            ctx.fillStyle = "rgba(255,255,255,.9)";
+            clouds.forEach(c => { ctx.beginPath(); ctx.arc(c.x, c.y, 18, 0, 7); ctx.arc(c.x + 20, c.y - 8, 22, 0, 7); ctx.arc(c.x + 42, c.y, 17, 0, 7); ctx.fill(); });
+            pipes.forEach(p => {
+              const top = p.gy - p.gap / 2, bot = p.gy + p.gap / 2;
+              [[0, top], [bot, api.H - 30 - bot]].forEach(([py, ph], k) => { // stacks of inbox trays
+                ctx.fillStyle = "#6b7c93"; ctx.fillRect(p.x, py, PW, ph);
+                ctx.fillStyle = "#8a9bb3"; for (let yy = py + 6; yy < py + ph - 4; yy += 18) ctx.fillRect(p.x + 4, yy, PW - 8, 10);
+                ctx.fillStyle = "#f4f1ea"; for (let yy = py + 8; yy < py + ph - 4; yy += 18) ctx.fillRect(p.x + 8, yy, PW - 16, 4);
+                ctx.fillStyle = "#c8312a"; ctx.fillRect(p.x - 4, k ? py : py + ph - 16, PW + 8, 16);
+                ctx.fillStyle = "#fff"; ctx.font = "bold 10px system-ui"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+                ctx.fillText("REPLY ALL", p.x + PW / 2, k ? py + 8 : py + ph - 8);
+              });
+            });
+            ctx.fillStyle = "#b9875a"; ctx.fillRect(0, api.H - 30, api.W, 30); // the desk
+            ctx.fillStyle = "#a0724a"; for (let xx = 0; xx < api.W; xx += 40) ctx.fillRect(xx, api.H - 30, 2, 30);
+            ctx.save(); ctx.translate(X, y); ctx.rotate(Math.max(-.5, Math.min(1, vy / 600)));
+            ctx.font = "34px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("✉️", 0, 2);
+            ctx.restore();
+          }
+        };
+      } });
+  }
+
   // ----- 💣 Minesweeper -----
   function buildMines() {
     const C = MINES.cols, R = MINES.rows, N = C * R;
@@ -6251,6 +6686,7 @@
   setInterval(() => {
     if (!API_URL || !token || !me || me.id === "admin" || document.hidden || !gamesTabOpen()) return;
     arcadeTick++;
+    if (rc && viewGame && rc.id === viewGame.id) return; // the live race updates itself
     if (viewGame && viewGame.status === "active" && !gameBusy) {
       // every 2s while waiting on the other player; every 6s on your own turn (catches a resign)
       if (!isMyTurn(viewGame) || arcadeTick % 3 === 0) arcadeCall({ cmd: "get", id: viewGame.id });
@@ -6716,7 +7152,8 @@
   // 🎂 Birthdays & work anniversaries · 🏆 Employee of the Month plaque · 🏅 achievement toasts
   // 📋 performance reviews · 📣 shout-out wall
   // =====================================================================
-  const SOLO_LABEL = { catcher: "Beer Catcher", typing: "Typing Race", word: "Daily Word", mines: "Minesweeper" };
+  const SOLO_LABEL = { catcher: "Beer Catcher", typing: "Typing Race", word: "Daily Word", mines: "Minesweeper",
+    snake: "Stapler Snake", whack: "Whack-a-Meeting", dodger: "Reply-All Dodger" };
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const two = (n) => String(n).padStart(2, "0");
   // Birthday pickers (month + day, no year)
@@ -7880,6 +8317,26 @@
   });
   $("#chatMsgs").addEventListener("scroll", closeRxPicker, { passive: true });
 
+
+
+  // ---------- 🎮 Admin: turn games on and off ----------
+  function renderGamesAdmin() {
+    const box = $("#gamesAdmin"); if (!box) return;
+    const row = (k, icon, name, tag) => `<label class="ga-item ${gameOn(k) ? "on" : ""}"><input type="checkbox" data-gameon="${k}" ${gameOn(k) ? "checked" : ""}>
+      <span class="ga-ic">${icon}</span><span><b>${esc(name)}</b><small>${esc(tag)}</small></span></label>`;
+    const html = `<div class="ga-cols"><div><h4>🕹️ Solo games</h4>${Object.entries(SOLO_INFO).map(([k, x]) => row(k, x.icon, x.name, x.tag)).join("")}</div>
+      <div><h4>⚔️ Head-to-head</h4>${MULTI_GAMES.map(k => row(k, GAME_INFO[k].icon, GAME_INFO[k].name, GAME_TAGS[k])).join("")}</div></div>`;
+    if (box.innerHTML !== html && !box.contains(document.activeElement)) box.innerHTML = html;
+  }
+  document.addEventListener("change", (ev) => {
+    const c = ev.target.closest("[data-gameon]"); if (!c || !me || !me.admin) return;
+    const off = ALL_GAMES.filter(k => k === c.dataset.gameon ? !c.checked : !gameOn(k));
+    const name = (SOLO_INFO[c.dataset.gameon] || GAME_INFO[c.dataset.gameon]).name;
+    log(c.checked ? `🎮 New in the arcade: ${name}!` : `🎮 ${name} has left the arcade (for now).`);
+    commit({ op: "setGamesOff", off });
+    toast(c.checked ? `🎮 ${name} is on.` : `🎮 ${name} is off.`);
+    c.blur(); renderGamesAdmin();
+  });
 
   // ---------- 🎮 Game star limit ----------
   function renderGameCap() {
