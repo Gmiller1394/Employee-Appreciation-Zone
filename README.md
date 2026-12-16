@@ -74,6 +74,7 @@ Repo **Settings → Pages → Build and deployment**: Source **Deploy from a bra
 - **Editing the Sheet by hand:** typing in a cell shows up on the site within a few seconds. If you delete or insert whole rows, use the Sheet's **⭐ Appreciation Zone → 🔄 Reload the website from this Sheet** menu afterwards (Google doesn't count row deletes as edits).
 - **💡 Suggestion Box and 🐞 Report a Bug** (footer buttons): anyone logged in can send one, 10 a day. They're saved on an **Inbox** tab the script creates, never in the board data, and only the `admin` login can read them (on the admin profile). Suggestions can be sent anonymously; then who sent it is never saved.
 - **Easter eggs:** 21 hidden surprises. Log in as admin and open your profile to see the full list, how to trigger each one, and who has found it. Finds are saved as an `eggs` row on the **Settings** tab.
+- **Game star limit:** on the Games tab, the admin or any star giver can cap how many gold stars one person can win from games (arcade games played for a star, and weekly champs) per day and per week. Wins over the limit still count, they just don't pay a star.
 - **Weekly arcade champs** are handed out by the first visit of each new week (Monday, in the script's time zone): last week's top Beer Catcher run, top Typing Race run, fastest Minesweeper clear and most Daily Word points each earn a gold star.
   Chat messages are deleted 1 day after they're read, and unread ones after 30 days.
 - **`WORD_SECRET`:** the Daily Word game adds this Script Property the first time someone plays. It decides
