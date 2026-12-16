@@ -1241,6 +1241,18 @@
     background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.15); align-self: flex-start; border-bottom-left-radius: 3px; }
   .bubble.mine { align-self: flex-end; background: #fff4c2; border-bottom-left-radius: 12px; border-bottom-right-radius: 3px; }
   .bubble.sending { opacity: .55; }
+  .bubble[data-mid] { cursor: pointer; }
+  .rx { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
+  .bubble.mine .rx { justify-content: flex-end; }
+  .rx-chip { font: inherit; font-size: 13px; line-height: 1; padding: 2px 6px; border-radius: 10px; border: 1px solid #e2d6bd; background: #fff; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 2px; }
+  .rx-chip small { font-size: 10px; font-weight: bold; color: var(--muted); }
+  .rx-chip.mine { background: #dceeff; border-color: #8fbfe8; }
+  #rxPicker { position: absolute; z-index: 5; display: flex; gap: 2px; padding: 4px 6px; background: #fff; border-radius: 22px; box-shadow: 0 4px 16px rgba(0,0,0,.22);
+    animation: fxPop .18s ease-out both; }
+  #rxPicker button { font-size: 22px; line-height: 1; border: 0; background: none; padding: 4px; border-radius: 50%; cursor: pointer; transition: transform .1s; }
+  #rxPicker button:hover { transform: scale(1.3); }
+  #rxPicker button.on { background: #dceeff; }
   .bubble time { display: block; font-size: 10px; color: var(--muted); margin-top: 2px; }
   .chat-seen { align-self: flex-end; font-size: 11px; color: var(--muted); margin-top: -3px; }
   .chat-empty { margin: auto; text-align: center; color: var(--muted); font-size: 13px; padding: 20px; }
@@ -1300,6 +1312,21 @@
   .pl-name .link, .cel-today .link { cursor: pointer; }
 
   /* ===== 🥚 Easter eggs ===== */
+  /* 🍕 pizza party */
+  .fx-pbox { position: absolute; perspective: 900px; filter: drop-shadow(0 14px 18px rgba(0,0,0,.35)); }
+  .pb-base { position: absolute; inset: 0; background: #e2c792; border: 4px solid #b79a64; border-radius: 6px; box-sizing: border-box; display: grid; place-items: center; }
+  .pb-pizza { width: 90%; }
+  .pb-pizza svg, .pb-lid svg { display: block; width: 100%; height: auto; }
+  .pb-lid { position: absolute; inset: 0; transform-origin: 50% 0; backface-visibility: hidden; transform-style: preserve-3d; }
+  .pb-steam { position: absolute; left: 30%; right: 30%; top: 10%; height: 40%; pointer-events: none; }
+  .pb-steam i { position: absolute; bottom: 0; width: 14px; height: 60px; border-radius: 50%; background: rgba(255,255,255,.55); filter: blur(5px); animation: pbSteam 1.6s ease-out infinite; }
+  .pb-steam i:nth-child(1) { left: 10%; } .pb-steam i:nth-child(2) { left: 45%; animation-delay: .4s; } .pb-steam i:nth-child(3) { left: 80%; animation-delay: .8s; }
+  @keyframes pbSteam { 0% { transform: translateY(0) scaleY(.6); opacity: 0; } 30% { opacity: .9; } 100% { transform: translateY(-120px) scaleY(1.4) translateX(10px); opacity: 0; } }
+  .fx-slice { position: absolute; line-height: 1; z-index: 3; }
+  .fx-pizza-banner { position: absolute; left: 50%; top: 16%; z-index: 4; white-space: nowrap; font: 900 clamp(40px, 10vw, 130px)/1 Impact, "Arial Black", sans-serif;
+    color: #ffd45c; -webkit-text-stroke: 3px #b8321f; text-shadow: 0 7px 0 rgba(0,0,0,.25); animation: fxBanner 3.2s ease-out both; }
+  @keyframes fxBanner { 0% { opacity: 0; transform: translate(-50%,0) rotate(-6deg) scale(.3); } 15% { opacity: 1; transform: translate(-50%,0) rotate(-6deg) scale(1.12); }
+    25%, 85% { opacity: 1; transform: translate(-50%,0) rotate(-4deg) scale(1); } 100% { opacity: 0; transform: translate(-50%,0) rotate(-4deg) scale(1); } }
   /* 🐟 /slap and ☕ /coffee */
   .big-fx { position: fixed; inset: 0; z-index: 9100; pointer-events: none; overflow: hidden; }
   .fx-trout { position: absolute; left: 50%; top: 50%; width: min(86vw, 980px); margin-left: calc(min(86vw, 980px) / -2); margin-top: calc(min(86vw, 980px) * -.1875);
@@ -2269,12 +2296,12 @@
   // =====================================================================
   // GOOGLE SHEETS SYNC: paste your Apps Script Web App URL between the quotes.
   // See README.md for setup. Leave it "" to save in this browser only.
-  const API_URL = "https://script.google.com/macros/s/AKfycbz5LGucxx-4wVfdWwT7wZn0Ob9tEPQQKJ84qLBXiHPaeQWfQ0yglZHAP6FZySPqI8Ds/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbyU46SGxneuWQaaJtqsqYoCa-DIf5VkMBEehuukI_6EdAH-MNM0uOn0RtQoijoOZuA/exec";
   // =====================================================================
 
   const KEY = "employee-appreciation-zone-v1";
   // Must match SCRIPT_VERSION in google-apps-script/Code.gs. If it doesn't, admins see a warning to redeploy.
-  const SCRIPT_VERSION = "2026-12-15-mines";
+  const SCRIPT_VERSION = "2026-12-15-reacts";
 
   // ===== Shared update logic (identical copy in index.html and google-apps-script/Code.gs) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -2983,14 +3010,14 @@
     const other = byId(chatWith) || { name: chatName(chatWith) }, isOn = online.includes(chatWith);
     $("#chatWho").innerHTML = `${avatarHTML(other, 26)}<span>${esc(chatName(chatWith))}<br><span class="sub">${isOn ? "🟢 Online" : "Offline: they'll see it next time"}</span></span>`;
     const all = chatMsgs.concat(chatSending);
-    const key = JSON.stringify(all.map(m => [m.id, m.read])) + chatWith;
+    const key = JSON.stringify(all.map(m => [m.id, m.read, m.rx])) + chatWith;
     if (key === chatShown) return;
     chatShown = key;
     const box = $("#chatMsgs"), atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
     chatEggs(chatMsgs);
     let html = all.map(m => { const act = chatAction(m);
       return act ? `<div class="chat-act">${act}<time>${m.sending ? "Sending…" : chatTime(m.t)}</time></div>`
-        : `<div class="bubble ${m.from === me.id ? "mine" : ""} ${m.sending ? "sending" : ""}">${esc(m.text)}<time>${m.sending ? "Sending…" : chatTime(m.t)}</time></div>`; }).join("");
+        : `<div class="bubble ${m.from === me.id ? "mine" : ""} ${m.sending ? "sending" : ""}" ${m.sending ? "" : `data-mid="${esc(m.id)}" title="Click to react"`}>${esc(m.text)}<time>${m.sending ? "Sending…" : chatTime(m.t)}</time>${rxChips(m)}</div>`; }).join("");
     const last = chatMsgs[chatMsgs.length - 1];
     if (last && last.from === me.id && last.read && !chatSending.length) html += `<div class="chat-seen">✓ Seen ${chatTime(last.read)}</div>`;
     box.innerHTML = html || `<div class="chat-empty">No messages yet.<br>Say hi to ${esc(chatName(chatWith))}! 👋</div>`;
@@ -6892,7 +6919,7 @@
     if (!text) { toast("Write something nice first"); return; }
     if (me && to === me.id) { toast("You can't shout yourself out. Nice try."); return; }
     commit({ op: "addShout", from: me ? me.id : "admin", shout: { id: uid(), t: Date.now(), to, text } });
-    if (/pizza/i.test(text)) { for (let i = 0; i < 3; i++) setTimeout(() => flyAcross("🍕"), i * 450); foundEgg("pizza"); }
+    if (/pizza/i.test(text)) { pizzaParty(); foundEgg("pizza"); }
     $("#shText").value = ""; $("#shCount").textContent = "0/200"; $("#shTo").value = "";
     toast(`📣 Shout-out posted for ${byId(to).name}!`);
   });
@@ -6939,7 +6966,7 @@
     typo: ["🔍", "Typo Hunter", "Click the misspelled word in the Hall of Records title.", true],
     slap: ["🐟", "Trout Slap", "Type /slap in a chat."],
     coffee: ["☕", "Coffee Delivery", "Type /coffee in a chat. A coffee flies across both screens."],
-    pizza: ["🍕", "Pizza Party", "Post a shout-out with the word “pizza”. A pizza floats across everyone's screen."],
+    pizza: ["🍕", "Pizza Party", "Post a shout-out with the word “pizza”. A pizza party breaks out on everyone's screen."],
     hi5: ["🙌", "High Five", "Two people tap 🙌 next to each other's names in the 🟢 online list within 15 seconds."],
     lights: ["🔦", "Lights Out", "After 6 PM, pull the chain hanging from the desk lamp across the top of the screen."]
   };
@@ -7064,6 +7091,67 @@
     }, 1150);
     setTimeout(() => layer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, fill: "forwards" }), 3600);
     setTimeout(() => layer.remove(), 4600);
+  }
+
+
+  // 🍕 Pizza party: a box drops in, the lid flips open, slices fly out and rain down.
+  const PIZZA = `<svg viewBox="0 0 200 200" aria-hidden="true">
+    <circle cx="100" cy="100" r="92" fill="#d9963f"/><circle cx="100" cy="100" r="80" fill="#e9b44c"/>
+    <circle cx="100" cy="100" r="76" fill="#c8402b"/>
+    <path d="M100 26 C140 24 176 56 176 98 C178 140 144 176 100 175 C58 178 24 144 25 100 C24 58 60 28 100 26 Z" fill="#ffd45c"/>
+    <g fill="#fff3b8" opacity=".7"><ellipse cx="70" cy="70" rx="14" ry="6" transform="rotate(-30 70 70)"/><ellipse cx="135" cy="125" rx="16" ry="6" transform="rotate(20 135 125)"/>
+      <ellipse cx="120" cy="60" rx="10" ry="4"/><ellipse cx="68" cy="135" rx="12" ry="5" transform="rotate(40 68 135)"/></g>
+    <g fill="#b8321f">${[[72,58],[128,52],[150,96],[118,100],[80,98],[52,118],[96,140],[138,146],[100,62],[64,150]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="11"/>`).join("")}</g>
+    <g fill="#d9553f" opacity=".7">${[[69,55],[125,49],[147,93],[115,97],[77,95],[49,115],[93,137],[135,143],[97,59],[61,147]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4"/>`).join("")}</g>
+    <g fill="#3f7d32">${[[92,80],[140,118],[60,88],[110,158],[150,70]].map(([x, y]) => `<path d="M${x} ${y} q5 -6 10 0 q-5 6 -10 0z"/>`).join("")}</g>
+    <g stroke="#c98a35" stroke-width="2.5" opacity=".75"><line x1="100" y1="24" x2="100" y2="176"/><line x1="24" y1="100" x2="176" y2="100"/>
+      <line x1="46" y1="46" x2="154" y2="154"/><line x1="154" y1="46" x2="46" y2="154"/></g></svg>`;
+  const PIZZA_LID = `<svg viewBox="0 0 260 260" aria-hidden="true"><rect x="2" y="2" width="256" height="256" rx="6" fill="#e9d3a7" stroke="#b79a64" stroke-width="4"/>
+    <rect x="14" y="14" width="232" height="232" rx="4" fill="none" stroke="#d1b77f" stroke-width="2"/>
+    <circle cx="130" cy="112" r="62" fill="#fff" stroke="#c23b2a" stroke-width="7"/>
+    <text x="130" y="104" text-anchor="middle" font-size="26" font-weight="900" fill="#c23b2a" font-family="Arial Black, Arial, sans-serif">HOT</text>
+    <text x="130" y="134" text-anchor="middle" font-size="26" font-weight="900" fill="#c23b2a" font-family="Arial Black, Arial, sans-serif">PIZZA</text>
+    <text x="130" y="210" text-anchor="middle" font-size="17" font-weight="800" fill="#7a5a2a" font-family="Arial, sans-serif">FRESH • FAST • FREE*</text>
+    <text x="130" y="232" text-anchor="middle" font-size="10" fill="#9a7a4a" font-family="Arial, sans-serif">*paid for by the budget for team-building</text></svg>`;
+  function pizzaParty() {
+    if (reducedMotion()) { flyAcross("🍕", "big"); return; }
+    const layer = fxLayer(), S = Math.min(innerWidth * .62, innerHeight * .5, 330);
+    const box = document.createElement("div"); box.className = "fx-pbox";
+    Object.assign(box.style, { width: S + "px", height: S + "px", left: (innerWidth / 2 - S / 2) + "px", top: (innerHeight * .5 - S / 2) + "px" });
+    box.innerHTML = `<div class="pb-base"><div class="pb-pizza">${PIZZA}</div></div><div class="pb-lid">${PIZZA_LID}</div>`;
+    layer.appendChild(box);
+    // drops in from the top and bounces
+    box.animate([{ transform: `translateY(${-innerHeight}px) rotate(-12deg)` }, { transform: "translateY(0) rotate(2deg)", offset: .55, easing: "ease-in" },
+      { transform: "translateY(-30px) rotate(-1deg)", offset: .75, easing: "ease-out" }, { transform: "translateY(0) rotate(0)" }],
+      { duration: 800, easing: "ease-in", fill: "forwards" });
+    setTimeout(() => { document.body.classList.add("shake"); setTimeout(() => document.body.classList.remove("shake"), 300); }, 440);
+    // the lid flips open
+    setTimeout(() => {
+      box.querySelector(".pb-lid").animate([{ transform: "rotateX(0)" }, { transform: "rotateX(-170deg)" }],
+        { duration: 550, easing: "cubic-bezier(.3,1.4,.5,1)", fill: "forwards" });
+      box.querySelector(".pb-pizza").animate([{ transform: "scale(.96)" }, { transform: "scale(1.04)" }, { transform: "scale(1)" }], { duration: 600, delay: 250 });
+      const steam = document.createElement("div"); steam.className = "pb-steam"; steam.innerHTML = "<i></i><i></i><i></i>"; box.appendChild(steam);
+    }, 950);
+    // slices burst out, then rain down everywhere
+    setTimeout(() => {
+      const banner = document.createElement("div"); banner.className = "fx-pizza-banner"; banner.textContent = "PIZZA PARTY! 🍕"; layer.appendChild(banner);
+      const cx = innerWidth / 2, cy = innerHeight / 2, N = innerWidth < 600 ? 22 : 36;
+      for (let i = 0; i < N; i++) {
+        const sl = document.createElement("div"); sl.className = "fx-slice"; sl.textContent = "🍕";
+        const size = 34 + Math.random() * 46; sl.style.fontSize = size + "px";
+        Object.assign(sl.style, { left: cx + "px", top: cy + "px" }); layer.appendChild(sl);
+        const a = -Math.PI / 2 + (Math.random() - .5) * 2.8, up = 140 + Math.random() * innerHeight * .45;
+        const dx = Math.cos(a) * (innerWidth * (.15 + Math.random() * .45)), peak = cy - up, spin = (Math.random() - .5) * 1080;
+        sl.animate([
+          { transform: "translate(-50%,-50%) scale(.2) rotate(0)", opacity: 0 },
+          { transform: `translate(calc(-50% + ${dx * .6}px), calc(-50% + ${peak - cy}px)) scale(1) rotate(${spin * .4}deg)`, opacity: 1, offset: .3, easing: "ease-in" },
+          { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${innerHeight * .65}px)) scale(1) rotate(${spin}deg)`, opacity: 1 }
+        ], { duration: 1900 + Math.random() * 1100, delay: i * 35, easing: "ease-out", fill: "forwards" });
+      }
+      confetti(["🍕", "🎉", "🧀"]);
+    }, 1350);
+    setTimeout(() => layer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, fill: "forwards" }), 4600);
+    setTimeout(() => layer.remove(), 5400);
   }
 
   function flyAcross(ch, cls = "") { // an emoji floats across the screen
@@ -7329,7 +7417,7 @@
     let seen = null; try { seen = localStorage.getItem(k); } catch (e) {}
     const newest = pz.reduce((a, s) => Math.max(a, s.t), 0);
     if (seen !== null && pz.some(s => s.t > Number(seen) && Date.now() - s.t < 3 * 864e5 && s.from !== me.id)) {
-      for (let i = 0; i < 3; i++) setTimeout(() => flyAcross("🍕"), i * 450);
+      pizzaParty();
     }
     try { if (seen === null || newest > Number(seen)) localStorage.setItem(k, String(Math.max(newest, Number(seen) || 0))); } catch (e) {}
   }
@@ -7637,6 +7725,54 @@
     if (act === "delete") { if (!confirm("Delete this for good?")) return; loadInbox({ cmd: "delete", id }); }
     else loadInbox({ cmd: "status", id, status: act });
   });
+
+
+  // ---------- 👍 Chat reactions: click (or tap) a message ----------
+  const REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🔥", "🎉"]; // same list as the Google script
+  function rxChips(m) {
+    const rx = m.rx || {}, by = {};
+    Object.keys(rx).forEach(who => { (by[rx[who]] = by[rx[who]] || []).push(who); });
+    const list = REACTIONS.filter(e => by[e]);
+    if (!list.length) return "";
+    return `<span class="rx">${list.map(e => `<button type="button" class="rx-chip ${by[e].includes(me.id) ? "mine" : ""}" data-rx="${e}"
+      title="${esc(by[e].map(chatName).join(" & "))}">${e}${by[e].length > 1 ? `<small>${by[e].length}</small>` : ""}</button>`).join("")}</span>`;
+  }
+  function openRxPicker(bubble) {
+    closeRxPicker();
+    const pk = document.createElement("div"); pk.id = "rxPicker"; pk.dataset.mid = bubble.dataset.mid;
+    const m = chatMsgs.find(x => x.id === bubble.dataset.mid), mineNow = m && m.rx ? m.rx[me.id] : "";
+    pk.innerHTML = REACTIONS.map(e => `<button type="button" data-pick="${e}" class="${mineNow === e ? "on" : ""}" aria-label="React ${e}">${e}</button>`).join("");
+    $("#chatBox").appendChild(pk);
+    const b = bubble.getBoundingClientRect(), box = $("#chatBox").getBoundingClientRect();
+    let left = (bubble.classList.contains("mine") ? b.right - pk.offsetWidth : b.left) - box.left;
+    left = Math.max(6, Math.min(left, box.width - pk.offsetWidth - 6));
+    let top = b.top - box.top - pk.offsetHeight - 6;
+    if (top < 50) top = b.bottom - box.top + 6; // no room above: show it underneath
+    Object.assign(pk.style, { left: left + "px", top: top + "px" });
+  }
+  function closeRxPicker() { const p = $("#rxPicker"); if (p) p.remove(); }
+  async function react(mid, emoji) {
+    const m = chatMsgs.find(x => x.id === mid), id = chatWith;
+    if (!m || !id) return;
+    m.rx = { ...(m.rx || {}) };
+    if (m.rx[me.id] === emoji) delete m.rx[me.id]; else m.rx[me.id] = emoji; // shows right away
+    chatShown = ""; renderChat();
+    try { takeChat(await api({ type: "chat", cmd: "react", with: id, id: mid, emoji }), id); }
+    catch (e) { toast("Couldn't save that reaction. Try again."); }
+  }
+  $("#chatMsgs").addEventListener("click", (ev) => {
+    const chip = ev.target.closest("[data-rx]"), bubble = ev.target.closest(".bubble[data-mid]");
+    if (chip && bubble) { react(bubble.dataset.mid, chip.dataset.rx); return; } // tapping a reaction adds or takes back yours
+    if (!bubble || (window.getSelection && String(getSelection()).length)) return; // selecting text isn't a tap
+    if ($("#rxPicker") && $("#rxPicker").dataset.mid === bubble.dataset.mid) { closeRxPicker(); return; }
+    openRxPicker(bubble);
+  });
+  $("#chatBox").addEventListener("click", (ev) => {
+    const p = ev.target.closest("[data-pick]");
+    if (p) { const mid = $("#rxPicker").dataset.mid; closeRxPicker(); react(mid, p.dataset.pick); return; }
+    if (!ev.target.closest("#rxPicker") && !ev.target.closest(".bubble[data-mid]")) closeRxPicker();
+  });
+  $("#chatMsgs").addEventListener("scroll", closeRxPicker, { passive: true });
 
   function renderAll() { if (me || !API_URL) applyTheme(effectiveTheme()); renderRates(); renderPromo(); renderStarRule(); renderSpotlight(); renderEmployees(); renderShouts(); renderPong(); renderMtg(); renderPulls(); renderStats(); renderFeed(); if (gamesTabOpen()) renderArcade(); renderProfile(); renderEggs(); }
   renderMtgRows();
