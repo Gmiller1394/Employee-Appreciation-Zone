@@ -863,7 +863,7 @@
   }
   /* ---------- Top-right controls ---------- */
   @media (min-width: 701px) { header { padding-top: 52px; } }
-  .topright { position: absolute; top: calc(10px + var(--warn-h, 0px)); right: 12px; z-index: 40; /* drops below the out-of-date banner */ display: flex; gap: 6px; align-items: center; }
+  .topright { position: fixed; /* stays with you as you scroll */ top: calc(10px + var(--warn-h, 0px)); right: 12px; z-index: 40; /* drops below the out-of-date banner */ display: flex; gap: 6px; align-items: center; }
   .topright[hidden] { display: none; }
   .tr-btn { font: inherit; font-size: 13px; font-weight: bold; border: none; cursor: pointer; background: rgba(255,253,244,.92); color: var(--ink);
     padding: 6px 10px; border-radius: 16px; box-shadow: 0 2px 6px rgba(0,0,0,.2); display: inline-flex; gap: 5px; align-items: center; line-height: 1.1; }
@@ -943,6 +943,11 @@
       color: var(--ink); display: flex; align-items: center; gap: 8px; }
     .drawer-nav button.active { background: var(--ink); color: var(--paper); }
     .drawer-nav hr { border: none; border-top: 2px dashed #e5d7b9; margin: 6px 4px; }
+    .drawer-foot { margin-top: auto; padding: 10px 8px calc(12px + env(safe-area-inset-bottom)); border-top: 2px dashed #e5d7b9; display: flex; flex-direction: column; gap: 2px; }
+    .drawer-foot button { font: inherit; font-size: 15px; font-weight: bold; text-align: left; border: none; background: none; padding: 11px 14px; border-radius: 8px;
+      cursor: pointer; color: var(--muted); }
+    .drawer-foot button:active { background: #efe6d2; }
+    #ideaBtn, #bugBtn { display: none; } /* on phones these live at the bottom of the side menu */
     .profile-top { grid-template-columns: 1fr auto; }
     .profile-top #profileBack { grid-column: 1 / -1; justify-self: start; padding: 4px 0; }
     body.is-admin #panel-profile:not(.viewing) .pf-right { grid-column: 1 / -1; align-items: flex-start; }
@@ -1007,7 +1012,29 @@
   .solo-card { margin-bottom: 22px; }
   .solo-card[hidden] { display: none; }
   .solo-card h2 small { font-family: system-ui, sans-serif; font-size: 13px; font-weight: normal; color: var(--muted); margin-left: 6px; }
-  .solo-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .solo-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+  /* 💣 Minesweeper */
+  .ms { display: grid; justify-items: center; gap: 10px; }
+  .ms-bar { display: flex; align-items: center; justify-content: space-between; width: min(100%, 432px); background: #c9c2b5;
+    border: 3px solid; border-color: #fff #8a8478 #8a8478 #fff; padding: 6px 8px; box-sizing: border-box; }
+  .ms-lcd { background: #1b1b1b; color: #ff4a3a; font: 700 18px/1 "Courier New", monospace; padding: 5px 8px; border-radius: 3px; min-width: 74px; text-align: center; }
+  .ms-face { font-size: 24px; line-height: 1; width: 42px; height: 42px; cursor: pointer; background: #ddd6c8; border: 3px solid; border-color: #fff #8a8478 #8a8478 #fff; }
+  .ms-face:active { border-color: #8a8478 #fff #fff #8a8478; }
+  .ms-grid { display: grid; grid-template-columns: repeat(var(--cols), 1fr); width: min(100%, 432px); background: #8a8478; gap: 1px;
+    border: 3px solid; border-color: #8a8478 #fff #fff #8a8478; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  .ms-c { aspect-ratio: 1; padding: 0; border: 3px solid; border-color: #fff #9c968a #9c968a #fff; background: #d6cfc1; cursor: pointer;
+    font: 800 clamp(12px, 3.6vw, 17px)/1 Arial, sans-serif; display: grid; place-items: center; color: #222; -webkit-touch-callout: none; }
+  .ms-c:hover:not(.open) { background: #e3ddd1; }
+  .ms-c.open { border: none; background: #efe9dc; cursor: default; }
+  .ms-c.flag, .ms-c.mine { font-size: clamp(11px, 3.2vw, 16px); }
+  .ms-c.boom { background: #ff5a4a; }
+  .ms-c.shown { border: none; background: #efe9dc; }
+  .ms-c.wrong { background: #ffd9d4; }
+  .ms-c.n1 { color: #1f5fd6; } .ms-c.n2 { color: #2c8a3c; } .ms-c.n3 { color: #d43a2f; } .ms-c.n4 { color: #23307f; }
+  .ms-c.n5 { color: #8a2b1d; } .ms-c.n6 { color: #138a8a; } .ms-c.n7 { color: #222; } .ms-c.n8 { color: #777; }
+  .ms-tools { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+  .ms-tools small { color: var(--muted); }
+  #msFlag.on { background: #ffe3a3; border-color: #e0b94a; }
   .solo-tile { font: inherit; color: var(--ink); text-align: left; cursor: pointer; background: #fff; border: 2px solid #e5d7b9; border-radius: 8px;
     padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; transition: transform .12s, box-shadow .12s; }
   .solo-tile:hover { transform: translateY(-2px); box-shadow: 0 4px 0 #e5d7b9; }
@@ -1477,7 +1504,7 @@
   .star-rule-note { max-width: 640px; margin: 0 auto 16px; text-align: center; background: #fff4c2; border: 2px dashed #e0b94a; border-radius: 10px;
     padding: 8px 14px; font-size: 14px; color: #5a4310; box-shadow: var(--shadow); }
   .star-rule-note[hidden] { display: none; }
-  body.stars-locked .emp :is([data-act="gold+"], [data-act="gold-"], [data-act="plat+"], [data-act="plat-"]) { display: none !important; }
+  body.stars-locked .emp :is([data-act="gold+"], [data-act="gold-"], [data-act="plat+"], [data-act="plat-"], .counter .n) { display: none !important; }
   .mtg-seat { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .mtg-seat select, .mtg-seat .mtg-guest { width: 100%; box-sizing: border-box; }
   .mtg-guest { border-style: dashed !important; background: #fffbea !important; }
@@ -1590,6 +1617,10 @@
 <aside class="drawer" id="drawer" aria-label="Sections">
   <div class="drawer-head">📌 Appreciation Zone</div>
   <nav class="drawer-nav" id="drawerNav"></nav>
+  <div class="drawer-foot">
+    <button type="button" data-inbox="idea">💡 Suggestion Box</button>
+    <button type="button" data-inbox="bug">🐞 Report a Bug</button>
+  </div>
 </aside>
 
 <!-- Top-right controls -->
@@ -2199,12 +2230,12 @@
   // =====================================================================
   // GOOGLE SHEETS SYNC: paste your Apps Script Web App URL between the quotes.
   // See README.md for setup. Leave it "" to save in this browser only.
-  const API_URL = "https://script.google.com/macros/s/AKfycbxH_m6EHcG1Vcb1-REsV_QA5WPpSvxKpZhIHv-VSPTmPQrZxAudYYple9XAWoUYstOp/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbz5LGucxx-4wVfdWwT7wZn0Ob9tEPQQKJ84qLBXiHPaeQWfQ0yglZHAP6FZySPqI8Ds/exec";
   // =====================================================================
 
   const KEY = "employee-appreciation-zone-v1";
   // Must match SCRIPT_VERSION in google-apps-script/Code.gs. If it doesn't, admins see a warning to redeploy.
-  const SCRIPT_VERSION = "2026-12-15-speed";
+  const SCRIPT_VERSION = "2026-12-15-mines";
 
   // ===== Shared update logic (identical copy in index.html and google-apps-script/Code.gs) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -4280,7 +4311,7 @@
     const champs = ((state.settings && state.settings.champs && state.settings.champs.list) || []).filter(c => byId(c.emp));
     const champIds = [...new Set(champs.map(c => c.emp))];
     add("🕹️", "Arcade Champ of the Week", champIds.length ? { who: champIds.map(byId), v: champs.length } : null,
-      champs.map(c => `${SOLO_LABEL[c.game] || c.game} (${c.score}${c.game === "typing" ? " WPM" : " pts"})`).join(" · ") + ". Gold star delivered.");
+      champs.map(c => `${SOLO_LABEL[c.game] || c.game} (${c.game === "mines" ? minesFromScore(c.score) : c.score + (c.game === "typing" ? " WPM" : " pts")})`).join(" · ") + ". Gold star delivered.");
     const hot = topBy(recentPraise);
     add("📣", "Most Appreciated This Week", hot, hot && `${plural(hot.v, "star")} in the last 7 days. Suspicious.`);
     const ride = topBy(e => e.beersClaimed);
@@ -5500,12 +5531,37 @@
     if (res) toast(`⚔️ ${GAME_INFO[gamePick].name} challenge sent to ${opp ? pname(opp) : "everyone"}!`);
   });
 
+  // 💣 Minesweeper (shared with the page): the server hands out a seed; mines are laid out from it after the first click,
+  // never under or next to it. The server rebuilds the same board to check that a win really cleared every safe square.
+  var MINES = { cols: 12, rows: 12, n: 24 };
+  function minesLayout(seed, first) {
+    var a = seed >>> 0, rnd = function () { // mulberry32
+      a = (a + 0x6D2B79F5) >>> 0; var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    var C = MINES.cols, R = MINES.rows, fr = Math.floor(first / C), fc = first % C, spots = [], mine = [];
+    for (var i = 0; i < C * R; i++) {
+      mine.push(false);
+      if (Math.abs(Math.floor(i / C) - fr) > 1 || Math.abs(i % C - fc) > 1) spots.push(i);
+    }
+    for (var k = 0; k < MINES.n; k++) {
+      var j = k + Math.floor(rnd() * (spots.length - k)), x = spots[j];
+      spots[j] = spots[k]; spots[k] = x; mine[x] = true;
+    }
+    return mine;
+  }
+
   // ---------- 🕹️ Solo games (scores are checked by the server) ----------
   const SOLO_INFO = {
     catcher: { name: "Beer Catcher", icon: "🍺", tag: "Catch stars, dodge meetings", unit: "pts" },
     word: { name: "Daily Word", icon: "🔤", tag: "One word a day, six tries", unit: "pts" },
-    typing: { name: "Typing Race", icon: "⌨️", tag: "How fast can you type?", unit: "WPM" }
+    typing: { name: "Typing Race", icon: "⌨️", tag: "How fast can you type?", unit: "WPM" },
+    mines: { name: "Minesweeper", icon: "💣", tag: "Clear the office without a boom", unit: "" }
   };
+  const minesTime = (ms) => ms < 60000 ? (ms / 1000).toFixed(1) + "s" : mmssMs(ms);
+  const mmssMs = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
+  const minesFromScore = (score) => score ? minesTime(36000000 / score) : "—";
   let solo = null, soloBoards = null, soloPeriod = "today", soloStop = null, soloError = "";
   const PERIODS = [["today", "Today"], ["week", "This week"], ["all", "All time"]];
   const MEDALS = ["🥇", "🥈", "🥉"];
@@ -5534,10 +5590,10 @@
       if (b && b.today.length) {
         const top = b.today[0];
         line = k === "word" ? `${(n => n === 1 ? "1 person" : n + " people")(b.today.filter(x => x.d.won).length)} solved it today`
-          : `Today's best: <b>${esc(pname(top.id))}</b> · ${top.score} ${info.unit}`;
+          : `Today's best: <b>${esc(pname(top.id))}</b> · ${k === "mines" ? minesFromScore(top.score) : top.score + " " + info.unit}`;
       }
       const mine = !b ? "" : k === "word" ? (b.mine.streak ? `🔥 Your streak: ${b.mine.streak}` : "")
-        : b.mine.best ? `Your best: ${b.mine.best} ${info.unit}` : "";
+        : b.mine.best ? `Your best: ${k === "mines" ? minesFromScore(b.mine.best) : b.mine.best + " " + info.unit}` : "";
       return `<button class="solo-tile ${solo === k ? "active" : ""}" data-solo="${k}"><span class="gi">${info.icon}</span>
         <b>${info.name}</b><small>${info.tag}</small><span class="st-line">${line}</span>${mine ? `<span class="st-mine">${mine}</span>` : ""}</button>`;
     }).join("");
@@ -5568,6 +5624,7 @@
     if (solo === "catcher") buildCatcher();
     if (solo === "word") buildWord();
     if (solo === "typing") buildTyping();
+    if (solo === "mines") buildMines();
     renderSoloBoard();
   }
 
@@ -5580,6 +5637,7 @@
     const val = (x) => {
       if (solo === "catcher") return `<b>${x.score}</b> pts`;
       if (solo === "typing") return `<b>${x.score}</b> WPM <small>${x.d.acc}%</small>`;
+      if (solo === "mines") return `<b>${minesFromScore(x.score)}</b> <small>${x.score} pts</small>`;
       if (soloPeriod === "today") return x.d.won ? `<b>${x.d.g}</b>/6 <small>${mmss(x.d.sec)}</small>` : "<b>✗</b> <small>missed</small>";
       return `<b>${x.score}</b> pts <small>${x.d.won}/${x.d.played} solved</small>`;
     };
@@ -5589,6 +5647,7 @@
     const m = b.mine;
     $("#soloMine").innerHTML = solo === "word"
       ? `🔥 Your streak: <b>${m.streak}</b> · Solved <b>${m.won}</b> of ${m.played}<br><small>Points: 6 for one guess, down to 1 for six.</small>`
+      : solo === "mines" ? (m.played ? `Your best: <b>${minesFromScore(m.best)}</b> · today: <b>${minesFromScore(m.today)}</b><br><small>Only wins count. Faster clears score more points.</small>` : "You haven't cleared a board yet.")
       : m.played ? `Your best: <b>${m.best} ${info.unit}</b> · today: <b>${m.today || "—"}</b>` : "You haven't played yet.";
   }
 
@@ -5876,6 +5935,143 @@
     ["paste", "drop"].forEach(e => input.addEventListener(e, (ev) => { ev.preventDefault(); toast("No pasting. Type it like a champ! ⌨️"); }));
     $("#trStart").addEventListener("click", start);
     soloStop = () => { clearInterval(cd); clearInterval(timer); done = true; };
+  }
+
+
+  // ----- 💣 Minesweeper -----
+  function buildMines() {
+    const C = MINES.cols, R = MINES.rows, N = C * R;
+    $("#soloStage").innerHTML = `<div class="ms">
+      <div class="ms-bar"><span class="ms-lcd" id="msLeft">💣 ${MINES.n}</span>
+        <button class="ms-face" id="msFace" type="button" title="New game">🙂</button>
+        <span class="ms-lcd" id="msTime">⏱ 0.0</span></div>
+      <div class="ms-grid" id="msGrid" style="--cols:${C}" role="grid" aria-label="Minesweeper board"></div>
+      <div class="ms-tools"><button class="btn ghost" type="button" id="msFlag" aria-pressed="false">🚩 Flag mode: off</button>
+        <small>Click to open · right-click or long-press to flag · click a number to open around it</small></div>
+      <div class="tr-msg" id="msMsg" aria-live="polite"></div></div>`;
+    let mine = null, open, flag, seed = 0, run = null, first = -1, t0 = 0, timer = 0, over = false, ready = false, flagMode = false, game = 0;
+    const grid = $("#msGrid"), around = (i) => {
+      const r = Math.floor(i / C), c = i % C, out = [];
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+        const rr = r + dr, cc = c + dc;
+        if ((dr || dc) && rr >= 0 && rr < R && cc >= 0 && cc < C) out.push(rr * C + cc);
+      }
+      return out;
+    };
+    const count = (i) => around(i).filter(j => mine[j]).length;
+    const face = (f) => { $("#msFace").textContent = f; };
+    function paint(boom) {
+      let html = "";
+      for (let i = 0; i < N; i++) {
+        let cls = "ms-c", t = "";
+        if (open[i]) {
+          cls += " open";
+          if (mine && mine[i]) { cls += " mine" + (i === boom ? " boom" : ""); t = "💣"; }
+          else { const n = count(i); if (n) { t = n; cls += " n" + n; } }
+        } else if (flag[i]) {
+          cls += " flag"; t = "🚩";
+          if (over && mine && !mine[i]) { cls += " wrong"; t = "❌"; }
+        } else if (over && mine && mine[i]) { cls += " mine shown"; t = "💣"; }
+        html += `<button type="button" class="${cls}" data-i="${i}" aria-label="${open[i] ? (t || "empty") : flag[i] ? "flagged" : "closed"}">${t}</button>`;
+      }
+      grid.innerHTML = html;
+      $("#msLeft").textContent = `💣 ${MINES.n - flag.filter(Boolean).length}`;
+    }
+    const tick = () => { $("#msTime").textContent = "⏱ " + (t0 ? ((performance.now() - t0) / 1000).toFixed(1) : "0.0"); };
+    async function newGame() {
+      clearInterval(timer); game++;
+      const mineGame = game;
+      mine = null; open = Array(N).fill(false); flag = Array(N).fill(false); first = -1; t0 = 0; over = false; ready = false; run = null;
+      face("🙂"); tick(); $("#msMsg").textContent = ""; paint();
+      if (API_URL && token) {
+        $("#msMsg").textContent = "Hiding the mines…";
+        const res = await soloCall({ cmd: "start", game: "mines" });
+        if (mineGame !== game) return; // a newer game was started meanwhile
+        if (!res || res.seed == null) { $("#msMsg").textContent = "Couldn't start a scored game. You can still practice."; seed = Math.floor(Math.random() * 2147483647); }
+        else { seed = res.seed; run = res.run; $("#msMsg").textContent = ""; }
+      } else seed = Math.floor(Math.random() * 2147483647);
+      ready = true;
+    }
+    function reveal(i) {
+      const stack = [i];
+      while (stack.length) {
+        const j = stack.pop();
+        if (open[j] || flag[j]) continue;
+        open[j] = true;
+        if (!mine[j] && !count(j)) around(j).forEach(k => { if (!open[k]) stack.push(k); });
+      }
+    }
+    function lose(i) {
+      over = true; clearInterval(timer); face("😵");
+      paint(i);
+      const lines = ["Boom. That was the 'quick sync' nobody wanted.", "Boom. You found the meeting that could have been an email.",
+        "Boom. HR will be in touch.", "Boom. Somebody reply-all'd.", "Boom. The printer finally got you."];
+      $("#msMsg").textContent = "💥 " + pick(lines) + " Hit 🙂 to try again.";
+    }
+    async function win() {
+      over = true; clearInterval(timer); face("😎");
+      const ms = Math.round(performance.now() - t0);
+      for (let i = 0; i < N; i++) if (mine[i]) flag[i] = true;
+      paint(); tick();
+      confetti(["💣", "🚩", "🎉"]);
+      if (!run) { $("#msMsg").textContent = `😎 Cleared in ${minesTime(ms)}! (practice round, not scored)`; return; }
+      $("#msMsg").textContent = `😎 Cleared in ${minesTime(ms)}! Saving…`;
+      const res = await soloCall({ cmd: "finish", game: "mines", run, first, ms, open: open.map(x => x ? "1" : "0").join("") });
+      run = null;
+      if (!res || !res.result) { $("#msMsg").textContent = "Not saved: " + (soloError || "something went wrong."); return; }
+      $("#msMsg").textContent = soloResult(res, `😎 Cleared in ${minesTime(res.result.detail.ms)} (${res.result.score} pts).`);
+    }
+    function checkWin() { for (let i = 0; i < N; i++) if (!mine[i] && !open[i]) return; win(); }
+    function act(i, wantFlag) {
+      if (over) return;
+      if (!ready) { $("#msMsg").textContent = "One sec, still hiding the mines…"; return; }
+      if (wantFlag) {
+        if (open[i]) return;
+        flag[i] = !flag[i]; paint(); return;
+      }
+      if (flag[i]) return;
+      if (!mine) { // first click: lay the mines out around it and start the clock
+        first = i; mine = minesLayout(seed, i);
+        t0 = performance.now(); timer = setInterval(tick, 100);
+      }
+      if (open[i]) { // chord: a number with that many flags around it opens the rest of its neighbours
+        const n = count(i), ns = around(i);
+        if (!n || ns.filter(j => flag[j]).length !== n) return;
+        const hit = ns.find(j => !flag[j] && mine[j]);
+        if (hit != null) { open[hit] = true; return lose(hit); }
+        ns.forEach(j => reveal(j)); paint(); return checkWin();
+      }
+      if (mine[i]) { open[i] = true; return lose(i); }
+      reveal(i); paint(); checkWin();
+    }
+    // mouse: left opens (or flags in flag mode), right flags
+    grid.addEventListener("click", (ev) => {
+      const b = ev.target.closest("[data-i]"); if (!b) return;
+      if (+b.dataset.i === pressCell && Date.now() - pressFlagged < 800) return; // that tap was a long-press flag
+      act(+b.dataset.i, flagMode);
+    });
+    grid.addEventListener("contextmenu", (ev) => {
+      const b = ev.target.closest("[data-i]"); if (!b) return;
+      ev.preventDefault(); act(+b.dataset.i, true);
+    });
+    grid.addEventListener("mousedown", (ev) => { if (ev.button === 0 && !over && ev.target.closest("[data-i]")) face("😮"); });
+    document.addEventListener("mouseup", () => { if (!over && $("#msFace")) face("🙂"); });
+    // touch: long-press flags
+    let press = 0, pressFlagged = 0, pressCell = -1;
+    grid.addEventListener("touchstart", (ev) => {
+      const b = ev.target.closest("[data-i]"); if (!b) return;
+      clearTimeout(press);
+      press = setTimeout(() => { pressFlagged = Date.now(); pressCell = +b.dataset.i; act(+b.dataset.i, true); if (navigator.vibrate) navigator.vibrate(25); }, 420);
+    }, { passive: true });
+    ["touchend", "touchmove", "touchcancel"].forEach(e => grid.addEventListener(e, () => clearTimeout(press), { passive: true }));
+    $("#msFace").addEventListener("click", newGame);
+    $("#msFlag").addEventListener("click", () => {
+      flagMode = !flagMode;
+      $("#msFlag").textContent = `🚩 Flag mode: ${flagMode ? "on" : "off"}`; $("#msFlag").setAttribute("aria-pressed", flagMode);
+      $("#msFlag").classList.toggle("on", flagMode);
+    });
+    soloStop = () => { clearInterval(timer); game++; over = true; };
+    newGame();
   }
 
   $("#soloTiles").addEventListener("click", (ev) => { const b = ev.target.closest("[data-solo]"); if (b) openSolo(b.dataset.solo); });
@@ -6355,7 +6551,7 @@
   // 🎂 Birthdays & work anniversaries · 🏆 Employee of the Month plaque · 🏅 achievement toasts
   // 📋 performance reviews · 📣 shout-out wall
   // =====================================================================
-  const SOLO_LABEL = { catcher: "Beer Catcher", typing: "Typing Race", word: "Daily Word" };
+  const SOLO_LABEL = { catcher: "Beer Catcher", typing: "Typing Race", word: "Daily Word", mines: "Minesweeper" };
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const two = (n) => String(n).padStart(2, "0");
   // Birthday pickers (month + day, no year)
@@ -7214,6 +7410,7 @@
   const closeInbox = () => { $("#inboxPanel").hidden = true; };
   $("#ideaBtn").addEventListener("click", () => openInbox("idea"));
   $("#bugBtn").addEventListener("click", () => openInbox("bug"));
+  document.querySelectorAll("[data-inbox]").forEach(b => b.addEventListener("click", () => { closeDrawer(); openInbox(b.dataset.inbox); }));
   $("#inboxClose").addEventListener("click", closeInbox);
   $("#inboxPanel").addEventListener("click", (ev) => { if (ev.target.id === "inboxPanel") closeInbox(); });
   $("#inboxText").addEventListener("input", () => $("#inboxCount").textContent = `${$("#inboxText").value.length}/1000`);

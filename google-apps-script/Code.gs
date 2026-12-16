@@ -41,7 +41,7 @@ var TEXT_COLS = {
 };
 
 // Bump this together with SCRIPT_VERSION in index.html. The page warns admins when they don't match.
-var SCRIPT_VERSION = "2026-12-15-speed";
+var SCRIPT_VERSION = "2026-12-15-mines";
 
 var SESSION_DAYS = 30;
 var CACHE_SECONDS = 21600; // the fast copy of the board lasts 6 hours; typing in the Sheet clears it right away (see onEdit)     // how long "stay logged in" lasts
@@ -636,7 +636,27 @@ function chat_(me, body) {
 
 // ---------- Solo games: Beer Catcher, Daily Word, Typing Race ----------
 // Scores live in the Scores tab: each person's best per game per day (Daily Word: one game a day).
-var SOLO_GAMES = ["catcher", "word", "typing"];
+// 💣 Minesweeper (shared with the page): the server hands out a seed; mines are laid out from it after the first click,
+// never under or next to it. The server rebuilds the same board to check that a win really cleared every safe square.
+var MINES = { cols: 12, rows: 12, n: 24 };
+function minesLayout(seed, first) {
+  var a = seed >>> 0, rnd = function () { // mulberry32
+    a = (a + 0x6D2B79F5) >>> 0; var t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  var C = MINES.cols, R = MINES.rows, fr = Math.floor(first / C), fc = first % C, spots = [], mine = [];
+  for (var i = 0; i < C * R; i++) {
+    mine.push(false);
+    if (Math.abs(Math.floor(i / C) - fr) > 1 || Math.abs(i % C - fc) > 1) spots.push(i);
+  }
+  for (var k = 0; k < MINES.n; k++) {
+    var j = k + Math.floor(rnd() * (spots.length - k)), x = spots[j];
+    spots[j] = spots[k]; spots[k] = x; mine[x] = true;
+  }
+  return mine;
+}
+var SOLO_GAMES = ["catcher", "word", "typing", "mines"];
 var SOLO_KEEP_DAYS = 120;   // older daily scores are dropped, except everyone's all-time best
 
 function loadScores_(fast) { return cached_("scores", fast, readScores_); }
@@ -687,10 +707,12 @@ function solo_(me, body) {
   if (cmd === "start") {
     var run = { who: me.who, game: game, t0: Date.now() };
     if (game === "typing") run.p = Math.floor(Math.random() * TYPING_TEXTS.length);
+    if (game === "mines") run.seed = Math.floor(Math.random() * 2147483647);
     var id = Utilities.getUuid().replace(/-/g, "");
     cache.put("run_" + id, JSON.stringify(run), 3600);
     out.run = id;
     if (game === "typing") out.text = TYPING_TEXTS[run.p];
+    if (game === "mines") out.seed = run.seed;
     return out;
   }
   if (cmd !== "finish") return { error: "bad request" };
@@ -709,6 +731,17 @@ function solo_(me, body) {
     // A generous ceiling on how fast points can come in, so an edited score is turned away.
     if (score < 0 || score > 8 * sec + 20) return { error: "That score doesn't add up, so it wasn't recorded." };
     detail = { sec: Math.round(Math.min(sec, Number(body.sec) || sec)) };
+  } else if (game === "mines") {
+    // Rebuild the board from the seed and the first click: every safe square must be open, and no mine.
+    var first = Math.floor(Number(body.first)), open = String(body.open || ""), N = MINES.cols * MINES.rows;
+    if (!(first >= 0 && first < N) || open.length !== N || !/^[01]+$/.test(open)) return { error: "That board doesn't add up, so it wasn't recorded." };
+    var mine = minesLayout(r.seed, first);
+    for (var q = 0; q < N; q++) if (mine[q] === (open.charAt(q) === "1")) return { error: "That board doesn't add up, so it wasn't recorded." };
+    var mms = Number(body.ms) || serverMs;
+    if (mms > serverMs + 1000) mms = serverMs; // the page's clock (it starts on the first click) can't beat the server's
+    if (mms < 4000) return { error: "Under 4 seconds? Not on this board. 🤖" };
+    score = Math.round(36000000 / mms); // faster = more points (60 seconds = 600)
+    detail = { ms: Math.round(mms) };
   } else { // typing
     var text = TYPING_TEXTS[r.p], typed = String(body.typed || "").slice(0, text.length + 20);
     if (typed.length < text.length) return { error: "Finish the whole passage to get a score." };
@@ -730,7 +763,7 @@ function solo_(me, body) {
 }
 
 // 🕹️ Weekly arcade champs: the first visit of a new week gives last week's winner of each solo game a gold star.
-var SOLO_NAMES = { catcher: "Beer Catcher", typing: "Typing Race", word: "Daily Word" };
+var SOLO_NAMES = { catcher: "Beer Catcher", typing: "Typing Race", word: "Daily Word", mines: "Minesweeper" };
 function weeklyChamps_() {
   var week = weekStart_(dayKey_(Date.now()));
   var cur = loadState_(true).settings.champs;
@@ -744,7 +777,7 @@ function weeklyChamps_() {
     var last = dayShift_(week, -7), alive = {}, list = [];
     s.employees.forEach(function (e) { alive[e.id] = e; });
     var rows = loadScores_().filter(function (x) { return alive[x.emp] && x.day >= last && x.day < week; });
-    ["catcher", "typing", "word"].forEach(function (g) {
+    ["catcher", "typing", "word", "mines"].forEach(function (g) {
       var by = {};
       rows.filter(function (x) { return x.game === g; }).forEach(function (x) {
         var b = by[x.emp];
@@ -758,7 +791,7 @@ function weeklyChamps_() {
       var e = alive[c.emp];
       e.gold++; tallyMonth(s, e.id, 1);
       s.feed.unshift({ t: Date.now(), by: "The Arcade",
-        msg: "⭐ " + e.name + " earned a gold star as " + SOLO_NAMES[c.game] + " champ of the week (" + c.score + (c.game === "typing" ? " WPM" : " points") + ")! 🕹️" });
+        msg: "⭐ " + e.name + " earned a gold star as " + SOLO_NAMES[c.game] + " champ of the week (" + (c.game === "mines" ? Math.round(360000 / c.score) / 10 + " seconds" : c.score + (c.game === "typing" ? " WPM" : " points")) + ")! 🕹️" });
     });
     s.feed = s.feed.slice(0, 200);
     s.settings.champs = { week: week, from: last, list: list };
@@ -812,7 +845,7 @@ function soloBoards_(who, employees) {
       .sort(function (a, b) { return b.score - a.score || a.t - b.t; }).slice(0, 10)
       .map(function (x) { return { id: x.emp, score: x.score, d: x.d, day: x.day }; });
   };
-  ["catcher", "typing"].forEach(function (g) {
+  ["catcher", "typing", "mines"].forEach(function (g) {
     var r = rows.filter(function (x) { return x.game === g; }), mine = r.filter(function (x) { return x.emp === who; });
     var best = function (l) { return l.reduce(function (m, x) { return Math.max(m, x.score); }, 0); };
     out[g] = { today: top(r.filter(function (x) { return x.day === today; })), week: top(r.filter(function (x) { return x.day >= week; })), all: top(r),
