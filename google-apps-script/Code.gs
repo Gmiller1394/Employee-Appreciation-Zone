@@ -41,7 +41,7 @@ var TEXT_COLS = {
 };
 
 // Bump this together with SCRIPT_VERSION in index.html. The page warns admins when they don't match.
-var SCRIPT_VERSION = "2026-12-15-games2";
+var SCRIPT_VERSION = "2026-12-15-bets";
 
 var SESSION_DAYS = 30;
 var CACHE_SECONDS = 21600; // the fast copy of the board lasts 6 hours; typing in the Sheet clears it right away (see onEdit)     // how long "stay logged in" lasts
@@ -68,7 +68,11 @@ function doPost(e) {
   var body;
   try { body = JSON.parse(e.postData.contents); } catch (err) { return json_({ error: "bad request" }); }
   try {
-    if (body.type === "login") { var res = login_(body); trafficLogin_(body, res); return json_(res); }
+    if (body.type === "login") {
+      var res = login_(body); trafficLogin_(body, res);
+      if (res.token && res.me) { res.away = seenGet_(res.me.id); seenTouch_(res.me.id); checkIn_(res.me.id); } // ✨ while you were away + 🔥 streak
+      return json_(res);
+    }
     if (body.type === "logout") {
       var out = session_(body.token);
       endSession_(body.token);
@@ -77,7 +81,10 @@ function doPost(e) {
     }
     // The login page pings this while you type, so Google is awake and the board is cached by the time you press Clock in.
     // It returns nothing from the board.
-    if (body.type === "warm") { loadState_(true); loadGames_(true); loadChat_(true); loadScores_(true); return json_({ ok: true }); }
+    if (body.type === "warm") {
+      var ws = loadState_(true); loadGames_(true); loadChat_(true); loadScores_(true);
+      return json_({ ok: true, theme: ws.settings.theme || "default", lead: ws.settings.lead }); // the login screen wears the site's theme
+    }
 
     var me = session_(body.token);
     if (!me) return json_({ error: "login" });
@@ -85,7 +92,11 @@ function doPost(e) {
       case "sync":
         if (body.visit) logVisit_(me, body.device); // first refresh after the page opens = one visit
         weeklyChamps_();
-        return json_(reply_(me, loadState_(true)));
+        var away = body.away ? seenGet_(me.who) : null;
+        seenTouch_(me.who); checkIn_(me.who);
+        var out = reply_(me, loadState_(true));
+        if (body.away) out.away = away;
+        return json_(out);
       case "setPin": return json_(setPin_(me, body));
       case "op": return json_(op_(me, body.action));
       case "admin": return json_(admin_(me, body));
@@ -119,6 +130,8 @@ function op_(me, action) {
     });
     if (action.op === "foundEgg") action.who = me.who;
     if (action.op === "addShout") { action.from = me.who; if (action.shout) action.shout.t = Date.now(); }
+    if (action.op === "betPlace") action.who = me.who; // you can only bet your own stars
+    if (action.op === "betOpen") action.by = me.who;
     var denied = permissionProblem_(me, action, state);
     if (denied) return { error: "forbidden", message: denied };
     if (action.op === "addEmployee" || action.op === "editEmployee") {
@@ -166,6 +179,31 @@ function permissionProblem_(me, action, state) {
       return me.stars ? "" : "Only the admin or a star giver can change the game star limit.";
     case "setGamesOff":
       return me.admin ? "" : "Only the admin can turn games on and off.";
+    case "setAway":
+      return me.admin ? "" : "Only the admin can turn the While you were away card on or off.";
+    case "setBets":
+      return me.admin ? "" : "Only the admin can turn ping pong betting on or off.";
+    case "betOpen":
+      return state.settings.betsOff ? "Ping pong betting is turned off." : "";
+    case "betPlace": {
+      if (me.admin) return "The admin login can't bet. It has no stars to lose!";
+      if (state.settings.betsOff) return "Ping pong betting is turned off.";
+      var bq = (state.settings.bets || []).filter(function (x) { return x.id === String(action.id); })[0];
+      var bme = state.employees.filter(function (x) { return x.id === self; })[0], bn = Math.floor(Number(action.n) || 0);
+      if (!bq || bq.status !== "open") return "Betting on that match is closed.";
+      if (bq.wagers.some(function (w) { return w.who === self; })) return "You already have a bet on this match.";
+      if ((self === bq.a && action.side !== "a") || (self === bq.b && action.side !== "b")) return "Nice try. Players can only bet on themselves.";
+      if (!(bn >= 1 && bn <= 3)) return "Bets are 1 to 3 gold stars.";
+      if (!bme || bme.gold < bn) return "You don't have that many gold stars to bet.";
+      return "";
+    }
+    case "betLock": case "betSettle": case "betCancel": {
+      var bx = (state.settings.bets || []).filter(function (x) { return x.id === String(action.id); })[0];
+      if (!bx) return "That bet doesn't exist anymore.";
+      if (me.admin || me.stars || self === bx.a || self === bx.b) return "";
+      if (action.op === "betCancel" && self === bx.by && !bx.wagers.length) return ""; // you opened it and nobody has bet yet
+      return "Only the two players, a star giver or the admin can do that.";
+    }
     case "setStarRule":
       return me.admin ? "" : "Only an admin can change who gives out stars.";
     case "setAvatar":
@@ -371,6 +409,49 @@ function reply_(me, state) {
     me: { id: me.who, name: name, admin: me.admin, stars: !!me.stars, mustChange: me.mustChange } };
   hi5Notes_(me.who, out);
   return out;
+}
+
+// ✨ When did this person last look at the site? (for "While you were away"). Kept in the fast cache,
+// and written to the script's properties at most every 5 minutes so it survives a quiet weekend.
+function seenGet_(who) {
+  var c = CacheService.getScriptCache().get("seenc_" + who);
+  return Number(c || PropertiesService.getScriptProperties().getProperty("seen_" + who) || 0);
+}
+function seenTouch_(who) {
+  var c = CacheService.getScriptCache(), now = Date.now();
+  c.put("seenc_" + who, String(now), 21600);
+  if (!c.get("seenw_" + who)) { PropertiesService.getScriptProperties().setProperty("seen_" + who, String(now)); c.put("seenw_" + who, "1", 300); }
+}
+
+// 🔥 Daily check-in streaks: one check-in per workday (Mon–Fri). Weekends don't count and don't break it.
+// A gold star at 5, 10, 25, 50 and 100 workdays in a row.
+var STREAK_BONUS = [5, 10, 25, 50, 100];
+function checkIn_(who) {
+  if (!who || who === "admin") return;
+  var c = CacheService.getScriptCache(), day = dayKey_(Date.now()), key = "chk_" + who + "_" + day;
+  if (c.get(key)) return; // already counted today (the usual case: no lock, no Sheet write)
+  var dow = Number(Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "u")); // 1 = Monday … 7 = Sunday
+  if (dow >= 6) { c.put(key, "1", 86400); return; }
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(4000)) return; // busy: the next refresh will do it
+  HOLDING_LOCK_ = true;
+  try {
+    var s = loadState_(), e = s.employees.filter(function (x) { return x.id === who; })[0];
+    if (!e) return;
+    var all = s.settings.streaks && typeof s.settings.streaks === "object" ? s.settings.streaks : {};
+    var r = all[who] || { last: "", n: 0, best: 0 };
+    if (r.last !== day) {
+      var prev = dayShift_(day, dow === 1 ? -3 : -1); // Monday follows Friday
+      r.n = r.last === prev ? r.n + 1 : 1; r.last = day; r.best = Math.max(r.best || 0, r.n);
+      if (STREAK_BONUS.indexOf(r.n) >= 0) {
+        e.gold++; tallyMonth(s, e.id, 1);
+        s.feed.unshift({ t: Date.now(), by: "The Time Clock", msg: "🔥 " + e.name + " checked in " + r.n + " workdays in a row and earned a gold star ⭐!" });
+      }
+      all[who] = r; s.settings.streaks = all;
+      saveState_(s);
+    }
+    c.put(key, "1", 86400);
+  } finally { HOLDING_LOCK_ = false; lock.releaseLock(); }
 }
 
 // 📥 Suggestion Box and Bug Finder. Anyone logged in can send one; only the admin login can read them.
@@ -1170,11 +1251,13 @@ function readState_() {
     if (String(r.key) === "awards") { try { var aw = JSON.parse(String(r.value)); if (aw && typeof aw === "object") settings.awards = aw; } catch (e) {} }
     if (String(r.key) === "rewards") { try { settings.rewards = cleanRewards(JSON.parse(String(r.value))); } catch (e) {} }
     if (String(r.key) === "eotmOff") settings.eotmOff = String(r.value) === "true";
+    if (String(r.key) === "awayOff") settings.awayOff = String(r.value) === "true";
+    if (String(r.key) === "betsOff") settings.betsOff = String(r.value) === "true";
     if (String(r.key) === "adminStars") settings.adminStars = String(r.value) === "true";
     if (String(r.key) === "promo") { try { settings.promo = cleanPromo(JSON.parse(String(r.value))); } catch (e) {} }
     if (String(r.key) === "gamesOff") { try { var go = JSON.parse(String(r.value)); if (Array.isArray(go)) settings.gamesOff = go; } catch (e) {} }
     if (String(r.key) === "gameCap") { try { settings.gameCap = cleanCap(JSON.parse(String(r.value))); } catch (e) {} }
-    ["months", "champs", "shouts", "eggs", "gameStars"].forEach(function (k) {
+    ["months", "champs", "shouts", "eggs", "gameStars", "streaks", "bets"].forEach(function (k) {
       if (String(r.key) === k) { try { var v = JSON.parse(String(r.value)); if (v && typeof v === "object") settings[k] = v; } catch (e) {} }
     });
   });
@@ -1214,12 +1297,14 @@ function saveState_(s) {
     { key: "rewards", value: JSON.stringify(rewards(s)) },
     { key: "promo", value: JSON.stringify(promo(s)) },
     { key: "eotmOff", value: s.settings && s.settings.eotmOff ? "true" : "false" },
+    { key: "awayOff", value: s.settings && s.settings.awayOff ? "true" : "false" },
+    { key: "betsOff", value: s.settings && s.settings.betsOff ? "true" : "false" },
     { key: "adminStars", value: s.settings && s.settings.adminStars ? "true" : "false" }];
   // award history: only saved once it exists, so awards held before it began are labelled that way
   if (s.settings && s.settings.awards) settingRows.push({ key: "awards", value: JSON.stringify(s.settings.awards) });
   if (s.settings && Array.isArray(s.settings.gamesOff)) settingRows.push({ key: "gamesOff", value: JSON.stringify(s.settings.gamesOff) });
   if (s.settings && s.settings.gameCap) settingRows.push({ key: "gameCap", value: JSON.stringify(cleanCap(s.settings.gameCap)) });
-  ["months", "champs", "shouts", "eggs", "gameStars"].forEach(function (k) {
+  ["months", "champs", "shouts", "eggs", "gameStars", "streaks", "bets"].forEach(function (k) {
     if (s.settings && s.settings[k]) settingRows.push({ key: k, value: JSON.stringify(s.settings[k]) });
   });
   writeSheet_("Settings", settingRows);
@@ -1476,6 +1561,71 @@ function applyOp(s, op) {
     case "setEotm": // show or hide the Employee of the Month plaque
       s.settings.eotmOff = op.on === false;
       break;
+    // 🎰 Ping pong betting. Stars are held while a bet is open; when the winner is logged, the winners split the whole pot
+    // in proportion to what they put in. If nobody bet on one of the sides, everyone gets their stars back.
+    case "betOpen": {
+      var bo = op.bet || {}, bA = String(bo.a || ""), bB = String(bo.b || ""), bAll = s.settings.bets || [];
+      var bLive = bAll.filter(function (x) { return x.status === "open" || x.status === "locked"; });
+      if (!s.settings.betsOff && bo.id && bA !== bB && find(bA) && find(bB) && bLive.length < 10 && !bAll.some(function (x) { return x.id === String(bo.id); }))
+        s.settings.bets = [{ id: str(bo.id, 20), t: Number(bo.t) || Date.now(), by: str(op.by, 20), a: bA, b: bB, status: "open", wagers: [] }].concat(bAll).slice(0, 30);
+      break;
+    }
+    case "betPlace": {
+      var bp = (s.settings.bets || []).filter(function (x) { return x.id === String(op.id); })[0];
+      var bWho = String(op.who || ""), bE = find(bWho), bN = Math.floor(Number(op.n) || 0);
+      if (bp && bp.status === "open" && !s.settings.betsOff && bE && bN >= 1 && bN <= 3 && bE.gold >= bN && (op.side === "a" || op.side === "b") &&
+          !bp.wagers.some(function (w) { return w.who === bWho; }) && !(bWho === bp.a && op.side !== "a") && !(bWho === bp.b && op.side !== "b")) {
+        bE.gold -= bN; bp.wagers.push({ who: bWho, side: op.side, n: bN });
+      }
+      break;
+    }
+    case "betLock": {
+      var bl = (s.settings.bets || []).filter(function (x) { return x.id === String(op.id); })[0];
+      if (bl && bl.status === "open") bl.status = "locked";
+      break;
+    }
+    case "betSettle": {
+      var bs = (s.settings.bets || []).filter(function (x) { return x.id === String(op.id); })[0];
+      if (bs && (bs.status === "open" || bs.status === "locked") && (op.side === "a" || op.side === "b")) {
+        bs.status = "done"; bs.winner = op.side; bs.done = Number(op.t) || Date.now();
+        var pot = 0, onWin = 0;
+        bs.wagers.forEach(function (w) { pot += w.n; if (w.side === op.side) onWin += w.n; });
+        if (!onWin || onWin === pot) bs.wagers.forEach(function (w) { w.won = w.n; }); // no one to win from: stars back
+        else {
+          var paid = 0, top = null;
+          bs.wagers.forEach(function (w) {
+            if (w.side !== op.side) { w.won = 0; return; }
+            w.won = Math.floor(w.n * pot / onWin); paid += w.won;
+            if (!top || w.n > top.n) top = w;
+          });
+          if (top) top.won += pot - paid; // leftover from rounding
+        }
+        bs.wagers.forEach(function (w) { var we = find(w.who); if (we && w.won) we.gold += w.won; });
+        var bm = op.match || {}, bWin = op.side === "a" ? bs.a : bs.b, bLose = op.side === "a" ? bs.b : bs.a;
+        if (bm.id && find(bWin) && find(bLose) && !s.matches.some(function (x) { return x.id === String(bm.id); })) // also goes on the leaderboard
+          s.matches.push({ id: str(bm.id, 20), t: Number(bm.t) || Date.now(), type: "singles", w: [bWin], l: [bLose], ws: str(bm.ws, 4), ls: str(bm.ls, 4) });
+      }
+      break;
+    }
+    case "betCancel": {
+      var bc = (s.settings.bets || []).filter(function (x) { return x.id === String(op.id); })[0];
+      if (bc && (bc.status === "open" || bc.status === "locked")) {
+        bc.status = "void"; bc.done = Number(op.t) || Date.now();
+        bc.wagers.forEach(function (w) { var we = find(w.who); w.won = w.n; if (we) we.gold += w.n; });
+      }
+      break;
+    }
+    case "setBets": // 🎰 the admin turns betting on or off (turning it off calls off open bets and gives the stars back)
+      s.settings.betsOff = op.on === false;
+      if (s.settings.betsOff) (s.settings.bets || []).forEach(function (x) {
+        if (x.status !== "open" && x.status !== "locked") return;
+        x.status = "void"; x.done = Number(op.t) || Date.now();
+        x.wagers.forEach(function (w) { var we = find(w.who); w.won = w.n; if (we) we.gold += w.n; });
+      });
+      break;
+    case "setAway": // ✨ the "While you were away" card on or off for everyone
+      s.settings.awayOff = op.on === false;
+      break;
     case "setGamesOff": // 🎮 the admin turns games on and off
       s.settings.gamesOff = (Array.isArray(op.off) ? op.off : []).map(String).filter(function (k, i, a) { return ALL_GAMES.indexOf(k) >= 0 && a.indexOf(k) === i; });
       break;
@@ -1567,7 +1717,11 @@ function applyOp(s, op) {
         if (n.settings && n.settings.gameCap) s.settings.gameCap = cleanCap(n.settings.gameCap);
         if (n.settings && Array.isArray(n.settings.gamesOff)) s.settings.gamesOff = n.settings.gamesOff.map(String).filter(function (k) { return ALL_GAMES.indexOf(k) >= 0; });
         if (n.settings && n.settings.gameStars && typeof n.settings.gameStars === "object") s.settings.gameStars = n.settings.gameStars;
+        if (n.settings && n.settings.streaks && typeof n.settings.streaks === "object") s.settings.streaks = n.settings.streaks;
         if (n.settings && n.settings.eotmOff === true) s.settings.eotmOff = true;
+        if (n.settings && n.settings.awayOff === true) s.settings.awayOff = true;
+        if (n.settings && n.settings.betsOff === true) s.settings.betsOff = true;
+        if (n.settings && Array.isArray(n.settings.bets)) s.settings.bets = n.settings.bets;
         if (n.settings && n.settings.adminStars === true) s.settings.adminStars = true;
       }
       break;

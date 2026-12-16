@@ -1648,6 +1648,56 @@
   .fx-box { z-index: 1; position: absolute; width: 220px; height: 170px; filter: drop-shadow(0 10px 14px rgba(0,0,0,.3)); transform-origin: 50% 100%; }
   .fx-thunk { position: absolute; transform: translate(-50%,0); font: 800 20px/1 Arial, sans-serif; color: #7a5230; animation: fxPop .55s ease-out both; }
   @keyframes fxPop { 0% { opacity: 0; scale: .4; } 40% { opacity: 1; scale: 1.15; } 100% { opacity: 1; scale: 1; } }
+  /* 🎰 ping pong betting */
+  .bet-new { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .bet-new select { flex: 1; min-width: 120px; }
+  .bet-new .x, .bet-sides .x { font-weight: 900; color: var(--muted); font-size: 13px; }
+  .bet-match { border: 2px solid #e5d7b9; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; background: #fffdf6; }
+  .bet-match.locked { border-color: #e0b94a; }
+  .bet-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 13px; font-weight: bold; color: var(--muted); margin-bottom: 8px; }
+  .bet-mine { color: #2c8a3c; }
+  .bet-sides { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
+  .bet-side { text-align: center; padding: 8px 6px; border-radius: 8px; background: #fff; border: 1px solid #eadfca; }
+  .bet-side.won { background: #e9f7ec; border-color: #7bb88f; }
+  .bet-pot { font-size: 20px; font-weight: 900; margin: 4px 0 2px; }
+  .bet-pot small, .bet-who { font-size: 12px; color: var(--muted); font-weight: normal; }
+  .bet-btns { display: flex; gap: 4px; justify-content: center; margin-top: 6px; }
+  .bet-btns .btn { padding: 3px 9px; }
+  .bet-run { display: flex; gap: 6px; align-items: center; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+  .bet-run input { width: 54px; text-align: center; }
+  .bet-past-h { margin: 12px 0 4px; font-size: 14px; }
+  .bet-past { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+  .bet-past li { padding: 4px 0; border-top: 1px dashed #e5d7b9; }
+  /* ✨ while you were away */
+  .away-card { width: min(460px, 100%); position: relative; }
+  .away-card h2 { margin: 0 34px 2px 0; }
+  .away-card .note { margin: 0 0 10px; }
+  .away-mine { display: flex; gap: 10px; align-items: center; background: #fff3cf; border: 1px solid #f0d98a; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; font-size: 22px; }
+  .away-mine span { font-size: 15px; } .away-mine small { display: block; color: var(--muted); font-size: 12.5px; }
+  .away-list { list-style: none; margin: 0; padding: 0; }
+  .away-list li + li { border-top: 1px dashed #e5d7b9; }
+  .away-list button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 4px; border: 0; background: none; font: inherit; font-size: 15px; text-align: left; cursor: pointer; border-radius: 6px; color: inherit; }
+  .away-list button:hover { background: #f6efdf; }
+  .away-list .ai { font-size: 20px; width: 28px; text-align: center; flex: none; }
+  .away-list .at { flex: 1; } .away-list .muted { color: var(--muted); }
+  .away-list .ar { color: var(--muted); font-size: 20px; }
+  .away-btns { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  nav.tabs button.has-new::after, #drawerNav button.has-new::after { content: "✨ New"; margin-left: 6px; font-size: 10.5px; font-weight: 800; padding: 1px 6px; border-radius: 8px;
+    background: #ffd23f; color: #5a3d00; vertical-align: 2px; }
+  /* 🔄 update banner */
+  .update-bar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 9500; background: var(--ink); color: var(--paper); padding: 10px 14px;
+    border-radius: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.3); font-size: 14px; display: flex; gap: 10px; align-items: center; }
+  .update-bar[hidden] { display: none; }
+  /* 🔥 check-in streak on cards */
+  .pf-streak { font-family: system-ui, sans-serif; font-size: 13px; vertical-align: 4px; margin-left: 4px; }
+  .pf-streak.off { color: var(--muted); background: #efe6d2; }
+  .ci-streak { font-size: 12px; font-weight: 800; color: #c8312a; background: #ffe6d9; border-radius: 8px; padding: 1px 6px; vertical-align: 2px; white-space: nowrap; }
+  /* the login screen wears the theme */
+  body[class*="theme-"] .splash { background: inherit; background-attachment: fixed; }
+  .splash-fx { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+  .splash-fx span { position: absolute; top: -8vh; animation: fx-fall linear infinite; will-change: transform; line-height: 1; }
+  @media (prefers-reduced-motion: reduce) { .splash-fx { display: none; } }
+  .splash .timecard { z-index: 1; }
   /* 💡🐞 inbox */
   #inboxPanel .card { width: min(560px, 100%); }
   #inboxText { width: 100%; box-sizing: border-box; font: inherit; padding: 10px 12px; border: 2px solid #d8c9a8; border-radius: 6px; resize: vertical; min-height: 110px; }
@@ -1770,6 +1820,7 @@
 </div>
 <!-- LOGIN -->
 <div class="splash" id="splash" hidden>
+  <div class="splash-fx" id="splashFx" aria-hidden="true"></div>
   <div class="timecard">
     <span class="pin"></span>
     <form id="loginForm" autocomplete="on">
@@ -1854,6 +1905,20 @@
     </form>
   </div>
 </div>
+<!-- ✨ While you were away -->
+<div class="modal" id="awayPanel" hidden>
+  <div class="card away-card" role="dialog" aria-labelledby="awayTitle">
+    <button class="btn ghost close" id="awayClose" title="Close" type="button">✕</button>
+    <h2 id="awayTitle">✨ While you were away</h2>
+    <p class="note" id="awaySince"></p>
+    <div id="awayMine"></div>
+    <ul class="away-list" id="awayList"></ul>
+    <p class="note" id="awayMore"></p>
+    <div class="away-btns"><button class="btn ghost" type="button" id="awayFeed">📜 See the full feed</button><button class="btn green" type="button" id="awayOk">Got it</button></div>
+  </div>
+</div>
+<!-- 🔄 a newer version of the page is out -->
+<div class="update-bar" id="updateBar" hidden>✨ A new version of the site is ready. <button class="btn mini" type="button" id="updateNow">Refresh</button></div>
 <div class="modal" id="promoPanel" hidden>
   <div class="card" style="position:relative">
     <button class="btn ghost close" id="promoClose" title="Close">✕</button>
@@ -2045,6 +2110,14 @@
             <span class="note" style="margin:0 auto 0 0">Higher score wins. Ties aren't allowed.</span>
             <button class="btn red" id="recordMatch">Record Result</button>
           </div>
+        </div>
+        <div class="card bet-card" id="betCard" style="margin-bottom:22px" hidden>
+          <h2>🎰 Place Your Bets</h2>
+          <p class="note" style="margin-top:0">Bet 1–3 of your gold stars on a match before it's played. Winners split the whole pot by how much they put in.
+            Players can only bet on themselves. If nobody bets against you, everyone gets their stars back.</p>
+          <div class="bet-new"><select id="betA" aria-label="Player 1"></select><span class="x">VS</span><select id="betB" aria-label="Player 2"></select>
+            <button class="btn red" type="button" id="betOpenBtn">Open betting</button></div>
+          <div id="betList"></div>
         </div>
         <div class="card">
           <h2>Recent Matches</h2>
@@ -2367,12 +2440,15 @@
   // =====================================================================
   // GOOGLE SHEETS SYNC: paste your Apps Script Web App URL between the quotes.
   // See README.md for setup. Leave it "" to save in this browser only.
-  const API_URL = "https://script.google.com/macros/s/AKfycbxbmTcRNLWsgamVaRi_3LvVat7NiOf1Ic0USvjGPPX-xnMkrV4buDv5G-BTGsVPh8c5/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbzNTpbRHr2yJwrSA38Xa1oBMMGPtY0iX19TTsiIML9LlsjQrbOAkZlZ91tROosGfX8q/exec";
   // =====================================================================
 
   const KEY = "employee-appreciation-zone-v1";
   // Must match SCRIPT_VERSION in google-apps-script/Code.gs. If it doesn't, admins see a warning to redeploy.
-  const SCRIPT_VERSION = "2026-12-15-games2";
+  const SCRIPT_VERSION = "2026-12-15-bets";
+  // every game the admin can turn on and off (defined up here: the saved board is read before the rest of the page runs)
+  var ALL_GAMES = ["catcher", "word", "typing", "mines", "snake", "whack", "dodger", "chess", "bs", "race", "ttt", "c4", "rps"];
+  const PAGE_BUILD = "20261216-040448"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
 
   // ===== Shared update logic (identical copy in index.html and google-apps-script/Code.gs) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -2620,6 +2696,71 @@
       case "setEotm": // show or hide the Employee of the Month plaque
         s.settings.eotmOff = op.on === false;
         break;
+      // 🎰 Ping pong betting. Stars are held while a bet is open; when the winner is logged, the winners split the whole pot
+      // in proportion to what they put in. If nobody bet on one of the sides, everyone gets their stars back.
+      case "betOpen": {
+        var bo = op.bet || {}, bA = String(bo.a || ""), bB = String(bo.b || ""), bAll = s.settings.bets || [];
+        var bLive = bAll.filter(function (x) { return x.status === "open" || x.status === "locked"; });
+        if (!s.settings.betsOff && bo.id && bA !== bB && find(bA) && find(bB) && bLive.length < 10 && !bAll.some(function (x) { return x.id === String(bo.id); }))
+          s.settings.bets = [{ id: str(bo.id, 20), t: Number(bo.t) || Date.now(), by: str(op.by, 20), a: bA, b: bB, status: "open", wagers: [] }].concat(bAll).slice(0, 30);
+        break;
+      }
+      case "betPlace": {
+        var bp = (s.settings.bets || []).filter(function (x) { return x.id === String(op.id); })[0];
+        var bWho = String(op.who || ""), bE = find(bWho), bN = Math.floor(Number(op.n) || 0);
+        if (bp && bp.status === "open" && !s.settings.betsOff && bE && bN >= 1 && bN <= 3 && bE.gold >= bN && (op.side === "a" || op.side === "b") &&
+            !bp.wagers.some(function (w) { return w.who === bWho; }) && !(bWho === bp.a && op.side !== "a") && !(bWho === bp.b && op.side !== "b")) {
+          bE.gold -= bN; bp.wagers.push({ who: bWho, side: op.side, n: bN });
+        }
+        break;
+      }
+      case "betLock": {
+        var bl = (s.settings.bets || []).filter(function (x) { return x.id === String(op.id); })[0];
+        if (bl && bl.status === "open") bl.status = "locked";
+        break;
+      }
+      case "betSettle": {
+        var bs = (s.settings.bets || []).filter(function (x) { return x.id === String(op.id); })[0];
+        if (bs && (bs.status === "open" || bs.status === "locked") && (op.side === "a" || op.side === "b")) {
+          bs.status = "done"; bs.winner = op.side; bs.done = Number(op.t) || Date.now();
+          var pot = 0, onWin = 0;
+          bs.wagers.forEach(function (w) { pot += w.n; if (w.side === op.side) onWin += w.n; });
+          if (!onWin || onWin === pot) bs.wagers.forEach(function (w) { w.won = w.n; }); // no one to win from: stars back
+          else {
+            var paid = 0, top = null;
+            bs.wagers.forEach(function (w) {
+              if (w.side !== op.side) { w.won = 0; return; }
+              w.won = Math.floor(w.n * pot / onWin); paid += w.won;
+              if (!top || w.n > top.n) top = w;
+            });
+            if (top) top.won += pot - paid; // leftover from rounding
+          }
+          bs.wagers.forEach(function (w) { var we = find(w.who); if (we && w.won) we.gold += w.won; });
+          var bm = op.match || {}, bWin = op.side === "a" ? bs.a : bs.b, bLose = op.side === "a" ? bs.b : bs.a;
+          if (bm.id && find(bWin) && find(bLose) && !s.matches.some(function (x) { return x.id === String(bm.id); })) // also goes on the leaderboard
+            s.matches.push({ id: str(bm.id, 20), t: Number(bm.t) || Date.now(), type: "singles", w: [bWin], l: [bLose], ws: str(bm.ws, 4), ls: str(bm.ls, 4) });
+        }
+        break;
+      }
+      case "betCancel": {
+        var bc = (s.settings.bets || []).filter(function (x) { return x.id === String(op.id); })[0];
+        if (bc && (bc.status === "open" || bc.status === "locked")) {
+          bc.status = "void"; bc.done = Number(op.t) || Date.now();
+          bc.wagers.forEach(function (w) { var we = find(w.who); w.won = w.n; if (we) we.gold += w.n; });
+        }
+        break;
+      }
+      case "setBets": // 🎰 the admin turns betting on or off (turning it off calls off open bets and gives the stars back)
+        s.settings.betsOff = op.on === false;
+        if (s.settings.betsOff) (s.settings.bets || []).forEach(function (x) {
+          if (x.status !== "open" && x.status !== "locked") return;
+          x.status = "void"; x.done = Number(op.t) || Date.now();
+          x.wagers.forEach(function (w) { var we = find(w.who); w.won = w.n; if (we) we.gold += w.n; });
+        });
+        break;
+      case "setAway": // ✨ the "While you were away" card on or off for everyone
+        s.settings.awayOff = op.on === false;
+        break;
       case "setGamesOff": // 🎮 the admin turns games on and off
         s.settings.gamesOff = (Array.isArray(op.off) ? op.off : []).map(String).filter(function (k, i, a) { return ALL_GAMES.indexOf(k) >= 0 && a.indexOf(k) === i; });
         break;
@@ -2711,7 +2852,11 @@
           if (n.settings && n.settings.gameCap) s.settings.gameCap = cleanCap(n.settings.gameCap);
           if (n.settings && Array.isArray(n.settings.gamesOff)) s.settings.gamesOff = n.settings.gamesOff.map(String).filter(function (k) { return ALL_GAMES.indexOf(k) >= 0; });
           if (n.settings && n.settings.gameStars && typeof n.settings.gameStars === "object") s.settings.gameStars = n.settings.gameStars;
+          if (n.settings && n.settings.streaks && typeof n.settings.streaks === "object") s.settings.streaks = n.settings.streaks;
           if (n.settings && n.settings.eotmOff === true) s.settings.eotmOff = true;
+          if (n.settings && n.settings.awayOff === true) s.settings.awayOff = true;
+          if (n.settings && n.settings.betsOff === true) s.settings.betsOff = true;
+          if (n.settings && Array.isArray(n.settings.bets)) s.settings.bets = n.settings.bets;
           if (n.settings && n.settings.adminStars === true) s.settings.adminStars = true;
         }
         break;
@@ -2845,7 +2990,8 @@
     if (res.me) { me = res.me; document.body.classList.toggle("is-admin", !!me.admin); rememberMe(); }
     if (res.online) online = res.online;
     if (res.arcade) setCounts(res.arcade);
-    if (res.chat) setChatUnread(res.chat);
+    if (res.chat) { setChatUnread(res.chat); lastUnread = res.chat; }
+    if (typeof res.away === "number") queueAway(res.away);
     takeHi5(res);
     checkScriptVersion(res);
     renderUserbar();
@@ -2894,7 +3040,7 @@
   async function refresh(force) {
     if (!API_URL || !token || (pending && !force)) return;
     try {
-      const res = await api(visitSent ? { type: "sync" } : { type: "sync", visit: true, device: deviceType() });
+      const res = await api(visitSent ? { type: "sync" } : { type: "sync", visit: true, device: deviceType(), away: true });
       visitSent = true;
       if (res.error === "login") return signedOut("Your login expired. Please clock in again.");
       if (res.error) throw new Error(res.error);
@@ -3172,7 +3318,12 @@
   function warmUp() {
     if (!API_URL || Date.now() - lastWarm < 120000) return;
     lastWarm = Date.now();
-    fetch(API_URL, { method: "POST", body: JSON.stringify({ type: "warm" }) }).catch(() => {});
+    fetch(API_URL, { method: "POST", body: JSON.stringify({ type: "warm" }) }).then(r => r.json()).then(res => {
+      // dress the login screen in the site's current theme (it isn't secret)
+      if (me || !res || !res.theme) return;
+      state.settings = { ...(state.settings || {}), theme: res.theme, lead: res.lead };
+      applyTheme(effectiveTheme());
+    }).catch(() => {});
   }
   ["#loginName", "#loginPin"].forEach(sel => $(sel).addEventListener("focus", warmUp));
 
@@ -3251,7 +3402,7 @@
     btn.disabled = true; btn.textContent = "Clocking in…"; err.textContent = "";
     const slow = setTimeout(() => { btn.textContent = "Waking up the time clock…"; }, 3500);
     try {
-      const res = await api({ type: "login", name, pin, device: deviceType() });
+      const res = await api({ type: "login", name, pin, device: deviceType(), away: true });
       visitSent = true; // the login itself counts as this visit
       // Wrong name / wrong PIN / locked: play the rejected badge swipe, then leave the joke on the card.
       const denied = async (kind, joke, hint, field) => {
@@ -3738,6 +3889,7 @@
   }
 
   function renderPong() {
+    renderBets();
     const opts = state.employees.map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join("");
     ["winner", "winner2", "loser", "loser2"].forEach((id, i) => {
       const sel = document.getElementById(id), v = sel.value;
@@ -4081,6 +4233,11 @@
     $("#pfAvatar").title = e && !other ? "Change your photo" : "";
     $("#pfPhotoBtn").hidden = !e; $("#pfPhotoRemove").hidden = !(e && e.avatar);
     $("#pfName").textContent = other ? e.name : me.name;
+    if (e && API_URL) { // 🔥 check-in streak, right next to the name
+      const st = streakOf(e.id);
+      if (st.n) $("#pfName").insertAdjacentHTML("beforeend", ` <span class="ci-streak pf-streak" title="Checked in ${st.n} workday${st.n === 1 ? "" : "s"} in a row${st.best > st.n ? ` (best: ${st.best})` : ""}">🔥 ${st.n}-day streak</span>`);
+      else if (st.best) $("#pfName").insertAdjacentHTML("beforeend", ` <span class="ci-streak pf-streak off" title="No streak right now. Best: ${st.best} workdays. Check in tomorrow to start a new one!">🔥 best ${st.best}</span>`);
+    }
     $("#pfTitle").textContent = !other && me.id === "admin" ? "Built-in admin account" : (e && e.title) || "Valued Team Member";
     if (e && e.manager) $("#pfTitle").insertAdjacentHTML("beforeend", mgrBadge(e));
     if (me.admin) fillRenameBar();
@@ -4120,6 +4277,8 @@
           <h3 class="section-title tf-head">📥 Inbox <span class="tf-updated" id="inboxCounts"></span>
             <button class="tf-refresh" id="inboxRefresh" title="Check for new ones"><span class="ic">↻</span> Refresh</button></h3>
           <div class="card" id="inboxBody"><div class="empty-state">Loading…</div></div>
+          <h3 class="section-title">⚙️ Site Features <small style="font-size:13px; font-weight:normal">Turn features on and off for everyone.</small></h3>
+          <div class="card" id="featuresAdmin"></div>
           <h3 class="section-title">🎮 Games <small style="font-size:13px; font-weight:normal">Turn games on and off for everyone. Games already in progress can still be finished.</small></h3>
           <div class="card" id="gamesAdmin"></div>
           <h3 class="section-title">🥚 Easter Eggs <small style="font-size:13px; font-weight:normal">Hidden surprises, how to trigger them, and who's found each one. Only you can see this.</small></h3>
@@ -4127,7 +4286,7 @@
         if (trafficData) renderTraffic(trafficData);
         if (inboxItems) renderInbox();
       }
-      renderEggAdmin(); renderGamesAdmin();
+      renderEggAdmin(); renderGamesAdmin(); renderFeaturesAdmin();
       if (!inboxItems || Date.now() - inboxAt > 60000) loadInbox();
       if (!trafficData || Date.now() - trafficAt > 60000) loadTraffic();
       return;
@@ -5839,7 +5998,6 @@
   // 💣 Minesweeper (shared with the page): the server hands out a seed; mines are laid out from it after the first click,
   // never under or next to it. The server rebuilds the same board to check that a win really cleared every safe square.
   // 🎮 Every game the admin can turn on and off (shared with the page). Until the admin picks, the three old games stay off.
-  var ALL_GAMES = ["catcher", "word", "typing", "mines", "snake", "whack", "dodger", "chess", "bs", "race", "ttt", "c4", "rps"];
   function gamesOffList(s) {
     var off = s && s.settings && s.settings.gamesOff;
     return Array.isArray(off) ? off : ["ttt", "c4", "rps"];
@@ -6788,6 +6946,7 @@
     // falling snow / petals / bats
     const fx = $("#fx");
     fx.innerHTML = "";
+    const sfx = $("#splashFx"); if (sfx) sfx.innerHTML = "";
     if (m.fx) {
       for (let k = 0; k < m.fx.n; k++) {
         const s = document.createElement("span");
@@ -6798,6 +6957,7 @@
         fx.appendChild(s);
       }
     }
+    if (sfx) sfx.innerHTML = fx.innerHTML; // the same snow / petals / bats on the login screen
     // extra decorations
     const decor = { snow: '<div class="drift"></div>', easter: '<div class="grass">🌷🐣🌼🥚🌷🐰🌸🥚🌼🐣🌷🥚🌼🐰🌷🐣🌸🥚🌷🐣🌼🥚</div>',
       halloween: '<div class="web l">🕸️</div><div class="web r">🕸️</div>',
@@ -7192,8 +7352,19 @@
     return "";
   }
   function partyIcons(e) {
-    const a = annivOn(e);
-    return (bdayOn(e) ? ' <span title="Birthday today!">🎂</span>' : "") + (a ? ` <span title="${ord(a)} work anniversary today!">🎉</span>` : "");
+    const a = annivOn(e), st = streakOf(e.id);
+    return (bdayOn(e) ? ' <span title="Birthday today!">🎂</span>' : "") + (a ? ` <span title="${ord(a)} work anniversary today!">🎉</span>` : "")
+      + (st.n >= 3 ? ` <span class="ci-streak" title="Checked in ${st.n} workdays in a row">🔥${st.n}</span>` : "");
+  }
+  // 🔥 a check-in streak is still alive if the last check-in was today or the workday before
+  const dayKeyLocal = (d) => d.toLocaleDateString("en-CA");
+  function streakOf(id) {
+    const r = state.settings && state.settings.streaks && state.settings.streaks[id];
+    if (!r || !r.last) return { n: 0, best: r ? r.best || 0 : 0 };
+    const now = new Date(), today = dayKeyLocal(now), back = new Date(now);
+    do { back.setDate(back.getDate() - 1); } while (back.getDay() === 0 || back.getDay() === 6);
+    const alive = r.last >= dayKeyLocal(back) || r.last === today;
+    return { n: alive ? r.n : 0, best: r.best || 0, today: r.last >= today };
   }
 
   // Employee of the Month: points earned in a calendar month (kept by the server)
@@ -8319,6 +8490,129 @@
 
 
 
+
+  // ---------- 🎰 Ping pong betting ----------
+  const betsOn = () => !!API_URL && !(state.settings && state.settings.betsOff);
+  const betPname = (id) => (byId(id) || {}).name || "?";
+  function betCanRun(b) { return me && (me.admin || me.stars || me.id === b.a || me.id === b.b); }
+  function renderBets() {
+    const card = $("#betCard"); if (!card) return;
+    card.hidden = !betsOn() || !me;
+    if (card.hidden) return;
+    ["#betA", "#betB"].forEach(sel => {
+      const el = $(sel), v = el.value;
+      if (document.activeElement === el) return;
+      el.innerHTML = `<option value="">${sel === "#betA" ? "Player 1" : "Player 2"}</option>` + state.employees.map(e => `<option value="${e.id}">${esc(e.name)}</option>`).join("");
+      if (byId(v)) el.value = v;
+    });
+    const all = (state.settings.bets || []), live = all.filter(b => b.status === "open" || b.status === "locked"), past = all.filter(b => b.status === "done" || b.status === "void").slice(0, 3);
+    const mine = me && byId(me.id);
+    const side = (b, k) => {
+      const id = b[k], ws = b.wagers.filter(w => w.side === k), sum = ws.reduce((a, w) => a + w.n, 0), pot = b.wagers.reduce((a, w) => a + w.n, 0);
+      const my = b.wagers.find(w => w.who === (me && me.id));
+      const canBet = b.status === "open" && mine && !my && !(me.id === b.a && k !== "a") && !(me.id === b.b && k !== "b");
+      return `<div class="bet-side ${b.status === "done" && b.winner === k ? "won" : ""}">
+        <b>${esc(betPname(id))}</b>
+        <div class="bet-pot">⭐ ${sum} <small>${sum && pot > sum ? `· pays ×${(pot / sum).toFixed(1)}` : ""}</small></div>
+        <small class="bet-who">${ws.length ? ws.map(w => `${esc(betPname(w.who).split(/\s+/)[0])} ${w.n}⭐`).join(", ") : "No bets yet"}</small>
+        ${canBet ? `<div class="bet-btns">${[1, 2, 3].map(n => `<button type="button" class="btn gold mini" data-bet="${b.id}" data-side="${k}" data-n="${n}" ${mine.gold < n ? "disabled" : ""}>${n}⭐</button>`).join("")}</div>` : ""}
+      </div>`;
+    };
+    $("#betList").innerHTML = (live.length ? live.map(b => {
+      const my = b.wagers.find(w => w.who === (me && me.id));
+      return `<div class="bet-match ${b.status}" data-betid="${b.id}">
+        <div class="bet-head"><span>${b.status === "open" ? "🟢 Betting open" : "🔒 Bets locked. Match on!"}</span>${my ? `<span class="bet-mine">You bet ${my.n}⭐ on ${esc(betPname(b[my.side]).split(/\s+/)[0])}</span>` : ""}</div>
+        <div class="bet-sides">${side(b, "a")}<div class="x">VS</div>${side(b, "b")}</div>
+        ${betCanRun(b) ? `<div class="bet-run">
+          ${b.status === "open" ? `<button type="button" class="btn ghost mini" data-betlock="${b.id}">🔒 Lock bets</button>` : `
+            <input type="text" inputmode="numeric" maxlength="2" placeholder="${esc(betPname(b.a).split(/\s+/)[0])}" aria-label="${esc(betPname(b.a))} score" data-bscore="a">
+            <span>–</span>
+            <input type="text" inputmode="numeric" maxlength="2" placeholder="${esc(betPname(b.b).split(/\s+/)[0])}" aria-label="${esc(betPname(b.b))} score" data-bscore="b">
+            <button type="button" class="btn red mini" data-betsettle="${b.id}">🏆 Log result &amp; pay out</button>`}
+          <button type="button" class="btn ghost mini" data-betcancel="${b.id}">Call it off</button></div>`
+        : me && me.id === b.by && !b.wagers.length ? `<div class="bet-run"><button type="button" class="btn ghost mini" data-betcancel="${b.id}">Call it off</button></div>` : ""}
+      </div>`;
+    }).join("") : '<div class="empty-state" style="padding:10px">No matches open for betting. Open one above!</div>')
+      + (past.length ? `<h4 class="bet-past-h">Recent bets</h4><ul class="bet-past">${past.map(b => {
+        if (b.status === "void") return `<li>❌ ${esc(betPname(b.a))} vs ${esc(betPname(b.b))}: called off, stars returned.</li>`;
+        const w = b[b.winner], l = b[b.winner === "a" ? "b" : "a"];
+        const res = b.wagers.length ? b.wagers.map(x => `${esc(betPname(x.who).split(/\s+/)[0])} ${x.won > x.n ? "+" + (x.won - x.n) : x.won === x.n ? "±0" : "−" + x.n}⭐`).join(", ") : "no bets";
+        return `<li>🏆 <b>${esc(betPname(w))}</b> beat ${esc(betPname(l))} · ${res}</li>`;
+      }).join("")}</ul>` : "");
+  }
+  $("#betOpenBtn").addEventListener("click", () => {
+    const a = $("#betA").value, b = $("#betB").value;
+    if (!a || !b) return toast("Pick both players.");
+    if (a === b) return toast("Someone can't play themselves. Well, not in ping pong.");
+    if ((state.settings.bets || []).some(x => (x.status === "open" || x.status === "locked") && [x.a, x.b].sort().join() === [a, b].sort().join()))
+      return toast("That matchup is already open for betting.");
+    log(`🎰 Betting is open: ${betPname(a)} vs ${betPname(b)}! Place your stars.`);
+    commit({ op: "betOpen", by: me.id, bet: { id: uid(), t: Date.now(), a, b } });
+    toast("🎰 Betting is open!");
+    $("#betA").value = ""; $("#betB").value = "";
+  });
+  $("#betList").addEventListener("click", (ev) => {
+    const t = ev.target.closest("button"); if (!t || t.disabled) return;
+    const id = t.dataset.bet || t.dataset.betlock || t.dataset.betsettle || t.dataset.betcancel;
+    const b = (state.settings.bets || []).find(x => x.id === id); if (!b) return;
+    if (t.dataset.bet) {
+      const n = +t.dataset.n, k = t.dataset.side, e = byId(me.id);
+      if (!e || e.gold < n) return toast("You don't have that many gold stars to bet.");
+      if (!confirm(`Bet ${n} gold star${n > 1 ? "s" : ""} on ${betPname(b[k])}? They're held until the match is logged.`)) return;
+      log(`🎰 ${e.name} bet ${n}⭐ on ${betPname(b[k])} (${betPname(b.a)} vs ${betPname(b.b)}).`);
+      commit({ op: "betPlace", id, side: k, n, who: me.id });
+      toast(`🎰 ${n}⭐ on ${betPname(b[k])}. Good luck!`);
+    } else if (t.dataset.betlock) {
+      log(`🔒 Bets are locked for ${betPname(b.a)} vs ${betPname(b.b)}. Game on!`);
+      commit({ op: "betLock", id });
+    } else if (t.dataset.betsettle) {
+      const box = t.closest(".bet-match"), sa = box.querySelector('[data-bscore="a"]').value.trim(), sb = box.querySelector('[data-bscore="b"]').value.trim();
+      if (!/^\d{1,2}$/.test(sa) || !/^\d{1,2}$/.test(sb)) return toast("Enter both scores first.");
+      if (+sa === +sb) return toast("It's a tie? Ping pong doesn't do ties. Keep playing!");
+      const k = +sa > +sb ? "a" : "b", w = b[k], l = b[k === "a" ? "b" : "a"];
+      const ws = String(Math.max(+sa, +sb)), ls = String(Math.min(+sa, +sb));
+      if (!confirm(`${betPname(w)} won ${ws}–${ls}? This pays out the bets and can't be undone.`)) return;
+      // work out the payouts the same way the server does, for the feed
+      const sim = JSON.parse(JSON.stringify(b)), pot = sim.wagers.reduce((a, x) => a + x.n, 0), onWin = sim.wagers.filter(x => x.side === k).reduce((a, x) => a + x.n, 0);
+      const wins = !onWin || onWin === pot ? "Nobody bet against them, so everyone gets their stars back."
+        : "Payouts: " + sim.wagers.filter(x => x.side === k).map(x => `${betPname(x.who)} +${Math.floor(x.n * pot / onWin) - x.n}⭐`).join(", ") + ".";
+      log(`🏓 ${betPname(w)} defeated ${betPname(l)} ${ws}–${ls}. 🎰 ${wins}`);
+      commit({ op: "betSettle", id, side: k, t: Date.now(), match: { id: uid(), t: Date.now(), ws, ls } });
+      toast(`🏆 ${betPname(w)} wins! Bets paid out.`); confetti(["🏓", "⭐", "🎰"]);
+    } else if (t.dataset.betcancel) {
+      if (!confirm("Call off this match? Everyone gets their stars back.")) return;
+      log(`❌ ${betPname(b.a)} vs ${betPname(b.b)} was called off. Stars returned.`);
+      commit({ op: "betCancel", id, t: Date.now() });
+    }
+  });
+
+  // ---------- ⚙️ Admin: site features on and off ----------
+  function renderFeaturesAdmin() {
+    const box = $("#featuresAdmin"); if (!box) return;
+    const on = !(state.settings && state.settings.awayOff);
+    const html = `<label class="ga-item ${on ? "on" : ""}"><input type="checkbox" id="awaySwitch" ${on ? "checked" : ""}>
+      <span class="ga-ic">✨</span><span><b>While you were away</b><small>The summary card people see when they come back after an hour or more (stars they got, shout-outs, messages, games waiting).</small></span></label>
+      <label class="ga-item ${betsOnSetting() ? "on" : ""}"><input type="checkbox" id="betsSwitch" ${betsOnSetting() ? "checked" : ""}>
+      <span class="ga-ic">🎰</span><span><b>Ping pong betting</b><small>People bet their own gold stars on ping pong matches. Turning it off calls off open bets and gives the stars back.</small></span></label>`;
+    if (box.innerHTML !== html && !box.contains(document.activeElement)) box.innerHTML = html;
+  }
+  const betsOnSetting = () => !(state.settings && state.settings.betsOff);
+  document.addEventListener("change", (ev) => {
+    if (ev.target.id !== "betsSwitch" || !me || !me.admin) return;
+    const on = ev.target.checked;
+    log(on ? "🎰 Ping pong betting is open for business!" : "🎰 Ping pong betting is closed. Any open bets were called off and stars returned.");
+    commit({ op: "setBets", on, t: Date.now() });
+    toast(on ? "🎰 Ping pong betting is on." : "🎰 Ping pong betting is off.");
+    ev.target.blur(); renderFeaturesAdmin();
+  });
+  document.addEventListener("change", (ev) => {
+    if (ev.target.id !== "awaySwitch" || !me || !me.admin) return;
+    const on = ev.target.checked;
+    commit({ op: "setAway", on });
+    toast(on ? "✨ While you were away card is on." : "✨ While you were away card is off.");
+    ev.target.blur(); renderFeaturesAdmin();
+  });
+
   // ---------- 🎮 Admin: turn games on and off ----------
   function renderGamesAdmin() {
     const box = $("#gamesAdmin"); if (!box) return;
@@ -8367,6 +8661,145 @@
     toast(`🎮 Game star limit: ${words}.`);
     document.activeElement.blur();
   }));
+
+
+  // ---------- ✨ While you were away ----------
+  let lastUnread = {}, awayShown = false;
+  const NEW_TABS = {}; // tab → how many new things (shows a ✨ New tag until you open it)
+  function queueAway(since) {
+    if (awayShown || !me || me.id === "admin" || !since || Date.now() - since < 3600000) return; // away at least an hour
+    awayShown = true;
+    const tryShow = (n) => { // wait for the clock-in animation and the board
+      if (!$("#splash").hidden || !$("#punchFx").hidden || !boardLoaded) { if (n < 40) setTimeout(() => tryShow(n + 1), 400); return; }
+      showAway(since);
+    };
+    setTimeout(() => tryShow(0), 600);
+  }
+  function showAway(since) {
+    if (!me || (state.settings && state.settings.awayOff)) return; // the admin turned it off
+    const myName = (byId(me.id) || {}).name || me.name, lines = [], go = {};
+    const feed = (state.feed || []).filter(f => f.t > since && f.by !== myName);
+    let used = new Set();
+    // stars for you
+    const gold = feed.filter(f => f.msg.startsWith(`⭐ ${myName} earned a gold star`)), plat = feed.filter(f => f.msg.startsWith(`💠 ${myName} earned a PLATINUM`));
+    gold.concat(plat).forEach(f => used.add(f));
+    let mine = "";
+    if (gold.length || plat.length) {
+      const from = [...new Set(gold.concat(plat).map(f => f.by).filter(Boolean))];
+      mine = `<div class="away-mine">⭐ <span><b>You got ${[gold.length && plural(gold.length, "gold star"), plat.length && plural(plat.length, "platinum star")].filter(Boolean).join(" and ")}</b>
+        ${from.length ? `<small>From ${esc(from.slice(0, 3).join(", "))}${from.length > 3 ? " and others" : ""}</small>` : ""}</span></div>`;
+    }
+    const st = streakOf(me.id);
+    if (st.today && st.n >= 2) lines.push({ ic: "🔥", txt: `Day ${st.n} of your check-in streak${STREAK_NEXT(st.n)}`, tab: "profile" });
+    // shout-outs
+    const sh = ((state.settings && state.settings.shouts) || []).filter(x => x.t > since && x.from !== me.id);
+    if (sh.length) {
+      const forMe = sh.filter(x => x.to === me.id).length;
+      lines.push({ ic: "📣", txt: `${plural(sh.length, "new shout-out")}${forMe ? ` <span class="muted">(${forMe === sh.length && forMe === 1 ? "it's" : forMe + (forMe === 1 ? " is" : " are")} for you!)</span>` : ""}`, tab: "shouts" });
+      NEW_TABS.shouts = sh.length;
+      feed.filter(f => /shout/i.test(f.msg)).forEach(f => used.add(f));
+    }
+    // chat
+    const un = Object.entries(lastUnread || {}).filter(([, n]) => n > 0);
+    if (un.length) {
+      const total = un.reduce((a, [, n]) => a + n, 0);
+      lines.push({ ic: "💬", txt: `${plural(total, "unread message")} from ${esc(un.map(([id]) => (byId(id) || {}).name || "someone").slice(0, 2).join(" and "))}${un.length > 2 ? " and others" : ""}`, chat: un[0][0] });
+    }
+    // games waiting on you
+    const ac = arcade.counts || {};
+    if (ac.invites || ac.myTurn) lines.push({ ic: "🎮", txt: [ac.invites && `${plural(ac.invites, "game challenge")} waiting`, ac.myTurn && `your turn in ${plural(ac.myTurn, "game")}`].filter(Boolean).join(" · "), tab: "games" });
+    // ping pong & magic
+    const pm = (state.matches || []).filter(m => m.t > since);
+    if (pm.length) {
+      const m = pm[pm.length - 1], nm = (ids) => (ids || []).map(id => (byId(id) || {}).name || "?").join(" & ");
+      lines.push({ ic: "🏓", txt: pm.length === 1 ? `${esc(nm(m.w))} beat ${esc(nm(m.l))} at ping pong` : `${pm.length} ping pong matches played. Latest: ${esc(nm(m.w))} beat ${esc(nm(m.l))}`, tab: "pong" });
+      NEW_TABS.pong = pm.length;
+      feed.filter(f => f.msg.startsWith("🏓")).forEach(f => used.add(f));
+    }
+    const mg = (state.mtgGames || []).filter(x => x.t > since);
+    if (mg.length) { lines.push({ ic: "🧙", txt: `${plural(mg.length, "new Magic game")} logged`, tab: "mtg" }); NEW_TABS.mtg = mg.length; feed.filter(f => f.msg.startsWith("🧙")).forEach(f => used.add(f)); }
+    // Employee of the Month race
+    const tally = monthTally(monthKey()), ranked = Object.entries(tally).filter(([id, n]) => n > 0 && byId(id)).sort((a, b) => b[1] - a[1]);
+    const rank = ranked.findIndex(([id]) => id === me.id) + 1;
+    if (rank >= 1 && rank <= 3 && !(state.settings && state.settings.eotmOff)) lines.push({ ic: "🏆", txt: rank === 1 ? "You're leading the Employee of the Month race!" : `You're #${rank} in the Employee of the Month race`, tab: "stars" });
+    // new games in the arcade
+    feed.filter(f => f.msg.startsWith("🎮 New in the arcade:")).slice(0, 1).forEach(f => { lines.push({ ic: "🕹️", txt: esc(f.msg.replace(/^🎮 /, "")), tab: "games" }); used.add(f); });
+    // anything else that mentions you
+    const about = feed.filter(f => !used.has(f) && f.msg.includes(myName));
+    if (about.length) { lines.push({ ic: "👀", txt: about.length === 1 ? esc(about[0].msg) : `${plural(about.length, "other update")} mention you`, tab: "feed" }); about.forEach(f => used.add(f)); }
+    const rest = feed.filter(f => !used.has(f)).length;
+    if (!mine && !lines.length) return; // nothing happened: no card
+    $("#awaySince").textContent = `Since ${sinceText(since)}`;
+    $("#awayTitle").textContent = `✨ While you were away, ${myName.split(/\s+/)[0]}`;
+    $("#awayMine").innerHTML = mine;
+    $("#awayList").innerHTML = lines.slice(0, 6).map((l, k) => `<li><button type="button" data-away="${k}"><span class="ai">${l.ic}</span><span class="at">${l.txt}</span><span class="ar">›</span></button></li>`).join("");
+    awayLines = lines;
+    $("#awayMore").textContent = rest ? `…and ${plural(rest, "more thing")} in the feed` : "";
+    $("#awayPanel").hidden = false;
+    markNewTabs();
+  }
+  let awayLines = [];
+  const STREAK_NEXT = (n) => {
+    if ([5, 10, 25, 50, 100].includes(n)) return ". You earned a bonus ⭐ today!";
+    const nx = [5, 10, 25, 50, 100].find(x => x > n); return nx ? `. ${nx - n} more for a bonus ⭐!` : "!";
+  };
+  function sinceText(t) {
+    const d = new Date(t), now = new Date(), y = new Date(now); y.setDate(y.getDate() - 1);
+    const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    if (d.toDateString() === now.toDateString()) return `today at ${time}`;
+    if (d.toDateString() === y.toDateString()) return `yesterday at ${time}`;
+    return d.toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" }) + ` at ${time}`;
+  }
+  const closeAway = () => { $("#awayPanel").hidden = true; };
+  $("#awayClose").addEventListener("click", closeAway);
+  $("#awayOk").addEventListener("click", closeAway);
+  $("#awayFeed").addEventListener("click", () => { closeAway(); showTab("feed"); });
+  $("#awayPanel").addEventListener("click", (ev) => {
+    if (ev.target.id === "awayPanel") return closeAway();
+    const b = ev.target.closest("[data-away]"); if (!b) return;
+    const l = awayLines[+b.dataset.away]; closeAway();
+    if (l.chat) openChat(l.chat); else if (l.tab) showTab(l.tab);
+  });
+  // ✨ New tags on tabs with things you haven't seen yet
+  function markNewTabs() {
+    document.querySelectorAll("nav.tabs [data-tab], #drawerNav [data-tab]").forEach(b => b.classList.toggle("has-new", !!NEW_TABS[b.dataset.tab]));
+  }
+  document.addEventListener("click", (ev) => {
+    const b = ev.target.closest("nav.tabs [data-tab], #drawerNav [data-tab], [data-away]");
+    if (!b) return;
+    setTimeout(() => { const t = document.querySelector("nav.tabs button.active"); if (t && NEW_TABS[t.dataset.tab]) { delete NEW_TABS[t.dataset.tab]; markNewTabs(); } }, 0);
+  });
+
+  // ---------- 🔄 Auto-update: notice when a newer page is published ----------
+  let updateTo = "", lastUpdateCheck = 0;
+  async function checkForUpdate() {
+    if (location.protocol === "file:" || PAGE_BUILD === "dev" || Date.now() - lastUpdateCheck < 60000) return;
+    lastUpdateCheck = Date.now();
+    try {
+      const html = await (await fetch(location.pathname + "?check=" + Date.now(), { cache: "no-store" })).text();
+      const m = html.match(/const PAGE_BUILD = "([^"]+)"/);
+      if (m && m[1] !== PAGE_BUILD && m[1] !== "dev") { updateTo = m[1]; tryUpdate(); }
+    } catch (e) {}
+  }
+  const busyNow = () => {
+    const a = document.activeElement, typing = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && (a.value || "").length > 0;
+    const modal = [...document.querySelectorAll(".modal")].some(m => !m.hidden);
+    return typing || modal || pending > 0 || !!rc || (!!solo && !document.hidden) || !!document.querySelector(".big-fx, .send-fx") || !$("#punchFx").hidden;
+  };
+  function tryUpdate() {
+    if (!updateTo) return;
+    if (!busyNow() || document.hidden) return doUpdate(); // idle (or in another tab): just reload
+    $("#updateBar").hidden = false; // busy: offer it, and try again in a bit
+    setTimeout(tryUpdate, 30000);
+  }
+  function doUpdate() { location.replace(location.pathname + "?v=" + encodeURIComponent(updateTo) + location.hash); }
+  $("#updateNow").addEventListener("click", doUpdate);
+  if (/[?&]v=/.test(location.search)) history.replaceState(null, "", location.pathname + location.hash); // tidy the address after an update
+  setInterval(() => { if (!document.hidden) checkForUpdate(); }, 5 * 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkForUpdate(); else if (updateTo && !busyNow()) doUpdate(); });
+  setTimeout(checkForUpdate, 20000);
+  // logged out: show the login screen in the site's theme right away
+  if (API_URL && !token) setTimeout(warmUp, 300);
 
   function renderAll() { if (me || !API_URL) applyTheme(effectiveTheme()); renderRates(); renderPromo(); renderStarRule(); renderSpotlight(); renderEmployees(); renderShouts(); renderPong(); renderMtg(); renderPulls(); renderStats(); renderFeed(); if (gamesTabOpen()) renderArcade(); renderProfile(); renderEggs(); renderGameCap(); }
   renderMtgRows();
