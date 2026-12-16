@@ -41,7 +41,7 @@ var TEXT_COLS = {
 };
 
 // Bump this together with SCRIPT_VERSION in index.html. The page warns admins when they don't match.
-var SCRIPT_VERSION = "2026-12-15-bets";
+var SCRIPT_VERSION = "2026-12-16-steady2";
 
 var SESSION_DAYS = 30;
 var CACHE_SECONDS = 21600; // the fast copy of the board lasts 6 hours; typing in the Sheet clears it right away (see onEdit)     // how long "stay logged in" lasts
@@ -123,7 +123,7 @@ function op_(me, action) {
   try {
     var state = loadState_();
     var name = displayName_(me, state);
-    if (!name) return { error: "login" };
+    if (!name) return { error: "busy" };
     // The server, not the page, decides who did it.
     action.logs = (Array.isArray(action.logs) ? action.logs : []).map(function (l) {
       return { t: l && l.t, msg: l && l.msg, by: name };
@@ -404,7 +404,7 @@ function admin_(me, body) {
 // ---------- Helpers ----------
 function reply_(me, state) {
   var name = displayName_(me, state);
-  if (!name) return { error: "login" };
+  if (!name) return { error: "busy" };
   var out = { version: SCRIPT_VERSION, state: state, online: online_(state, me), arcade: arcadeCounts_(me.who, loadGames_(true)), chat: chatUnread_(me.who),
     me: { id: me.who, name: name, admin: me.admin, stars: !!me.stars, mustChange: me.mustChange } };
   hi5Notes_(me.who, out);
@@ -429,7 +429,11 @@ var STREAK_BONUS = [5, 10, 25, 50, 100];
 function checkIn_(who) {
   if (!who || who === "admin") return;
   var c = CacheService.getScriptCache(), day = dayKey_(Date.now()), key = "chk_" + who + "_" + day;
-  if (c.get(key)) return; // already counted today (the usual case: no lock, no Sheet write)
+  if (c.get(key)) { // already counted today (the usual case: no lock, no Sheet write)
+    var fs = loadState_(true), rr = fs.settings && fs.settings.streaks && fs.settings.streaks[who];
+    if (rr && rr.last === day) return;
+    c.remove(key); // today's check-in went missing: count it again
+  }
   var dow = Number(Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "u")); // 1 = Monday … 7 = Sunday
   if (dow >= 6) { c.put(key, "1", 86400); return; }
   var lock = LockService.getScriptLock();
@@ -670,7 +674,7 @@ function saveChat_(msgs, employees) {
     return { id: m.id, t: m.t, date: Utilities.formatDate(new Date(m.t), tz, "yyyy-MM-dd HH:mm"), from: m.from, fromName: name(m.from),
       to: m.to, toName: name(m.to), text: m.text, readAt: m.read || "", reactions: m.rx && Object.keys(m.rx).length ? JSON.stringify(m.rx) : "" };
   }));
-  cachePut_("chat", msgs);
+  cachePut_("chat", msgs, newStamp_("chat"));
 }
 // Removes expired messages from the Sheet (runs a few times a day, at login).
 function pruneChat_(state) {
@@ -803,7 +807,7 @@ function saveScores_(rows, employees) {
     return { id: r.id, t: r.t, date: Utilities.formatDate(new Date(r.t), tz, "yyyy-MM-dd HH:mm"), day: r.day, game: r.game,
       emp: r.emp, name: name(r.emp), score: r.score, detail: JSON.stringify(r.d || {}) };
   }));
-  cachePut_("scores", rows);
+  cachePut_("scores", rows, newStamp_("scores"));
 }
 
 // Days are counted in the script's time zone (File → Project settings in Apps Script).
@@ -1166,7 +1170,7 @@ function writeSheet_(name, rows) {
 // ✏️ Someone typed in the Sheet itself: forget the fast copies so the site (and the next save) reads the Sheet again.
 // Runs by itself on every edit you make in the Sheet (a Google "simple trigger"; nothing to set up).
 function forgetCopies_() {
-  var c = CacheService.getScriptCache(), keys = ["state_n", "games_n", "chat_n", "scores_n"];
+  var c = CacheService.getScriptCache(), keys = ["state_n", "games_n", "chat_n", "scores_n", "state_stamp", "games_stamp", "chat_stamp", "scores_stamp"];
   Object.keys(SHEETS).forEach(function (n) { keys.push("sig_" + n); });
   c.removeAll(keys);
 }
@@ -1185,14 +1189,29 @@ function reloadFromSheet_() {
 // and changes always read the Sheet itself (under the lock), so nothing is lost.
 var HOLDING_LOCK_ = false; // true while a change holds the script lock
 function cached_(key, fast, read) {
-  if (fast || HOLDING_LOCK_) { var hit = cacheGet_(key); if (hit) return hit; }
+  if (fast) { var hit = cacheGet_(key); if (hit) return hit; }
+  else if (HOLDING_LOCK_) {
+    // A change only builds on the fast copy if it's stamped with the latest save. If Google ever failed to store
+    // the copy after a save, the stamps won't match and we read the Sheet instead, so nobody's change gets undone.
+    var c = CacheService.getScriptCache(), mineHit = cacheGet_(key), st = c.get(key + "_stamp");
+    if (mineHit && st && st === stampOf_(key)) return mineHit;
+  }
   // Only fill the cache while holding the lock, so a slow read can never overwrite a newer save.
-  var lock = LockService.getScriptLock(), mine = fast && !HOLDING_LOCK_ && lock.tryLock(0);
+  // Waiting for the lock also means we never read the Sheet halfway through someone else's save
+  // (a half-written Employees tab used to look like "you don't exist" and logged people out).
+  var lock = LockService.getScriptLock(), mine = fast && !HOLDING_LOCK_ && lock.tryLock(8000);
   try {
+    if (mine) { var again = cacheGet_(key); if (again) return again; } // the save we waited for just refreshed it
     var val = read();
     if (!fast || mine || HOLDING_LOCK_) cachePut_(key, val);
     return val;
   } finally { if (mine) lock.releaseLock(); }
+}
+function stampOf_(key) { return PropertiesService.getScriptProperties().getProperty("stamp_" + key) || ""; }
+function newStamp_(key) { // after every save: a fresh stamp, so older copies are never trusted for changes
+  var st = Date.now() + "-" + Math.floor(Math.random() * 1e6);
+  PropertiesService.getScriptProperties().setProperty("stamp_" + key, st);
+  return st;
 }
 function cacheGet_(key) {
   var c = CacheService.getScriptCache(), n = Number(c.get(key + "_n") || 0);
@@ -1203,14 +1222,19 @@ function cacheGet_(key) {
   for (var j = 0; j < n; j++) { if (parts[keys[j]] == null) return null; s += parts[keys[j]]; }
   try { return JSON.parse(s); } catch (e) { return null; }
 }
-function cachePut_(key, val) {
+function cachePut_(key, val, stamp) {
+  var c = CacheService.getScriptCache();
   try {
-    var s = JSON.stringify(val), size = 30000, n = Math.max(1, Math.ceil(s.length / size)), out = {};
-    if (n > 150) { CacheService.getScriptCache().remove(key + "_n"); return; } // too big to cache: just read the Sheet
+    // 20,000 characters a piece keeps each piece under Google's 100 KB limit even when it's full of emoji
+    var s = JSON.stringify(val), size = 20000, n = Math.max(1, Math.ceil(s.length / size)), out = {};
+    if (n > 200) { c.removeAll([key + "_n", key + "_stamp"]); return; } // too big to cache: just read the Sheet
     for (var i = 0; i < n; i++) out[key + "_" + i] = s.substr(i * size, size);
     out[key + "_n"] = String(n);
-    CacheService.getScriptCache().putAll(out, CACHE_SECONDS);
-  } catch (e) {}
+    out[key + "_stamp"] = stamp || stampOf_(key);
+    c.putAll(out, CACHE_SECONDS);
+  } catch (e) {
+    try { c.removeAll([key + "_n", key + "_stamp"]); } catch (e2) {} // couldn't store it: make sure nobody uses the old copy
+  }
 }
 
 // fast = true: use the cached copy if there is one (fine for showing the board).
@@ -1308,7 +1332,7 @@ function saveState_(s) {
     if (s.settings && s.settings[k]) settingRows.push({ key: k, value: JSON.stringify(s.settings[k]) });
   });
   writeSheet_("Settings", settingRows);
-  cachePut_("state", s);
+  cachePut_("state", s, newStamp_("state"));
 }
 
 function json_(obj) {
@@ -1773,7 +1797,7 @@ function saveGames_(games, employees) {
       playerA: g.players[0], playerB: g.players[1], names: name(g.players[0]) + " vs " + name(g.players[1]),
       winner: g.winner, stake: g.stake ? "true" : "false", paid: g.paid ? "true" : "false", state: JSON.stringify(g.state) };
   }));
-  cachePut_("games", kept);
+  cachePut_("games", kept, newStamp_("games"));
 }
 
 function newGameState_(type) {
@@ -1838,7 +1862,7 @@ function games_(me, body) {
   lock.waitLock(20000); HOLDING_LOCK_ = true;
   try {
     var state = loadState_();
-    if (!state.employees.some(function (e) { return e.id === me.who; })) return { error: "login" };
+    if (!state.employees.some(function (e) { return e.id === me.who; })) return { error: "busy" };
     var games = loadGames_(), now = Date.now();
     var g = games.filter(function (x) { return x.id === String(body.id || ""); })[0];
     var idx = g ? g.players.indexOf(me.who) : -1;

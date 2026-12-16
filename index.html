@@ -2466,15 +2466,15 @@
   // =====================================================================
   // GOOGLE SHEETS SYNC: paste your Apps Script Web App URL between the quotes.
   // See README.md for setup. Leave it "" to save in this browser only.
-  const API_URL = "https://script.google.com/macros/s/AKfycbzNTpbRHr2yJwrSA38Xa1oBMMGPtY0iX19TTsiIML9LlsjQrbOAkZlZ91tROosGfX8q/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbzDW5gBS-kmabnHs95vLQF2zPjHS2DLG_5wA1riW_c6bqin5bDHkpYJ6SDSd9aPo7_E/exec";
   // =====================================================================
 
   const KEY = "employee-appreciation-zone-v1";
   // Must match SCRIPT_VERSION in google-apps-script/Code.gs. If it doesn't, admins see a warning to redeploy.
-  const SCRIPT_VERSION = "2026-12-15-bets";
+  const SCRIPT_VERSION = "2026-12-16-steady2";
   // every game the admin can turn on and off (defined up here: the saved board is read before the rest of the page runs)
   var ALL_GAMES = ["catcher", "word", "typing", "mines", "snake", "whack", "dodger", "chess", "bs", "race", "ttt", "c4", "rps"];
-  const PAGE_BUILD = "20261216-041349"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
+  const PAGE_BUILD = "20261216-221141"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
 
   // ===== Shared update logic (identical copy in index.html and google-apps-script/Code.gs) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -3041,6 +3041,20 @@
     showLogin(msg);
   }
 
+  // Before logging anyone out, ask the server one more time: a single "not logged in" can be a hiccup.
+  let checkingLogin = false;
+  async function lostLogin(msg) {
+    if (checkingLogin || !token) return;
+    checkingLogin = true;
+    try {
+      await new Promise(r => setTimeout(r, 1500));
+      const res = await api({ type: "sync" });
+      if (res && res.error === "login") return signedOut(msg || "Your login expired. Please clock in again.");
+      if (res && !res.error && !pending) { applyReply(res); setStatus("synced"); } // false alarm: carry on
+    } catch (e) { setStatus("error"); } // can't reach the server: stay logged in and try again later
+    finally { checkingLogin = false; }
+  }
+
   function send(op) {
     pending++;
     setStatus("syncing");
@@ -3052,9 +3066,10 @@
       } catch (err) {
         failed = true;
         const m = err.message;
-        if (m === "login") { pending = Math.max(0, pending - 1); signedOut("Your login expired. Please clock in again."); return; }
+        if (m === "login") { pending = Math.max(0, pending - 1); toast("Couldn't save that. Checking your login…"); lostLogin(); return; }
         if (m === "mustChange") showPinForm(true);
-        toast(m === "name" ? err.detail : m === "forbidden" ? (err.detail || "Only an admin can do that") : m === "mustChange" ? "Pick your own PIN first" : "Couldn't save to Google Sheets, change undone");
+        toast(m === "name" ? err.detail : m === "forbidden" ? (err.detail || "Only an admin can do that") : m === "mustChange" ? "Pick your own PIN first"
+          : m === "busy" ? "The server was busy, so that didn't save. Try again in a moment." : "Couldn't save to Google Sheets, change undone");
       } finally {
         if (pending > 0 && !(failed && !token)) pending--; // (already counted down if the login expired)
       }
@@ -3068,8 +3083,8 @@
     try {
       const res = await api(visitSent ? { type: "sync" } : { type: "sync", visit: true, device: deviceType(), away: true });
       visitSent = true;
-      if (res.error === "login") return signedOut("Your login expired. Please clock in again.");
-      if (res.error) throw new Error(res.error);
+      if (res.error === "login") return lostLogin("Your login expired. Please clock in again.");
+      if (res.error) throw new Error(res.error); // "busy" and friends: just try again on the next round
       if (!pending) { applyReply(res); setStatus("synced"); }
     } catch (e) {
       setStatus("error");
@@ -3283,7 +3298,7 @@
     if (atBottom || chatSending.length || box.dataset.first !== chatWith) { box.scrollTop = box.scrollHeight; box.dataset.first = chatWith; }
   }
   function takeChat(res, id) {
-    if (res.error === "login") { closeChat(); signedOut("Please clock in again."); return false; }
+    if (res.error === "login") { closeChat(); lostLogin("Please clock in again."); return false; }
     if (res.error === "bad request") { toast("💬 Chat needs the latest Google script. Ask the admin to redeploy it."); closeChat(); return false; }
     if (res.error) { toast(res.error); return false; }
     if (res.online) online = res.online;
@@ -3469,7 +3484,7 @@
     const btn = $("#pinBtn"); btn.disabled = true;
     try {
       const res = await api({ type: "setPin", pin, oldPin: $("#oldPin").value });
-      if (res.error === "login") { btn.disabled = false; return signedOut("Please clock in again."); }
+      if (res.error === "login") { btn.disabled = false; return lostLogin("Please clock in again."); }
       if (res.error) err.textContent = res.error;
       else {
         if (me) me.mustChange = false;
@@ -3521,7 +3536,7 @@
   let accounts = [];
   async function adminCall(body) {
     const res = await api({ type: "admin", ...body });
-    if (res.error === "login") { signedOut("Please clock in again."); return null; }
+    if (res.error === "login") { lostLogin("Please clock in again."); return null; }
     if (res.error) { toast(res.error === "forbidden" ? "Admins only" : res.error); return null; }
     accounts = res.accounts || [];
     if (res.online) { online = res.online; renderUserbar(); }
@@ -5288,7 +5303,7 @@
     if (!API_URL || !token) return null;
     let res;
     try { res = await api({ type: "games", ...body }); } catch (e) { toast("Can't reach the server"); return null; }
-    if (res.error === "login") { signedOut("Please clock in again."); return null; }
+    if (res.error === "login") { lostLogin("Please clock in again."); return null; }
     if (res.error === "mustChange") { showPinForm(true); return null; }
     if (res.error) { toast(res.error); return null; }
     setCounts(res.counts);
@@ -6081,7 +6096,7 @@
     if (!API_URL || !token) return null;
     let res;
     try { res = await api({ type: "solo", ...body }); } catch (e) { soloError = "Can't reach the server."; toast(soloError); return null; }
-    if (res.error === "login") { signedOut("Please clock in again."); return null; }
+    if (res.error === "login") { lostLogin("Please clock in again."); return null; }
     if (res.error === "mustChange") { showPinForm(true); return null; }
     if (res.error === "bad request" && !res.version) { toast("🕹️ Solo games need the latest Google script. Ask the admin to redeploy it."); return null; }
     checkScriptVersion({ ...res, counts: 1 });
@@ -7141,7 +7156,7 @@
     let res;
     try { res = await api({ type: "admin", cmd: "traffic" }); } catch (e) { done(); if (!trafficData) trafficMsg("Can't reach the server."); else toast("Can't reach the server"); return; }
     done();
-    if (res.error === "login") { signedOut("Please clock in again."); return; }
+    if (res.error === "login") { lostLogin("Please clock in again."); return; }
     if (!res.traffic) { trafficMsg("Site Traffic needs the latest Google script. Redeploy it, then refresh."); return; }
     trafficData = res.traffic;
     renderTraffic(trafficData);
@@ -7383,7 +7398,7 @@
       + (st.n >= 3 ? ` <span class="ci-streak" title="Checked in ${st.n} workdays in a row">🔥${st.n}</span>` : "");
   }
   // 🔥 a check-in streak is still alive if the last check-in was today or the workday before
-  const dayKeyLocal = (d) => d.toLocaleDateString("en-CA");
+  const dayKeyLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; // same in every browser
   function streakOf(id) {
     const r = state.settings && state.settings.streaks && state.settings.streaks[id];
     if (!r || !r.last) return { n: 0, best: r ? r.best || 0 : 0 };
@@ -8468,7 +8483,7 @@
     const undo = (msg) => { document.querySelectorAll(".send-fx").forEach(el => el.remove()); openInbox(sentKind); toast(msg); };
     try {
       const res = await sending;
-      if (res.error === "login") { document.querySelectorAll(".send-fx").forEach(el => el.remove()); signedOut("Please clock in again."); return; }
+      if (res.error === "login") { document.querySelectorAll(".send-fx").forEach(el => el.remove()); lostLogin("Please clock in again."); return; }
       if (res.error === "bad request") { undo("This needs the latest Google script. Ask the admin to redeploy it."); return; }
       if (res.error) { undo(res.error); return; }
       $("#inboxText").value = ""; $("#inboxCount").textContent = "0/1000";
@@ -8718,7 +8733,7 @@
     let mine = "";
     const gs = state.settings && state.settings.gameStars && me && state.settings.gameStars[me.id];
     if (limits.length && gs && me && me.id !== "admin") {
-      const today = new Date().toLocaleDateString("en-CA"), d = gs.day >= today ? gs.d : 0, w = gs.w || 0;
+      const today = dayKeyLocal(new Date()), d = gs.day >= today ? gs.d : 0, w = gs.w || 0;
       mine = ` · You've won ${[cap.day && `${d}/${cap.day} today`, cap.week && `${w}/${cap.week} this week`].filter(Boolean).join(", ")}`;
     }
     $("#capText").innerHTML = limits.length ? `🎮 <b>Game star limit:</b> ${limits.join(", ")}${esc(mine)}` : "🎮 <b>Game star limit:</b> none. Winners get a star every time.";
