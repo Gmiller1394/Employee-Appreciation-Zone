@@ -13,7 +13,7 @@
  */
 
 var SHEETS = {
-  Employees: ["id", "name", "title", "gold", "plat", "beersClaimed", "packsClaimed", "mtgPacksClaimed", "avatar", "birthday", "started"],
+  Employees: ["id", "name", "title", "gold", "plat", "beersClaimed", "packsClaimed", "mtgPacksClaimed", "avatar", "birthday", "started", "manager"],
   Matches: ["id", "t", "date", "type", "winners", "losers", "winnerScore", "loserScore", "winnerNames", "loserNames"],
   Feed: ["t", "date", "message", "by"],
   Pulls: ["id", "t", "date", "emp", "pulledBy", "game", "name", "setName", "rarity", "price", "cardId", "image", "imageLarge", "url", "edition"],
@@ -41,7 +41,7 @@ var TEXT_COLS = {
 };
 
 // Bump this together with SCRIPT_VERSION in index.html. The page warns admins when they don't match.
-var SCRIPT_VERSION = "2026-12-15-reacts";
+var SCRIPT_VERSION = "2026-12-15-badges";
 
 var SESSION_DAYS = 30;
 var CACHE_SECONDS = 21600; // the fast copy of the board lasts 6 hours; typing in the Sheet clears it right away (see onEdit)     // how long "stay logged in" lasts
@@ -168,6 +168,10 @@ function permissionProblem_(me, action, state) {
       return me.admin || action.id === self ? "" : "You can only change your own photo.";
     case "editEmployee":
       return me.admin || action.id === self ? "" : "You can only edit your own name and title.";
+    case "setManager":
+      if (me.admin) return "";
+      if (action.id !== self) return "You can only change your own badge.";
+      return action.on && !me.stars ? "Only star givers can wear the manager badge." : "";
     case "adjust":
       if (!me.stars) return "Only star givers can give or take away stars.";
       return action.id === self ? "You can't add or remove your own stars. Someone else has to do it." : "";
@@ -334,6 +338,15 @@ function admin_(me, body) {
       a.stars = body.stars !== undefined ? !!body.stars : !!body.admin;
       delete a.admin;
       saveAccount_(emp.id, a);
+      if (!a.stars && emp.manager) { // no longer a star giver: the manager badge comes off too
+        var mlock = LockService.getScriptLock();
+        mlock.waitLock(20000); HOLDING_LOCK_ = true;
+        try {
+          state = loadState_();
+          state.employees.forEach(function (x) { if (x.id === emp.id) x.manager = ""; });
+          saveState_(state);
+        } finally { HOLDING_LOCK_ = false; mlock.releaseLock(); }
+      }
       break;
     }
     default:
@@ -650,6 +663,11 @@ function chat_(me, body) {
 // Scores live in the Scores tab: each person's best per game per day (Daily Word: one game a day).
 // 💣 Minesweeper (shared with the page): the server hands out a seed; mines are laid out from it after the first click,
 // never under or next to it. The server rebuilds the same board to check that a win really cleared every safe square.
+// 👔 Manager badge styles (shared with the page)
+function mgrStyle(v) {
+  v = String(v == null ? "" : v).toLowerCase();
+  return v === "stamp" ? "stamp" : v === "lanyard" || v === "true" || v === "yes" ? "lanyard" : "";
+}
 var MINES = { cols: 12, rows: 12, n: 24 };
 function minesLayout(seed, first) {
   var a = seed >>> 0, rnd = function () { // mulberry32
@@ -1082,7 +1100,7 @@ function readState_() {
       gold: Number(r.gold) || 0, plat: Number(r.plat) || 0,
       beersClaimed: Number(r.beersClaimed) || 0, packsClaimed: Number(r.packsClaimed) || 0,
       mtgPacksClaimed: Number(r.mtgPacksClaimed) || 0, avatar: String(r.avatar || ""),
-      birthday: String(r.birthday || ""), started: String(r.started || "") };
+      birthday: String(r.birthday || ""), started: String(r.started || ""), manager: mgrStyle(r.manager) };
   });
   var matches = readSheet_("Matches").map(function (r) {
     return normMatch({ id: String(r.id), t: Number(r.t) || 0, type: String(r.type || ""),
@@ -1267,7 +1285,8 @@ function applyOp(s, op) {
   var cleanEmp = function (e) {
     return { id: str(e.id, 20), name: str(e.name, 40), title: str(e.title, 60),
       gold: num(e.gold), plat: num(e.plat), beersClaimed: num(e.beersClaimed), packsClaimed: num(e.packsClaimed),
-      mtgPacksClaimed: num(e.mtgPacksClaimed), avatar: cleanAvatar(e.avatar), birthday: cleanBday(e.birthday), started: cleanDay(e.started) };
+      mtgPacksClaimed: num(e.mtgPacksClaimed), avatar: cleanAvatar(e.avatar), birthday: cleanBday(e.birthday), started: cleanDay(e.started),
+      manager: mgrStyle(e.manager) };
   };
   var shouts = function () { return s.settings.shouts = Array.isArray(s.settings.shouts) ? s.settings.shouts : []; };
   var https = function (u) { u = str(u, 500); return /^https:\/\//.test(u) ? u : ""; };
@@ -1349,6 +1368,10 @@ function applyOp(s, op) {
           w: w, l: l, ws: str(m.ws, 4), ls: str(m.ls, 4) });
       break;
     }
+    case "setManager": // 👔 the manager badge on someone's card (star givers only; the server checks)
+      e = find(op.id);
+      if (e) e.manager = op.on ? mgrStyle(op.style || "lanyard") : "";
+      break;
     case "editEmployee":
       e = find(op.id);
       if (e && (cleanName(op.name) === cleanName(e.name) || !nameProblem(s.employees, op.name, e.id))) {
