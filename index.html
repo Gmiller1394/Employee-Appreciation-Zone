@@ -213,6 +213,17 @@
     font: inherit; padding: 9px 11px; border: 2px solid #d8c9a8; border-radius: 4px;
     background: #fff; min-width: 0;
   }
+  /* checkboxes and radio buttons: same cream box and tan border as the text boxes and drop-downs */
+  input[type=checkbox], input[type=radio] { -webkit-appearance: none; appearance: none; flex: none; width: 20px !important; height: 20px !important; margin: 0 2px 0 0;
+    border: 2px solid #d8c9a8; border-radius: 4px; background: #fff center / 14px no-repeat; vertical-align: -5px; cursor: pointer;
+    transition: background-color .12s, border-color .12s; }
+  input[type=radio] { border-radius: 50%; }
+  input[type=checkbox]:hover, input[type=radio]:hover { border-color: #b99d68; }
+  input[type=checkbox]:focus-visible, input[type=radio]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  input[type=checkbox]:checked { background-color: var(--ink); border-color: var(--ink);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3.2L13 4.8' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+  input[type=radio]:checked { border-color: var(--ink); background-image: radial-gradient(circle, var(--ink) 0 5px, transparent 5.5px); background-size: auto; }
+  input[type=checkbox]:disabled, input[type=radio]:disabled { opacity: .5; cursor: not-allowed; }
   input[type=date] { color: inherit; line-height: 1.2; min-height: 42px; box-sizing: border-box; -webkit-appearance: none; appearance: none; }
   input[type=date]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: .65; }
   input[type=date]::-webkit-date-and-time-value { text-align: left; }
@@ -1034,6 +1045,11 @@
   .solo-card[hidden] { display: none; }
   .solo-card h2 small { font-family: system-ui, sans-serif; font-size: 13px; font-weight: normal; color: var(--muted); margin-left: 6px; }
   .solo-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+  .cap-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 16px; margin-bottom: 18px; font-size: 14px; }
+  .cap-card[hidden], .cap-edit[hidden] { display: none; }
+  .cap-pick { display: flex; gap: 12px; flex-wrap: wrap; }
+  .cap-pick label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+  .cap-pick select { padding: 4px 6px; }
   /* 💣 Minesweeper */
   .ms { display: grid; justify-items: center; gap: 10px; }
   .ms-bar { display: flex; align-items: center; justify-content: space-between; width: min(100%, 432px); background: #c9c2b5;
@@ -1204,7 +1220,6 @@
   .pe-form textarea { resize: vertical; min-height: 84px; }
   .pe-form small { font-weight: normal; color: var(--muted); font-size: 12px; }
   .pe-switch { flex-direction: row !important; align-items: center; gap: 8px !important; }
-  .pe-switch input { width: 18px; height: 18px; accent-color: var(--green); }
   .pe-pic { display: flex; flex-direction: column; gap: 6px; font-weight: bold; font-size: 14px; }
   .pe-pic .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-start; }
   .pe-pic .row .btn { flex: none; margin: 0; }
@@ -1227,7 +1242,7 @@
   .rs-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .rs-item { display: flex; gap: 10px; align-items: flex-start; background: #fff; border: 2px solid #e5d7b9; border-radius: 6px; padding: 9px 10px; cursor: pointer; }
   .rs-item:has(input:checked) { border-color: var(--red); background: #fff4f1; }
-  .rs-item input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--red); flex: none; }
+  .rs-item input { margin-top: 1px; }
   .rs-item b { display: block; font-size: 15px; }
   .rs-item small { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
   .rs-sum { margin: 12px 0 8px; font-size: 14px; min-height: 20px; }
@@ -2112,6 +2127,9 @@
   <!-- GAMES -->
   <section class="panel" id="panel-games">
     <div class="card empty-state" id="arcadeOff" hidden></div>
+    <div class="card cap-card" id="capCard" hidden>
+      <span class="cap-text" id="capText"></span>
+    </div>
     <div class="card solo-card" id="soloCard">
       <h2>🕹️ Solo Games <small>Play anytime. Beat the board.</small></h2>
       <div class="solo-tiles" id="soloTiles"></div>
@@ -2256,6 +2274,13 @@
           <button type="button" data-mgr="stamp">🟥 Rubber stamp</button>
         </div>
       </div>
+      <div class="pf-mgr" id="capEdit" hidden>
+        <div><b>🎮 Game star limit</b><small>The most gold stars one person can win from games (arcade wins and weekly champs). Applies to everyone.</small></div>
+        <div class="cap-pick">
+          <label>Per day <select id="capDay" aria-label="Most game stars per day"></select></label>
+          <label>Per week <select id="capWeek" aria-label="Most game stars per week"></select></label>
+        </div>
+      </div>
       <div class="pf-buttons">
         <button class="btn" id="pfPhotoBtn">📸 Change photo</button>
         <button class="btn ghost" id="pfPhotoRemove">Remove photo</button>
@@ -2325,12 +2350,12 @@
   // =====================================================================
   // GOOGLE SHEETS SYNC: paste your Apps Script Web App URL between the quotes.
   // See README.md for setup. Leave it "" to save in this browser only.
-  const API_URL = "https://script.google.com/macros/s/AKfycby-TFkDhohzZN2xSC1Mprfz6x401jHogtaA5LnbwlDnW8LY3n_kmZ_B8yHTvpyacuSo/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbyitS3L14lZXGl83sbdBhzPLjLEMBbFEsrGViJA4z-riEtoy3w5xzBdhbKNC9MIGUKW/exec";
   // =====================================================================
 
   const KEY = "employee-appreciation-zone-v1";
   // Must match SCRIPT_VERSION in google-apps-script/Code.gs. If it doesn't, admins see a warning to redeploy.
-  const SCRIPT_VERSION = "2026-12-15-badges";
+  const SCRIPT_VERSION = "2026-12-15-gamecap";
 
   // ===== Shared update logic (identical copy in index.html and google-apps-script/Code.gs) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -2578,6 +2603,9 @@
       case "setEotm": // show or hide the Employee of the Month plaque
         s.settings.eotmOff = op.on === false;
         break;
+      case "setGameCap": // 🎮 most stars anyone can win from games in a day / a week
+        s.settings.gameCap = cleanCap(op.cap);
+        break;
       case "setStarRule": // true: only the admin can give out (or take away) stars
         s.settings.adminStars = op.adminOnly === true;
         break;
@@ -2660,6 +2688,8 @@
           if (n.settings && n.settings.champs && typeof n.settings.champs === "object") s.settings.champs = n.settings.champs;
           if (n.settings && Array.isArray(n.settings.shouts)) s.settings.shouts = n.settings.shouts.slice(0, 80);
           if (n.settings && n.settings.eggs && typeof n.settings.eggs === "object") s.settings.eggs = n.settings.eggs;
+          if (n.settings && n.settings.gameCap) s.settings.gameCap = cleanCap(n.settings.gameCap);
+          if (n.settings && n.settings.gameStars && typeof n.settings.gameStars === "object") s.settings.gameStars = n.settings.gameStars;
           if (n.settings && n.settings.eotmOff === true) s.settings.eotmOff = true;
           if (n.settings && n.settings.adminStars === true) s.settings.adminStars = true;
         }
@@ -5657,6 +5687,12 @@
 
   // 💣 Minesweeper (shared with the page): the server hands out a seed; mines are laid out from it after the first click,
   // never under or next to it. The server rebuilds the same board to check that a win really cleared every safe square.
+  // 🎮 Limit on stars from games (arcade wins and weekly champs): per day and per week, 0 = no limit (shared with the page)
+  function cleanCap(c) {
+    c = c && typeof c === "object" ? c : {};
+    var n = function (v) { v = Math.floor(Number(v) || 0); return v > 0 && v <= 50 ? v : 0; };
+    return { day: n(c.day), week: n(c.week) };
+  }
   // 👔 Manager badge styles (shared with the page)
   function mgrStyle(v) {
     v = String(v == null ? "" : v).toLowerCase();
@@ -7844,7 +7880,38 @@
   });
   $("#chatMsgs").addEventListener("scroll", closeRxPicker, { passive: true });
 
-  function renderAll() { if (me || !API_URL) applyTheme(effectiveTheme()); renderRates(); renderPromo(); renderStarRule(); renderSpotlight(); renderEmployees(); renderShouts(); renderPong(); renderMtg(); renderPulls(); renderStats(); renderFeed(); if (gamesTabOpen()) renderArcade(); renderProfile(); renderEggs(); }
+
+  // ---------- 🎮 Game star limit ----------
+  function renderGameCap() {
+    const box = $("#capCard"); if (!box) return;
+    const cap = cleanCap(state.settings && state.settings.gameCap);
+    const canEdit = !!API_URL && !!me && (!!me.stars || !!me.admin) && !$("#panel-profile").classList.contains("viewing"); // on your own profile
+    const limits = [cap.day && `${plural(cap.day, "star")} a day`, cap.week && `${plural(cap.week, "star")} a week`].filter(Boolean);
+    box.hidden = !API_URL || !me || !limits.length;
+    let mine = "";
+    const gs = state.settings && state.settings.gameStars && me && state.settings.gameStars[me.id];
+    if (limits.length && gs && me && me.id !== "admin") {
+      const today = new Date().toLocaleDateString("en-CA"), d = gs.day >= today ? gs.d : 0, w = gs.w || 0;
+      mine = ` · You've won ${[cap.day && `${d}/${cap.day} today`, cap.week && `${w}/${cap.week} this week`].filter(Boolean).join(", ")}`;
+    }
+    $("#capText").innerHTML = limits.length ? `🎮 <b>Game star limit:</b> ${limits.join(", ")}${esc(mine)}` : "🎮 <b>Game star limit:</b> none. Winners get a star every time.";
+    $("#capEdit").hidden = !canEdit;
+    if (canEdit) {
+      const opts = (v) => `<option value="0">No limit</option>` + Array.from({ length: 20 }, (_, i) => i + 1).map(n => `<option value="${n}" ${n === v ? "selected" : ""}>${n}</option>`).join("");
+      if (document.activeElement !== $("#capDay")) $("#capDay").innerHTML = opts(cap.day);
+      if (document.activeElement !== $("#capWeek")) $("#capWeek").innerHTML = opts(cap.week);
+    }
+  }
+  ["#capDay", "#capWeek"].forEach(sel => $(sel).addEventListener("change", () => {
+    const cap = { day: Number($("#capDay").value), week: Number($("#capWeek").value) };
+    const words = [cap.day && `${cap.day} a day`, cap.week && `${cap.week} a week`].filter(Boolean).join(", ") || "no limit";
+    log(`🎮 ${me ? me.name : "Someone"} set the game star limit to ${words}.`);
+    commit({ op: "setGameCap", cap });
+    toast(`🎮 Game star limit: ${words}.`);
+    document.activeElement.blur();
+  }));
+
+  function renderAll() { if (me || !API_URL) applyTheme(effectiveTheme()); renderRates(); renderPromo(); renderStarRule(); renderSpotlight(); renderEmployees(); renderShouts(); renderPong(); renderMtg(); renderPulls(); renderStats(); renderFeed(); if (gamesTabOpen()) renderArcade(); renderProfile(); renderEggs(); renderGameCap(); }
   renderMtgRows();
   renderAll();
   if (API_URL) {

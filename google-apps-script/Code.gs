@@ -41,7 +41,7 @@ var TEXT_COLS = {
 };
 
 // Bump this together with SCRIPT_VERSION in index.html. The page warns admins when they don't match.
-var SCRIPT_VERSION = "2026-12-15-badges";
+var SCRIPT_VERSION = "2026-12-15-gamecap";
 
 var SESSION_DAYS = 30;
 var CACHE_SECONDS = 21600; // the fast copy of the board lasts 6 hours; typing in the Sheet clears it right away (see onEdit)     // how long "stay logged in" lasts
@@ -162,6 +162,8 @@ function permissionProblem_(me, action, state) {
       return me.admin ? "" : "Only an admin can change the sticky note.";
     case "setEotm":
       return me.admin ? "" : "Only an admin can show or hide the Employee of the Month plaque.";
+    case "setGameCap":
+      return me.stars ? "" : "Only the admin or a star giver can change the game star limit.";
     case "setStarRule":
       return me.admin ? "" : "Only an admin can change who gives out stars.";
     case "setAvatar":
@@ -663,6 +665,12 @@ function chat_(me, body) {
 // Scores live in the Scores tab: each person's best per game per day (Daily Word: one game a day).
 // 💣 Minesweeper (shared with the page): the server hands out a seed; mines are laid out from it after the first click,
 // never under or next to it. The server rebuilds the same board to check that a win really cleared every safe square.
+// 🎮 Limit on stars from games (arcade wins and weekly champs): per day and per week, 0 = no limit (shared with the page)
+function cleanCap(c) {
+  c = c && typeof c === "object" ? c : {};
+  var n = function (v) { v = Math.floor(Number(v) || 0); return v > 0 && v <= 50 ? v : 0; };
+  return { day: n(c.day), week: n(c.week) };
+}
 // 👔 Manager badge styles (shared with the page)
 function mgrStyle(v) {
   v = String(v == null ? "" : v).toLowerCase();
@@ -792,6 +800,25 @@ function solo_(me, body) {
   return out;
 }
 
+// 🎮 Can this person still win a star from a game today / this week? If so, count it. (Only the server calls this.)
+function gameStar_(s, id) {
+  var cap = cleanCap(s.settings.gameCap), day = dayKey_(Date.now()), week = weekStart_(day);
+  var all = s.settings.gameStars && typeof s.settings.gameStars === "object" ? s.settings.gameStars : {}, kept = {};
+  Object.keys(all).forEach(function (k) { if (all[k] && all[k].week === week) kept[k] = all[k]; }); // older weeks don't matter
+  var r = kept[id] || { day: day, d: 0, week: week, w: 0 };
+  if (r.day !== day) { r.day = day; r.d = 0; }
+  s.settings.gameStars = kept;
+  if ((cap.day && r.d >= cap.day) || (cap.week && r.w >= cap.week)) { kept[id] = r; return false; }
+  r.d++; r.w++; kept[id] = r;
+  return true;
+}
+function capNote_(s) {
+  var cap = cleanCap(s.settings.gameCap), parts = [];
+  if (cap.day) parts.push(cap.day + " a day");
+  if (cap.week) parts.push(cap.week + " a week");
+  return parts.join(", ");
+}
+
 // 🕹️ Weekly arcade champs: the first visit of a new week gives last week's winner of each solo game a gold star.
 var SOLO_NAMES = { catcher: "Beer Catcher", typing: "Typing Race", word: "Daily Word", mines: "Minesweeper" };
 function weeklyChamps_() {
@@ -818,10 +845,14 @@ function weeklyChamps_() {
       if (top && top.score > 0) list.push({ game: g, emp: top.emp, score: top.score });
     });
     list.forEach(function (c) {
-      var e = alive[c.emp];
+      var e = alive[c.emp], what = SOLO_NAMES[c.game] + " champ of the week (" + (c.game === "mines" ? Math.round(360000 / c.score) / 10 + " seconds" : c.score + (c.game === "typing" ? " WPM" : " points")) + ")";
+      if (!gameStar_(s, e.id)) { // over the game star limit: the title, but no star
+        c.capped = true;
+        s.feed.unshift({ t: Date.now(), by: "The Arcade", msg: "🕹️ " + e.name + " is " + what + "! No star this time: they've hit the game star limit (" + capNote_(s) + ")." });
+        return;
+      }
       e.gold++; tallyMonth(s, e.id, 1);
-      s.feed.unshift({ t: Date.now(), by: "The Arcade",
-        msg: "⭐ " + e.name + " earned a gold star as " + SOLO_NAMES[c.game] + " champ of the week (" + (c.game === "mines" ? Math.round(360000 / c.score) / 10 + " seconds" : c.score + (c.game === "typing" ? " WPM" : " points")) + ")! 🕹️" });
+      s.feed.unshift({ t: Date.now(), by: "The Arcade", msg: "⭐ " + e.name + " earned a gold star as " + what + "! 🕹️" });
     });
     s.feed = s.feed.slice(0, 200);
     s.settings.champs = { week: week, from: last, list: list };
@@ -1128,7 +1159,8 @@ function readState_() {
     if (String(r.key) === "eotmOff") settings.eotmOff = String(r.value) === "true";
     if (String(r.key) === "adminStars") settings.adminStars = String(r.value) === "true";
     if (String(r.key) === "promo") { try { settings.promo = cleanPromo(JSON.parse(String(r.value))); } catch (e) {} }
-    ["months", "champs", "shouts", "eggs"].forEach(function (k) {
+    if (String(r.key) === "gameCap") { try { settings.gameCap = cleanCap(JSON.parse(String(r.value))); } catch (e) {} }
+    ["months", "champs", "shouts", "eggs", "gameStars"].forEach(function (k) {
       if (String(r.key) === k) { try { var v = JSON.parse(String(r.value)); if (v && typeof v === "object") settings[k] = v; } catch (e) {} }
     });
   });
@@ -1171,7 +1203,8 @@ function saveState_(s) {
     { key: "adminStars", value: s.settings && s.settings.adminStars ? "true" : "false" }];
   // award history: only saved once it exists, so awards held before it began are labelled that way
   if (s.settings && s.settings.awards) settingRows.push({ key: "awards", value: JSON.stringify(s.settings.awards) });
-  ["months", "champs", "shouts", "eggs"].forEach(function (k) {
+  if (s.settings && s.settings.gameCap) settingRows.push({ key: "gameCap", value: JSON.stringify(cleanCap(s.settings.gameCap)) });
+  ["months", "champs", "shouts", "eggs", "gameStars"].forEach(function (k) {
     if (s.settings && s.settings[k]) settingRows.push({ key: k, value: JSON.stringify(s.settings[k]) });
   });
   writeSheet_("Settings", settingRows);
@@ -1428,6 +1461,9 @@ function applyOp(s, op) {
     case "setEotm": // show or hide the Employee of the Month plaque
       s.settings.eotmOff = op.on === false;
       break;
+    case "setGameCap": // 🎮 most stars anyone can win from games in a day / a week
+      s.settings.gameCap = cleanCap(op.cap);
+      break;
     case "setStarRule": // true: only the admin can give out (or take away) stars
       s.settings.adminStars = op.adminOnly === true;
       break;
@@ -1510,6 +1546,8 @@ function applyOp(s, op) {
         if (n.settings && n.settings.champs && typeof n.settings.champs === "object") s.settings.champs = n.settings.champs;
         if (n.settings && Array.isArray(n.settings.shouts)) s.settings.shouts = n.settings.shouts.slice(0, 80);
         if (n.settings && n.settings.eggs && typeof n.settings.eggs === "object") s.settings.eggs = n.settings.eggs;
+        if (n.settings && n.settings.gameCap) s.settings.gameCap = cleanCap(n.settings.gameCap);
+        if (n.settings && n.settings.gameStars && typeof n.settings.gameStars === "object") s.settings.gameStars = n.settings.gameStars;
         if (n.settings && n.settings.eotmOff === true) s.settings.eotmOff = true;
         if (n.settings && n.settings.adminStars === true) s.settings.adminStars = true;
       }
@@ -1775,8 +1813,10 @@ function payOut_(state, g) {
     var w = name(g.winner), l = g.winner === g.players[0] ? b : a;
     var how = g.state.resigned != null ? " after " + l + " resigned" : (g.type === "chess" && g.state.result === "checkmate" ? " by checkmate ♟️" : "");
     var e = state.employees.filter(function (x) { return x.id === g.winner; })[0];
-    logs.push({ t: now, msg: "🎮 " + w + " beat " + l + " at " + game + how + (g.stake ? " and won a gold star ⭐!" : "!") });
-    if (g.stake && e) {
+    var capped = g.stake && e && !gameStar_(state, e.id); // over the game star limit: the win counts, the star doesn't
+    logs.push({ t: now, msg: "🎮 " + w + " beat " + l + " at " + game + how +
+      (g.stake && !capped ? " and won a gold star ⭐!" : capped ? "! No star this time: they've hit the game star limit (" + capNote_(state) + ")." : "!") });
+    if (g.stake && e && !capped) {
       op = { op: "adjust", id: g.winner, field: "gold", delta: 1 };
       var R = rewards(state);
       if ((e.gold + 1) % R.gold.cost === 0) logs.push({ t: now + 1, msg: R.gold.icon + " " + w + " unlocked a " + R.gold.name + "!" });
