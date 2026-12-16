@@ -245,6 +245,10 @@
     display: grid; gap: 22px;
     grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
   }
+  /* the Star Board cards use the whole width of a big screen: as many across as fit */
+  @media (min-width: 1240px) {
+    #empGrid { width: calc(100vw - 64px); margin-left: calc(50% - 50vw + 32px); grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+  }
   .emp { transform: rotate(var(--tilt, 0deg)); }
   /* Employee of the Month rosette, pinned to the winner's card (phones only; bigger screens get the plaque) */
   .eotm-pin { display: none; }
@@ -1368,6 +1372,28 @@
   .pl-name .link, .cel-today .link { cursor: pointer; }
 
   /* ===== 🥚 Easter eggs ===== */
+  /* 🙌 high five */
+  .hi5-fx { display: grid; place-items: center; }
+  .h5-hand { position: absolute; left: 50%; top: 50%; width: min(38vmin, 300px); margin-left: calc(min(38vmin, 300px) / -2); margin-top: calc(min(38vmin, 300px) * -.75);
+    transform-origin: 50% 90%; filter: drop-shadow(6px 10px 10px rgba(0,0,0,.3)); }
+  .h5-hand.r svg { transform: scaleX(-1); }
+  .h5-hand svg { display: block; width: 100%; height: auto; }
+  .h5-name { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); white-space: nowrap; font: 800 clamp(13px, 2.4vmin, 18px)/1 system-ui, sans-serif;
+    background: #fff; color: var(--ink); padding: 5px 10px; border-radius: 12px; box-shadow: 0 3px 8px rgba(0,0,0,.25); }
+  .h5-burst { position: absolute; left: 50%; top: 22%; width: min(36vmin, 270px); transform: translate(-50%,-50%) scale(0); opacity: 0; display: grid; place-items: center; z-index: 2; }
+  .h5-burst svg { width: 100%; height: auto; grid-area: 1 / 1; }
+  .h5-burst b { grid-area: 1 / 1; font: 900 clamp(26px, 6.5vmin, 52px)/.95 Impact, "Arial Black", sans-serif; color: #c8312a; text-align: center; -webkit-text-stroke: 2px #fff;
+    transform: rotate(-8deg); letter-spacing: 1px; }
+  .hit .h5-burst { animation: h5Burst 1.4s cubic-bezier(.2,1.4,.4,1) forwards; }
+  @keyframes h5Burst { 0% { transform: translate(-50%,-50%) scale(0) rotate(-20deg); opacity: 1; } 25% { transform: translate(-50%,-50%) scale(1.1) rotate(4deg); opacity: 1; }
+    80% { transform: translate(-50%,-50%) scale(1) rotate(0); opacity: 1; } 100% { transform: translate(-50%,-50%) scale(1.15) rotate(0); opacity: 0; } }
+  .h5-flash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 36%, #fff 0, rgba(255,255,255,.85) 18%, rgba(255,240,180,0) 60%); opacity: 0; }
+  .hit .h5-flash { animation: h5Flash .45s ease-out; }
+  @keyframes h5Flash { 0% { opacity: 1; } 100% { opacity: 0; } }
+  .h5-ring { position: absolute; left: 50%; top: 36%; width: 20vmin; height: 20vmin; border-radius: 50%; border: 6px solid #ffd23f; transform: translate(-50%,-50%) scale(0); opacity: 0; }
+  .hit .h5-ring { animation: h5Ring .7s ease-out forwards; }
+  @keyframes h5Ring { 0% { transform: translate(-50%,-50%) scale(.2); opacity: 1; } 100% { transform: translate(-50%,-50%) scale(4); opacity: 0; border-width: 1px; } }
+  .h5-spark { position: absolute; left: 50%; top: 36%; font-style: normal; font-size: clamp(20px, 4vmin, 34px); z-index: 3; }
   /* 🍕 pizza party */
   .fx-pbox { position: absolute; perspective: 900px; filter: drop-shadow(0 14px 18px rgba(0,0,0,.35)); }
   .pb-base { position: absolute; inset: 0; background: #e2c792; border: 4px solid #b79a64; border-radius: 6px; box-sizing: border-box; display: grid; place-items: center; }
@@ -2448,7 +2474,7 @@
   const SCRIPT_VERSION = "2026-12-15-bets";
   // every game the admin can turn on and off (defined up here: the saved board is read before the rest of the page runs)
   var ALL_GAMES = ["catcher", "word", "typing", "mines", "snake", "whack", "dodger", "chess", "bs", "race", "ttt", "c4", "rps"];
-  const PAGE_BUILD = "20261216-040448"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
+  const PAGE_BUILD = "20261216-041349"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
 
   // ===== Shared update logic (identical copy in index.html and google-apps-script/Code.gs) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -8102,13 +8128,63 @@
       else toast(`🙌 Hand raised! ${chatName(id)} has ${res.seconds || 15} seconds to high-five you back.`);
     } catch (e) { toast("Couldn't reach the server. Try again."); }
   }
+  // two cartoon hands swing in from each side and smack together in the middle
+  const HAND = (sleeve) => `<svg viewBox="-34 0 234 300" aria-hidden="true">
+    <rect x="48" y="226" width="104" height="80" rx="10" fill="${sleeve}" stroke="rgba(0,0,0,.25)" stroke-width="4"/>
+    <rect x="44" y="214" width="112" height="22" rx="8" fill="#fff" stroke="rgba(0,0,0,.2)" stroke-width="3"/>
+    <g fill="#ffcd4f" stroke="#c98a1c" stroke-width="5" stroke-linejoin="round">
+      <rect x="10" y="112" width="34" height="92" rx="17" transform="rotate(-32 27 190)"/>
+      <rect x="146" y="58" width="28" height="98" rx="14"/>
+      <rect x="114" y="26" width="31" height="122" rx="15.5"/>
+      <rect x="82" y="12" width="32" height="132" rx="16"/>
+      <rect x="49" y="30" width="32" height="116" rx="16"/>
+      <path d="M44 120 Q44 104 60 104 L160 104 Q176 104 176 124 L176 170 Q176 222 112 222 L92 222 Q44 222 44 170 Z"/>
+    </g>
+    <g fill="none" stroke="#d99a2b" stroke-width="3.5" stroke-linecap="round" opacity=".7">
+      <path d="M70 160 Q100 150 132 162"/><path d="M78 186 Q104 176 140 184"/></g>
+    <g fill="#fff" opacity=".45"><ellipse cx="64" cy="48" rx="6" ry="10"/><ellipse cx="97" cy="30" rx="6" ry="10"/><ellipse cx="129" cy="44" rx="6" ry="10"/></g>
+  </svg>`;
   function highFive(id) {
-    const o = document.createElement("div");
-    o.className = "hi5-pop"; o.innerHTML = `🙌<small>High five with ${esc(chatName(id))}!</small>`;
-    document.body.appendChild(o);
-    setTimeout(() => o.remove(), 2200);
-    confetti(["🙌", "✨", "⭐"]);
     foundEgg("hi5");
+    if (reducedMotion()) { // the simple version
+      const o = document.createElement("div");
+      o.className = "hi5-pop"; o.innerHTML = `🙌<small>High five with ${esc(chatName(id))}!</small>`;
+      document.body.appendChild(o); setTimeout(() => o.remove(), 2200); return;
+    }
+    const layer = fxLayer(), mine = chatName(me.id).split(/\s+/)[0] || "You", theirs = chatName(id);
+    layer.classList.add("hi5-fx");
+    layer.innerHTML = `<div class="h5-flash"></div><div class="h5-ring"></div>
+      <div class="h5-hand l">${HAND("#2f63b0")}<span class="h5-name">${esc(mine)} (you)</span></div>
+      <div class="h5-hand r">${HAND("#c8312a")}<span class="h5-name">${esc(theirs)}</span></div>
+      <div class="h5-burst"><svg viewBox="-100 -100 200 200" aria-hidden="true"><polygon fill="#ffd23f" stroke="#e08a00" stroke-width="4" points="${
+        Array.from({ length: 24 }, (_, k) => { const a = k * Math.PI / 12, r = k % 2 ? 58 : 96; return `${(Math.cos(a) * r).toFixed(1)},${(Math.sin(a) * r).toFixed(1)}`; }).join(" ")}"/></svg>
+        <b>HIGH<br>FIVE!</b></div>`;
+    const [L, R] = layer.querySelectorAll(".h5-hand"), HIT = 520, HW = L.offsetWidth || 200; // spacing by hand size, so phones look right too
+    // wind up, swing in, smack, bounce back a little, then drift away
+    const swing = (el, side) => el.animate([
+      { transform: `translate(${side * -70}vw, 30vh) rotate(${side * -70}deg) scale(.8)`, opacity: 1 },
+      { transform: `translate(${side * -30}vw, 6vh) rotate(${side * -30}deg) scale(1)`, opacity: 1, offset: .25, easing: "cubic-bezier(.5,0,.9,.5)" },
+      { transform: `translate(${side * -HW * .4}px, 0) rotate(${side * 14}deg) scale(1.08)`, opacity: 1, offset: .3 },
+      { transform: `translate(${side * -HW * .52}px, 1vh) rotate(${side * 6}deg) scale(1)`, opacity: 1, offset: .42, easing: "ease-out" },
+      { transform: `translate(${side * -HW * .56}px, 0) rotate(${side * 8}deg) scale(1)`, opacity: 1, offset: .82 },
+      { transform: `translate(${side * -30}vw, 18vh) rotate(${side * -20}deg) scale(.9)`, opacity: 0 }
+    ], { duration: 1750, fill: "forwards" });
+    swing(L, 1); swing(R, -1);
+    setTimeout(() => {
+      layer.classList.add("hit");
+      document.body.classList.add("shake"); setTimeout(() => document.body.classList.remove("shake"), 350);
+      if (navigator.vibrate) try { navigator.vibrate([40, 30, 60]); } catch (e) {}
+      for (let k = 0; k < 18; k++) { // sparks flying off the hands
+        const s = document.createElement("i"); s.className = "h5-spark"; s.textContent = ["✨", "⭐", "💥", "✨"][k % 4];
+        layer.appendChild(s);
+        const a = Math.random() * Math.PI * 2, r = 18 + Math.random() * 26;
+        s.animate([{ transform: "translate(-50%,-50%) scale(.4)", opacity: 1 },
+          { transform: `translate(calc(-50% + ${Math.cos(a) * r}vmin), calc(-50% + ${Math.sin(a) * r}vmin)) scale(1.2) rotate(${(Math.random() - .5) * 180}deg)`, opacity: 0 }],
+          { duration: 700 + Math.random() * 400, easing: "cubic-bezier(.2,.7,.3,1)", fill: "forwards" });
+      }
+    }, HIT);
+    setTimeout(() => layer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, fill: "forwards" }), 2150);
+    setTimeout(() => layer.remove(), 2550);
   }
   function takeHi5(res) {
     if (!res || !me) return;
