@@ -896,6 +896,8 @@
   .pf-stats b { display: block; font-family: Impact, "Arial Black", sans-serif; font-size: 24px; }
   .pf-stats small { color: var(--muted); font-size: 11px; font-weight: bold; }
   .pf-line { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  .pf-life { display: flex; flex-direction: column; gap: 2px; }
+  .pf-life b { color: var(--ink); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
   .pf-awards { display: flex; flex-wrap: wrap; gap: 8px; }
   .pf-awards span { background: #fff4c2; border: 2px dashed #e8cf86; border-radius: 6px; padding: 6px 10px; font-weight: bold; font-size: 14px; }
   /* card back for cards the database has no picture of yet */
@@ -917,6 +919,25 @@
   .pf-edit[hidden] { display: none; }
   .pf-edit { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
   .pf-edit label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: bold; color: var(--muted); flex: 1; min-width: 180px; }
+  /* 👔 manager badges */
+  .mgr-stamp { display: inline-block; font-style: normal; font: 900 12px/1 "Courier New", Courier, monospace; letter-spacing: .16em; text-transform: uppercase;
+    color: #c8312a; border: 2.5px solid #c8312a; border-radius: 4px; padding: 3px 7px 2px; margin-left: 8px; vertical-align: 2px; white-space: nowrap;
+    transform: rotate(-10deg); opacity: .88; mix-blend-mode: multiply; box-shadow: inset 0 0 0 1px rgba(200,49,42,.25);
+    -webkit-mask-image: repeating-linear-gradient(115deg, #000 0 7px, rgba(0,0,0,.72) 7px 9px); mask-image: repeating-linear-gradient(115deg, #000 0 7px, rgba(0,0,0,.72) 7px 9px); }
+  .mgr-id { display: inline-flex; flex-direction: column; align-items: center; margin: -6px 0 -8px 8px; vertical-align: middle; font-style: normal;
+    transform-origin: 50% 0; animation: mgrSwing 3.2s ease-in-out infinite; }
+  .mgr-strap { display: block; width: 3px; height: 6px; background: #c8312a; border-radius: 2px; }
+  .mgr-card { display: flex; flex-direction: column; align-items: center; width: 26px; background: #fff; border: 1px solid #b9b0a0; border-radius: 4px; overflow: hidden;
+    box-shadow: 0 2px 3px rgba(0,0,0,.2); line-height: 1; }
+  .mgr-card b { display: block; width: 100%; text-align: center; background: #2f63b0; color: #fff; font: 800 8px/1 Arial, sans-serif; padding: 2px 0; letter-spacing: .1em; }
+  .mgr-face { display: grid; place-items: center; width: 13px; height: 13px; margin: 2px 0 1px; border-radius: 50%; background: #dfe6ef; color: #2f63b0; font: 800 9px/1 Arial, sans-serif; }
+  .mgr-card small { font: 800 7.5px/1 Arial, sans-serif; color: #1b2f50; padding-bottom: 3px; letter-spacing: .06em; }
+  @keyframes mgrSwing { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+  @media (prefers-reduced-motion: reduce) { .mgr-id { animation: none; transform: rotate(4deg); } }
+  #pfTitle .mgr-id { margin-top: -2px; }
+  .pf-mgr { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin: 12px 0 4px; padding: 10px 12px; border: 1px dashed #d8c9a8; border-radius: 8px; }
+  .pf-mgr[hidden] { display: none; }
+  .pf-mgr small { display: block; color: var(--muted); font-size: 12.5px; }
   .pf-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
   body.is-admin .pf-buttons button.admin-only { display: inline-block !important; }
   /* ---------- Phone app bar + drawer ---------- */
@@ -2227,6 +2248,14 @@
         <label class="pf-date">🗓️ Started here<input type="date" id="pfStarted"></label>
         <button class="btn green" type="submit">Save</button>
       </form>
+      <div class="pf-mgr" id="pfMgrWrap" hidden>
+        <div><b>👔 Manager badge</b><small id="pfMgrNote">Pick a badge for your card. (Only star givers can wear one.)</small></div>
+        <div class="seg mgr-seg" id="pfMgrSeg">
+          <button type="button" data-mgr="">None</button>
+          <button type="button" data-mgr="lanyard">📛 Lanyard ID</button>
+          <button type="button" data-mgr="stamp">🟥 Rubber stamp</button>
+        </div>
+      </div>
       <div class="pf-buttons">
         <button class="btn" id="pfPhotoBtn">📸 Change photo</button>
         <button class="btn ghost" id="pfPhotoRemove">Remove photo</button>
@@ -2296,12 +2325,12 @@
   // =====================================================================
   // GOOGLE SHEETS SYNC: paste your Apps Script Web App URL between the quotes.
   // See README.md for setup. Leave it "" to save in this browser only.
-  const API_URL = "https://script.google.com/macros/s/AKfycbyU46SGxneuWQaaJtqsqYoCa-DIf5VkMBEehuukI_6EdAH-MNM0uOn0RtQoijoOZuA/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycby-TFkDhohzZN2xSC1Mprfz6x401jHogtaA5LnbwlDnW8LY3n_kmZ_B8yHTvpyacuSo/exec";
   // =====================================================================
 
   const KEY = "employee-appreciation-zone-v1";
   // Must match SCRIPT_VERSION in google-apps-script/Code.gs. If it doesn't, admins see a warning to redeploy.
-  const SCRIPT_VERSION = "2026-12-15-reacts";
+  const SCRIPT_VERSION = "2026-12-15-badges";
 
   // ===== Shared update logic (identical copy in index.html and google-apps-script/Code.gs) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -2406,7 +2435,8 @@
     var cleanEmp = function (e) {
       return { id: str(e.id, 20), name: str(e.name, 40), title: str(e.title, 60),
         gold: num(e.gold), plat: num(e.plat), beersClaimed: num(e.beersClaimed), packsClaimed: num(e.packsClaimed),
-        mtgPacksClaimed: num(e.mtgPacksClaimed), avatar: cleanAvatar(e.avatar), birthday: cleanBday(e.birthday), started: cleanDay(e.started) };
+        mtgPacksClaimed: num(e.mtgPacksClaimed), avatar: cleanAvatar(e.avatar), birthday: cleanBday(e.birthday), started: cleanDay(e.started),
+        manager: mgrStyle(e.manager) };
     };
     var shouts = function () { return s.settings.shouts = Array.isArray(s.settings.shouts) ? s.settings.shouts : []; };
     var https = function (u) { u = str(u, 500); return /^https:\/\//.test(u) ? u : ""; };
@@ -2488,6 +2518,10 @@
             w: w, l: l, ws: str(m.ws, 4), ls: str(m.ls, 4) });
         break;
       }
+      case "setManager": // 👔 the manager badge on someone's card (star givers only; the server checks)
+        e = find(op.id);
+        if (e) e.manager = op.on ? mgrStyle(op.style || "lanyard") : "";
+        break;
       case "editEmployee":
         e = find(op.id);
         if (e && (cleanName(op.name) === cleanName(e.name) || !nameProblem(s.employees, op.name, e.id))) {
@@ -2665,6 +2699,7 @@
   }
 
   let state = normState(loadCache() || (API_URL ? null : defaults()));
+  let boardLoaded = !API_URL || state.employees.length > 0; // false until the board has come back from Google Sheets
 
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -2763,13 +2798,13 @@
     takeHi5(res);
     checkScriptVersion(res);
     renderUserbar();
-    if (res.state && !pending) { awardsReady = true; adopt(res.state); }
+    if (res.state && !pending) { awardsReady = true; boardLoaded = true; adopt(res.state); renderEmployees(); }
     if (me && me.mustChange) showPinForm(true);
   }
 
   // Signed out (or session expired): forget everything this browser cached and show the login card.
   function signedOut(msg) {
-    saveToken(""); me = null; online = [];
+    saveToken(""); me = null; online = []; pending = 0; boardLoaded = false;
     clearAchv(); // no pop-ups once you've clocked out
     if (chatWith) closeChat();
     chatUnread = {}; $("#chatBadge").hidden = true;
@@ -2794,11 +2829,11 @@
       } catch (err) {
         failed = true;
         const m = err.message;
-        if (m === "login") { pending--; signedOut("Your login expired. Please clock in again."); return; }
+        if (m === "login") { pending = Math.max(0, pending - 1); signedOut("Your login expired. Please clock in again."); return; }
         if (m === "mustChange") showPinForm(true);
         toast(m === "name" ? err.detail : m === "forbidden" ? (err.detail || "Only an admin can do that") : m === "mustChange" ? "Pick your own PIN first" : "Couldn't save to Google Sheets, change undone");
       } finally {
-        pending--;
+        if (pending > 0 && !(failed && !token)) pending--; // (already counted down if the login expired)
       }
       if (failed) await refresh(true);
       else { if (!pending) { applyReply(res); setStatus("synced"); } }
@@ -2815,6 +2850,7 @@
       if (!pending) { applyReply(res); setStatus("synced"); }
     } catch (e) {
       setStatus("error");
+      if (!boardLoaded) setTimeout(() => refresh(true), 3000); // still empty: don't wait for the next round
     }
   }
 
@@ -3131,7 +3167,7 @@
   ];
   // Wrong PIN: a little workplace humor.
   const LOGIN_JOKES = [
-    "🪪 Badge declined. Either that was a typo, or this is how you find out you've been laid off.",
+    "📛 Badge declined. Either that was a typo, or this is how you find out you've been laid off.",
     "📦 Hmm, that didn't work. Have you checked your desk for a cardboard box?",
     "☎️ Wrong PIN. HR would like a quick “sync” with you in Conference Room B.",
     "📉 Access denied. Your position may have been “restructured.”",
@@ -3344,7 +3380,8 @@
     if (editingId && !byId(editingId)) editingId = null;
     const list = state.employees; // always in the order people were added, so cards never move
     if (!list.length) {
-      grid.innerHTML = '<div class="card empty-state">No employees yet. Hire someone above!</div>';
+      grid.innerHTML = !boardLoaded ? '<div class="card empty-state">⏳ Loading the board from Google Sheets…</div>'
+        : '<div class="card empty-state">No employees yet. Hire someone above!</div>';
       return;
     }
     const eo = eotmNow(), eotmIds = new Set(eo ? eo.who.map(x => x.id) : []), eotmSub = eo ? eo.sub : ""; // phones: a rosette on the winner's card
@@ -3367,7 +3404,7 @@
         </div>` : `
         <h3><span class="nm ${API_URL ? "link" : ""}" ${API_URL ? `data-act="profile" role="button" tabindex="0" title="View ${esc(e.name)}'s profile"` : ""}>${avatarHTML(e, 34)}<span>${esc(e.name)}${partyIcons(e)}</span></span> <span class="acts">
           <button class="btn ghost admin-only" data-act="remove" title="Remove employee">✕</button></span></h3>
-        <div class="title">${esc(shownTitle(e))}</div>`}
+        <div class="title">${esc(shownTitle(e))}${mgrBadge(e)}</div>`}
 
         <div class="row">
           <span class="label">Gold Stars</span>
@@ -3994,6 +4031,7 @@
     $("#pfPhotoBtn").hidden = !e; $("#pfPhotoRemove").hidden = !(e && e.avatar);
     $("#pfName").textContent = other ? e.name : me.name;
     $("#pfTitle").textContent = !other && me.id === "admin" ? "Built-in admin account" : (e && e.title) || "Valued Team Member";
+    if (e && e.manager) $("#pfTitle").insertAdjacentHTML("beforeend", mgrBadge(e));
     if (me.admin) fillRenameBar();
     const form = $("#pfEdit"), adminEdit = other && !!me.admin; // the admin can edit anyone from their profile
     form.hidden = !e || (other && !adminEdit);
@@ -4002,6 +4040,14 @@
     $("#pfAcctH").textContent = adminEdit && e ? `🛡️ Edit ${e.name.split(/\s+/)[0]}'s Details` : "⚙️ Account";
     $("#pfEditNameLbl").textContent = adminEdit ? `Name (${e.name.split(/\s+/)[0]}'s login)` : "Name (also your login)";
     $("#pfEditNote").hidden = !adminEdit;
+    // 👔 star givers can put a Manager badge on their own card (the admin can for anyone)
+    const mgrOk = !!e && API_URL && ((!other && !!me.stars) || adminEdit || (!other && e.manager));
+    $("#pfMgrWrap").hidden = !mgrOk;
+    if (mgrOk) {
+      const cur = mgrStyle(e.manager);
+      document.querySelectorAll("#pfMgrSeg [data-mgr]").forEach(b => b.classList.toggle("active", b.dataset.mgr === cur));
+      $("#pfMgrNote").textContent = adminEdit ? `Pick a badge for ${e.name.split(/\s+/)[0]}'s card.` : "Pick a badge for your card. (Only star givers can wear one.)";
+    }
     if (e && (form.dataset.id !== e.id || !form.contains(document.activeElement))) {
       form.dataset.id = e.id;
       $("#pfEditName").value = e.name; $("#pfEditTitle").value = e.title || "";
@@ -4069,7 +4115,9 @@
           <div class="pf-stats"><div><b>${e.gold}</b><small>gold stars</small></div><div><b>${e.plat}</b><small>platinum</small></div>
             <div><b>${owed}</b><small>${esc(many(owed, R.gold.name))} owed</small></div></div>
           <div class="pf-line">${e.gold % R.gold.cost}/${R.gold.cost} toward ${yourL} next ${esc(R.gold.icon)} ${esc(R.gold.name)}</div>
-          <div class="pf-line">Lifetime: ${e.beersClaimed} ${esc(many(e.beersClaimed, R.gold.name))} claimed · ${e.packsClaimed + e.mtgPacksClaimed} platinum prizes claimed</div>
+          <div class="pf-line pf-life"><b>Lifetime</b>
+            <span>${esc(R.gold.icon)} ${e.beersClaimed} ${esc(many(e.beersClaimed, R.gold.name))} claimed</span>
+            <span>${PSTAR} ${plural(e.packsClaimed + e.mtgPacksClaimed, "platinum prize")} claimed</span></div>
         </div>
         <div class="card pf-card"><h3>🏓 Ping Pong</h3>
           <div class="pf-stats"><div><b>${pong.singles[0]}–${pong.singles[1]}</b><small>singles</small></div><div><b>${pong.doubles[0]}–${pong.doubles[1]}</b><small>doubles</small></div>
@@ -4103,6 +4151,16 @@
       <div class="card"><ul class="log feed">${mine.length ? mine.map(f => `<li><time>${fmt(f.t)}</time><br>${blueStars(esc(f.msg))}</li>`).join("")
         : '<li class="empty-state">Nothing yet.</li>'}</ul></div>`;
   }
+  $("#pfMgrSeg").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-mgr]"), id = $("#pfEdit").dataset.id, e = byId(id);
+    if (!b || !e) return;
+    const style = b.dataset.mgr, was = mgrStyle(e.manager);
+    if (style === was) return;
+    if (!was) log(`👔 ${e.name} is now wearing the manager badge. Act accordingly.`);
+    else if (!style) log(`👔 ${e.name} took off the manager badge.`);
+    commit({ op: "setManager", id, on: !!style, style });
+    toast(!style ? "👔 Manager badge off." : style === "stamp" ? "🟥 Stamped and approved. Very official." : "📛 Lanyard on. Try not to let it go to your head.");
+  });
   $("#pfEdit").addEventListener("submit", (ev) => {
     ev.preventDefault();
     const target = $("#pfEdit").dataset.id, mine = !!me && target === me.id;
@@ -5599,6 +5657,11 @@
 
   // 💣 Minesweeper (shared with the page): the server hands out a seed; mines are laid out from it after the first click,
   // never under or next to it. The server rebuilds the same board to check that a win really cleared every safe square.
+  // 👔 Manager badge styles (shared with the page)
+  function mgrStyle(v) {
+    v = String(v == null ? "" : v).toLowerCase();
+    return v === "stamp" ? "stamp" : v === "lanyard" || v === "true" || v === "yes" ? "lanyard" : "";
+  }
   var MINES = { cols: 12, rows: 12, n: 24 };
   function minesLayout(seed, first) {
     var a = seed >>> 0, rnd = function () { // mulberry32
@@ -6648,6 +6711,13 @@
   const yearsHere = (e) => { if (!e || !e.started) return 0; const s = new Date(e.started + "T00:00"), n = new Date();
     return n.getFullYear() - s.getFullYear() - (mdOf(n) < mdOf(s) ? 1 : 0); };
   const ord = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+  // 👔 the manager badge: a lanyard ID card or a red rubber stamp
+  function mgrBadge(e) {
+    const s = mgrStyle(e && e.manager);
+    if (s === "stamp") return ' <span class="mgr-stamp" title="Manager">Manager</span>';
+    if (s === "lanyard") return ` <span class="mgr-id" title="Manager"><i class="mgr-strap"></i><span class="mgr-card"><b>ID</b><span class="mgr-face">${esc(((e.name || "?").match(/[A-Za-z]/) || ["?"])[0].toUpperCase())}</span><small>MGR</small></span></span>`;
+    return "";
+  }
   function partyIcons(e) {
     const a = annivOn(e);
     return (bdayOn(e) ? ' <span title="Birthday today!">🎂</span>' : "") + (a ? ` <span title="${ord(a)} work anniversary today!">🎉</span>` : "");
@@ -6952,7 +7022,7 @@
     stapler: ["🔴", "The Red Stapler", "Type “stapler” anywhere. A red stapler slides in; click it and it runs off."],
     banner: ["🔤", "Falling Letters", "Click the big banner title 10 times quickly. The letters fall and pile up, then put themselves back."],
     raise: ["💼", "Ask HR", "Type “raise” or “promotion” anywhere."],
-    coin: ["🪙", "Spinning Stars", "Hold Shift and click a row of gold stars on someone's card."],
+    coin: ["💫", "Spinning Stars", "Hold Shift and click a row of gold stars on someone's card."],
     pin: ["📌", "Loose Pin", "Click a card's red pin 5 times. The card falls and hangs by a corner; click the pin again to fix it."],
     peel: ["🗒️", "Peeling Note", "Click the “Ping Pong glory = priceless” note at the top. It peels back."],
     mouse: ["🐭", "Mouse Catcher", "Every few minutes a mouse runs along the bottom of the screen. Click it.", true],
@@ -7335,7 +7405,7 @@
     document.body.appendChild(m);
     m.addEventListener("click", () => {
       m.classList.add("caught"); m.insertAdjacentHTML("afterbegin", TRAP_SVG + '<span class="m-snap">SNAP!</span>');
-      toast("🪤 Gotcha! Facilities has been notified.");
+      toast("🐭 Gotcha! Facilities has been notified.");
       foundEgg("mouse");
       setTimeout(() => m.remove(), 1500);
     }, { once: true });
@@ -7578,7 +7648,7 @@
     const wait = (ms) => new Promise(r => setTimeout(r, ms));
     const done = () => { layer.remove(); };
     if (kind === "bug") {
-      const fly = document.createElement("div"); fly.className = "fx-fly"; fly.textContent = "🪰";
+      const fly = document.createElement("div"); fly.className = "fx-fly"; fly.textContent = "🐞";
       Object.assign(fly.style, { left: (cx - 14) + "px", top: (cy - 14) + "px" }); layer.appendChild(fly);
       fly.animate([{ transform: "translate(-60px,-40px) rotate(-20deg)" }, { transform: "translate(40px,-25px) rotate(25deg)" },
         { transform: "translate(-20px,20px) rotate(-10deg)" }, { transform: "translate(10px,0) rotate(0)" }], { duration: 700, fill: "forwards", easing: "ease-in-out" });
