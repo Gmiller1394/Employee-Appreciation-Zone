@@ -41,7 +41,7 @@ var TEXT_COLS = {
 };
 
 // Bump this together with SCRIPT_VERSION in index.html. The page warns admins when they don't match.
-var SCRIPT_VERSION = "2026-12-15-gamecap";
+var SCRIPT_VERSION = "2026-12-15-games2";
 
 var SESSION_DAYS = 30;
 var CACHE_SECONDS = 21600; // the fast copy of the board lasts 6 hours; typing in the Sheet clears it right away (see onEdit)     // how long "stay logged in" lasts
@@ -164,6 +164,8 @@ function permissionProblem_(me, action, state) {
       return me.admin ? "" : "Only an admin can show or hide the Employee of the Month plaque.";
     case "setGameCap":
       return me.stars ? "" : "Only the admin or a star giver can change the game star limit.";
+    case "setGamesOff":
+      return me.admin ? "" : "Only the admin can turn games on and off.";
     case "setStarRule":
       return me.admin ? "" : "Only an admin can change who gives out stars.";
     case "setAvatar":
@@ -665,6 +667,12 @@ function chat_(me, body) {
 // Scores live in the Scores tab: each person's best per game per day (Daily Word: one game a day).
 // 💣 Minesweeper (shared with the page): the server hands out a seed; mines are laid out from it after the first click,
 // never under or next to it. The server rebuilds the same board to check that a win really cleared every safe square.
+// 🎮 Every game the admin can turn on and off (shared with the page). Until the admin picks, the three old games stay off.
+var ALL_GAMES = ["catcher", "word", "typing", "mines", "snake", "whack", "dodger", "chess", "bs", "race", "ttt", "c4", "rps"];
+function gamesOffList(s) {
+  var off = s && s.settings && s.settings.gamesOff;
+  return Array.isArray(off) ? off : ["ttt", "c4", "rps"];
+}
 // 🎮 Limit on stars from games (arcade wins and weekly champs): per day and per week, 0 = no limit (shared with the page)
 function cleanCap(c) {
   c = c && typeof c === "object" ? c : {};
@@ -694,7 +702,9 @@ function minesLayout(seed, first) {
   }
   return mine;
 }
-var SOLO_GAMES = ["catcher", "word", "typing", "mines"];
+var SOLO_GAMES = ["catcher", "word", "typing", "mines", "snake", "whack", "dodger"];
+// Points-per-second ceilings for the arcade-style games, so an edited score is turned away.
+var SOLO_RATE = { catcher: 8, snake: 3, whack: 7, dodger: 1.5 };
 var SOLO_KEEP_DAYS = 120;   // older daily scores are dropped, except everyone's all-time best
 
 function loadScores_(fast) { return cached_("scores", fast, readScores_); }
@@ -734,6 +744,7 @@ function solo_(me, body) {
   var out = { version: SCRIPT_VERSION };
   if (cmd === "boards") { out.boards = soloBoards_(me.who, state.employees); return out; }
   if (SOLO_GAMES.indexOf(game) < 0) return { error: "Unknown game" };
+  if (gamesOffList(state).indexOf(game) >= 0) return { error: "That game is turned off right now. Try another one!" };
 
   if (game === "word") {
     if (cmd === "start") { out.word = wordView_(wordState_(me.who)); return out; }
@@ -763,11 +774,11 @@ function solo_(me, body) {
   cache.remove(key);
   var serverMs = Date.now() - r.t0, score, detail;
 
-  if (game === "catcher") {
+  if (SOLO_RATE[game]) { // Beer Catcher, Stapler Snake, Whack-a-Meeting, Reply-All Dodger
     var sec = serverMs / 1000;
     score = Math.floor(Number(body.score) || 0);
     // A generous ceiling on how fast points can come in, so an edited score is turned away.
-    if (score < 0 || score > 8 * sec + 20) return { error: "That score doesn't add up, so it wasn't recorded." };
+    if (score < 0 || score > SOLO_RATE[game] * sec + 20) return { error: "That score doesn't add up, so it wasn't recorded." };
     detail = { sec: Math.round(Math.min(sec, Number(body.sec) || sec)) };
   } else if (game === "mines") {
     // Rebuild the board from the seed and the first click: every safe square must be open, and no mine.
@@ -820,7 +831,8 @@ function capNote_(s) {
 }
 
 // 🕹️ Weekly arcade champs: the first visit of a new week gives last week's winner of each solo game a gold star.
-var SOLO_NAMES = { catcher: "Beer Catcher", typing: "Typing Race", word: "Daily Word", mines: "Minesweeper" };
+var SOLO_NAMES = { catcher: "Beer Catcher", typing: "Typing Race", word: "Daily Word", mines: "Minesweeper",
+  snake: "Stapler Snake", whack: "Whack-a-Meeting", dodger: "Reply-All Dodger" };
 function weeklyChamps_() {
   var week = weekStart_(dayKey_(Date.now()));
   var cur = loadState_(true).settings.champs;
@@ -834,7 +846,8 @@ function weeklyChamps_() {
     var last = dayShift_(week, -7), alive = {}, list = [];
     s.employees.forEach(function (e) { alive[e.id] = e; });
     var rows = loadScores_().filter(function (x) { return alive[x.emp] && x.day >= last && x.day < week; });
-    ["catcher", "typing", "word", "mines"].forEach(function (g) {
+    var off = gamesOffList(s);
+    ["catcher", "typing", "word", "mines", "snake", "whack", "dodger"].filter(function (k) { return off.indexOf(k) < 0; }).forEach(function (g) {
       var by = {};
       rows.filter(function (x) { return x.game === g; }).forEach(function (x) {
         var b = by[x.emp];
@@ -906,7 +919,7 @@ function soloBoards_(who, employees) {
       .sort(function (a, b) { return b.score - a.score || a.t - b.t; }).slice(0, 10)
       .map(function (x) { return { id: x.emp, score: x.score, d: x.d, day: x.day }; });
   };
-  ["catcher", "typing", "mines"].forEach(function (g) {
+  ["catcher", "typing", "mines", "snake", "whack", "dodger"].forEach(function (g) {
     var r = rows.filter(function (x) { return x.game === g; }), mine = r.filter(function (x) { return x.emp === who; });
     var best = function (l) { return l.reduce(function (m, x) { return Math.max(m, x.score); }, 0); };
     out[g] = { today: top(r.filter(function (x) { return x.day === today; })), week: top(r.filter(function (x) { return x.day >= week; })), all: top(r),
@@ -1159,6 +1172,7 @@ function readState_() {
     if (String(r.key) === "eotmOff") settings.eotmOff = String(r.value) === "true";
     if (String(r.key) === "adminStars") settings.adminStars = String(r.value) === "true";
     if (String(r.key) === "promo") { try { settings.promo = cleanPromo(JSON.parse(String(r.value))); } catch (e) {} }
+    if (String(r.key) === "gamesOff") { try { var go = JSON.parse(String(r.value)); if (Array.isArray(go)) settings.gamesOff = go; } catch (e) {} }
     if (String(r.key) === "gameCap") { try { settings.gameCap = cleanCap(JSON.parse(String(r.value))); } catch (e) {} }
     ["months", "champs", "shouts", "eggs", "gameStars"].forEach(function (k) {
       if (String(r.key) === k) { try { var v = JSON.parse(String(r.value)); if (v && typeof v === "object") settings[k] = v; } catch (e) {} }
@@ -1203,6 +1217,7 @@ function saveState_(s) {
     { key: "adminStars", value: s.settings && s.settings.adminStars ? "true" : "false" }];
   // award history: only saved once it exists, so awards held before it began are labelled that way
   if (s.settings && s.settings.awards) settingRows.push({ key: "awards", value: JSON.stringify(s.settings.awards) });
+  if (s.settings && Array.isArray(s.settings.gamesOff)) settingRows.push({ key: "gamesOff", value: JSON.stringify(s.settings.gamesOff) });
   if (s.settings && s.settings.gameCap) settingRows.push({ key: "gameCap", value: JSON.stringify(cleanCap(s.settings.gameCap)) });
   ["months", "champs", "shouts", "eggs", "gameStars"].forEach(function (k) {
     if (s.settings && s.settings[k]) settingRows.push({ key: k, value: JSON.stringify(s.settings[k]) });
@@ -1461,6 +1476,9 @@ function applyOp(s, op) {
     case "setEotm": // show or hide the Employee of the Month plaque
       s.settings.eotmOff = op.on === false;
       break;
+    case "setGamesOff": // 🎮 the admin turns games on and off
+      s.settings.gamesOff = (Array.isArray(op.off) ? op.off : []).map(String).filter(function (k, i, a) { return ALL_GAMES.indexOf(k) >= 0 && a.indexOf(k) === i; });
+      break;
     case "setGameCap": // 🎮 most stars anyone can win from games in a day / a week
       s.settings.gameCap = cleanCap(op.cap);
       break;
@@ -1547,6 +1565,7 @@ function applyOp(s, op) {
         if (n.settings && Array.isArray(n.settings.shouts)) s.settings.shouts = n.settings.shouts.slice(0, 80);
         if (n.settings && n.settings.eggs && typeof n.settings.eggs === "object") s.settings.eggs = n.settings.eggs;
         if (n.settings && n.settings.gameCap) s.settings.gameCap = cleanCap(n.settings.gameCap);
+        if (n.settings && Array.isArray(n.settings.gamesOff)) s.settings.gamesOff = n.settings.gamesOff.map(String).filter(function (k) { return ALL_GAMES.indexOf(k) >= 0; });
         if (n.settings && n.settings.gameStars && typeof n.settings.gameStars === "object") s.settings.gameStars = n.settings.gameStars;
         if (n.settings && n.settings.eotmOff === true) s.settings.eotmOff = true;
         if (n.settings && n.settings.adminStars === true) s.settings.adminStars = true;
@@ -1564,8 +1583,7 @@ function applyOp(s, op) {
 // =====================================================================
 // 🎮 Arcade: head-to-head games. The server enforces every rule, so the page can't cheat.
 // =====================================================================
-var GAME_NAMES = { ttt: "Tic-Tac-Toe", c4: "Connect Four", rps: "Rock Paper Scissors", bs: "Battleship", chess: "Chess" };
-var RETIRED_GAMES = ["ttt", "c4", "rps"]; // no new challenges; games already in progress can still be finished
+var GAME_NAMES = { ttt: "Tic-Tac-Toe", c4: "Connect Four", rps: "Rock Paper Scissors", bs: "Battleship", chess: "Chess", race: "Live Typing Race" };
 var FLEET = [["Carrier", 5], ["Battleship", 4], ["Cruiser", 3], ["Submarine", 3], ["Destroyer", 2]];
 var MAX_OPEN_GAMES = 8;      // pending + active games per person
 var KEEP_FINISHED = 150;     // finished games kept for rankings
@@ -1608,6 +1626,7 @@ function newGameState_(type) {
   if (type === "ttt") return { board: [0, 0, 0, 0, 0, 0, 0, 0, 0], turn: 0 };
   if (type === "c4") return { board: new Array(42).fill(0), turn: 0, last: -1 };
   if (type === "chess") return chessNew();
+  if (type === "race") return { p: Math.floor(Math.random() * TYPING_TEXTS.length), ready: [false, false], start: 0, wpm: [0, 0], acc: [0, 0] };
   if (type === "bs") return { phase: "setup", fleets: [null, null], shots: [[], []], results: [[], []], sunk: [[], []], turn: 0, lastShot: null };
   return { picks: [null, null], score: [0, 0], history: [] }; // rps
 }
@@ -1625,6 +1644,12 @@ function viewGame_(g, viewer) {
       return f.filter(function (sh) { return s.sunk[i].indexOf(sh.name) >= 0; });
     });
   }
+  if (c.type === "race") { // the passage shows once the race is set to start; progress comes from the fast cache
+    c.state.text = c.state.start ? TYPING_TEXTS[c.state.p] || "" : "";
+    c.state.wait = c.state.start ? Math.max(0, c.state.start - Date.now()) : 0;
+    c.state.prog = raceProg_(g);
+    delete c.state.p;
+  }
   if (c.type === "rps" && c.state.picks) {
     var me = c.players.indexOf(viewer);
     c.state.picks = c.state.picks.map(function (p, i) { return i === me ? p : (p ? "hidden" : null); });
@@ -1638,7 +1663,8 @@ function arcadeCounts_(who, games) {
     var i = g.players.indexOf(who);
     if (g.status === "pending" && g.players[1] === who) invites++;
     if (g.status === "active" && i >= 0) {
-      var mine = g.type === "rps" ? !g.state.picks[i]
+      var mine = g.type === "race" ? (!g.state.start ? !g.state.ready[i] : true)
+        : g.type === "rps" ? !g.state.picks[i]
         : g.type === "bs" && g.state.phase === "setup" ? !g.state.fleets[i]
         : g.state.turn === i;
       if (mine) myTurn++;
@@ -1652,6 +1678,7 @@ function games_(me, body) {
   if (me.who === "admin") return { error: "Log in as yourself to play. The admin login can't join games." };
   var cmd = String(body.cmd || "");
   if (cmd === "list" || cmd === "get") return arcadeReply_(me, loadGames_(true), cmd, body.id);
+  if (cmd === "progress") return raceProgress_(me, body); // ⌨️🏁 live typing race: fast, no lock, no Sheet write
 
   var lock = LockService.getScriptLock();
   lock.waitLock(20000); HOLDING_LOCK_ = true;
@@ -1664,7 +1691,7 @@ function games_(me, body) {
     switch (cmd) {
       case "create": {
         if (!GAME_NAMES[body.game]) return { error: "Unknown game" };
-        if (RETIRED_GAMES.indexOf(body.game) >= 0) return { error: "That game has been retired from the arcade." };
+        if (gamesOffList(state).indexOf(body.game) >= 0) return { error: "That game is turned off right now." }; // games already going can still be finished
         var opp = String(body.opponent || "");
         if (opp === me.who) return { error: "You can't challenge yourself (emotionally, maybe)." };
         if (opp && !state.employees.some(function (e) { return e.id === opp; })) return { error: "That person isn't on the board." };
@@ -1681,7 +1708,7 @@ function games_(me, body) {
         if (g.players[1] && g.players[1] !== me.who) return { error: "That challenge is for someone else." };
         g.players[1] = me.who;
         g.status = "active";
-        if (g.type !== "rps") g.state.turn = Math.random() < 0.5 ? 0 : 1; // coin flip for who goes first
+        if (g.type !== "rps" && g.type !== "race") g.state.turn = Math.random() < 0.5 ? 0 : 1; // coin flip for who goes first
         if (g.type === "chess") g.state.white = g.state.turn;              // ...and in chess, that player is White
         break;
       case "decline":
@@ -1758,6 +1785,7 @@ function moveGame_(g, idx, move) {
     return null;
   }
   if (g.type === "bs") return battleshipMove_(g, idx, move);
+  if (g.type === "race") return raceMove_(g, idx, move);
   if (g.type === "chess") return chessMove_(g, idx, move);
   // Rock Paper Scissors: both pick in secret, then the round is revealed. First to 3 wins.
   var pick = String(move.pick || "");
@@ -1811,7 +1839,8 @@ function payOut_(state, g) {
     logs.push({ t: now, msg: "🎮 " + a + " and " + b + " tied at " + game + (g.type === "chess" && g.state.result ? " (draw by " + g.state.result + ")" : "") + ". Nobody wins. Everybody loses." });
   } else {
     var w = name(g.winner), l = g.winner === g.players[0] ? b : a;
-    var how = g.state.resigned != null ? " after " + l + " resigned" : (g.type === "chess" && g.state.result === "checkmate" ? " by checkmate ♟️" : "");
+    var how = g.state.resigned != null ? " after " + l + " resigned" : (g.type === "chess" && g.state.result === "checkmate" ? " by checkmate ♟️"
+      : g.type === "race" && g.state.wpm ? " with " + g.state.wpm[g.players.indexOf(g.winner)] + " WPM ⌨️" : "");
     var e = state.employees.filter(function (x) { return x.id === g.winner; })[0];
     var capped = g.stake && e && !gameStar_(state, e.id); // over the game star limit: the win counts, the star doesn't
     logs.push({ t: now, msg: "🎮 " + w + " beat " + l + " at " + game + how +
@@ -1824,6 +1853,44 @@ function payOut_(state, g) {
   }
   op.logs = logs.map(function (l) { return { t: l.t, msg: l.msg, by: "🎮 Arcade" }; });
   applyOp(state, op);
+}
+
+// ---------- ⌨️🏁 Live Typing Race ----------
+// Both press Ready, a 4-second countdown runs, then both type the same passage. The first to finish it
+// (with at least 90% of the letters right) wins. Progress bars update through the cache, not the Sheet.
+function raceProg_(g) {
+  var c = CacheService.getScriptCache(), got = c.getAll(["racep_" + g.id + "_0", "racep_" + g.id + "_1"]);
+  return [Number(got["racep_" + g.id + "_0"] || 0), Number(got["racep_" + g.id + "_1"] || 0)];
+}
+function raceProgress_(me, body) {
+  var g = loadGames_(true).filter(function (x) { return x.id === String(body.id || ""); })[0];
+  if (!g || g.type !== "race") return { error: "That race isn't running." };
+  var idx = g.players.indexOf(me.who);
+  if (idx < 0) return { error: "That race isn't yours." };
+  if (g.status === "active" && g.state.start && Date.now() >= g.state.start) {
+    var n = Math.max(0, Math.min(5000, Math.floor(Number(body.n) || 0)));
+    CacheService.getScriptCache().put("racep_" + g.id + "_" + idx, String(n), 1800);
+  }
+  return { version: SCRIPT_VERSION, status: g.status, winner: g.winner, prog: raceProg_(g) };
+}
+function raceMove_(g, idx, move) {
+  var s = g.state, now = Date.now();
+  if (move.ready) {
+    s.ready[idx] = true;
+    if (s.ready[0] && s.ready[1] && !s.start) s.start = now + 4000; // both here: 3, 2, 1, go
+    return null;
+  }
+  if (!s.start || now < s.start - 500) return { error: "Wait for the countdown!" };
+  var text = TYPING_TEXTS[s.p] || "", typed = String(move.typed || "").slice(0, text.length + 20);
+  if (typed.length < text.length) return { error: "Finish the whole passage first." };
+  var right = 0;
+  for (var i = 0; i < text.length; i++) if (typed.charAt(i) === text.charAt(i)) right++;
+  var acc = right / text.length, ms = Math.max(1000, now - s.start), wpm = Math.round((right / 5) / (ms / 60000));
+  if (acc < 0.9) return { error: "Too many typos (" + Math.round(acc * 100) + "% right). Fix a few to cross the finish line!" };
+  if (wpm > 220) return { error: "That's faster than the world record, so it wasn't counted. 🤖" };
+  s.wpm[idx] = wpm; s.acc[idx] = Math.round(acc * 100); s.ms = ms;
+  finishGame_(g, idx);
+  return null;
 }
 
 // ---------- Battleship ----------
