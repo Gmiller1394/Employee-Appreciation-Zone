@@ -41,7 +41,7 @@ var TEXT_COLS = {
 };
 
 // Bump this together with SCRIPT_VERSION in index.html. The page warns admins when they don't match.
-var SCRIPT_VERSION = "2026-12-16-steady2";
+var SCRIPT_VERSION = "2026-12-16-cloud";
 
 var SESSION_DAYS = 30;
 var CACHE_SECONDS = 21600; // the fast copy of the board lasts 6 hours; typing in the Sheet clears it right away (see onEdit)     // how long "stay logged in" lasts
@@ -349,6 +349,24 @@ function setPin_(me, body) {
   return { ok: true };
 }
 
+// 💾 Everything the site knows, for moving to another server or keeping a backup.
+// Secrets (ADMIN_PASSCODE, WORD_SECRET) are never included: they stay where they are set.
+var EXPORT_SKIP_ = /^(ADMIN_PASSCODE|WORD_SECRET|stamp_|sig_)/;
+function exportAll_() {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000); HOLDING_LOCK_ = true; // not halfway through someone's save
+  try {
+    var sheets = {};
+    Object.keys(SHEETS).forEach(function (name) {
+      var v = sheet_(name).getDataRange().getValues();
+      sheets[name] = v.filter(function (r) { return r.some(function (x) { return x !== "" && x !== null; }); });
+    });
+    var all = PropertiesService.getScriptProperties().getProperties(), props = {};
+    Object.keys(all).forEach(function (k) { if (!EXPORT_SKIP_.test(k)) props[k] = all[k]; });
+    return { version: SCRIPT_VERSION, backup: { kind: "appreciation-zone-backup", made: Date.now(), version: SCRIPT_VERSION, sheets: sheets, props: props } };
+  } finally { HOLDING_LOCK_ = false; lock.releaseLock(); }
+}
+
 // ---------- Admin panel ----------
 function admin_(me, body) {
   if (!me.admin) return { error: "forbidden" };
@@ -360,6 +378,7 @@ function admin_(me, body) {
       break;
     case "traffic":
       return { version: SCRIPT_VERSION, traffic: trafficReport_(state) };
+    case "export": return exportAll_(); // 💾 a full backup: every tab, plus logins (PINs only as salted hashes)
     case "setTempPin": {
       if (!emp) return { error: "That person isn't on the board." };
       var pin = String(body.pin || "");

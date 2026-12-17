@@ -1,0 +1,12 @@
+{
+  "name": "appreciation-zone-worker",
+  "private": true,
+  "description": "Cloudflare server for the Employee Appreciation Zone",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "logs": "wrangler tail"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

@@ -880,6 +880,21 @@
   @media (min-width: 701px) { header { padding-top: 52px; } }
   .topright { position: fixed; /* stays with you as you scroll */ top: calc(10px + var(--warn-h, 0px)); right: 12px; z-index: 40; /* drops below the out-of-date banner */ display: flex; gap: 6px; align-items: center; }
   .topright[hidden] { display: none; }
+  .da-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .da-note { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+  .lv-ok { color: #2f9e5b; font-weight: bold; margin-left: 2px; }
+  .lv-no { margin-left: 2px; }
+  .lv-list { margin-top: 8px; font-size: 12px; color: var(--muted); border-top: 1px dashed #d8c9a8; padding-top: 6px; }
+  .tr-live { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: bold; padding: 4px 8px; border-radius: 12px;
+    background: rgba(255,253,244,.92); color: var(--muted); box-shadow: 0 2px 6px rgba(0,0,0,.2); cursor: default; }
+  .tr-live[hidden] { display: none; }
+  .tr-live i { width: 8px; height: 8px; border-radius: 50%; background: #9a8f84; }
+  .tr-live.live i { background: #2f9e5b; box-shadow: 0 0 0 3px rgba(47,158,91,.22); animation: livePulse 2.4s ease-in-out infinite; }
+  .tr-live.live { color: #2f7a4b; }
+  .tr-live.connecting i { background: #e0a020; }
+  .tr-live.blocked { color: #6b6158; background: #ece6dc; }
+  @keyframes livePulse { 50% { box-shadow: 0 0 0 5px rgba(47,158,91,.08); } }
+  @media (max-width: 760px) { .tr-live.live .lv-txt, .tr-live.connecting .lv-txt { display: none; } .tr-live.live, .tr-live.connecting { padding: 6px; } }
   .tr-btn { font: inherit; font-size: 13px; font-weight: bold; border: none; cursor: pointer; background: rgba(255,253,244,.92); color: var(--ink);
     padding: 6px 10px; border-radius: 16px; box-shadow: 0 2px 6px rgba(0,0,0,.2); display: inline-flex; gap: 5px; align-items: center; line-height: 1.1; }
   .tr-btn:hover { background: #fff; }
@@ -1823,6 +1838,7 @@
 
 <!-- Top-right controls -->
 <div class="topright" id="topright" hidden>
+  <span class="tr-live off" id="liveDot" hidden><i></i><span class="lv-txt"></span></span>
   <button class="tr-btn tr-online" id="onlineBtn" title="Who's online"><span class="dotg"></span><span id="onlineCount">0</span><span class="tr-badge" id="chatBadge" hidden></span></button>
   <div class="tr-pop" id="onlinePop" hidden><b>🟢 Online now</b><div id="onlineList"></div><div class="pop-hint" id="chatHint">Click someone to chat 💬</div></div>
   <button class="tr-btn" id="profileBtn" title="Your profile"><span id="meAv"></span><span class="gear">⚙️</span><span class="tr-name" id="meName"></span></button>
@@ -2466,15 +2482,15 @@
   // =====================================================================
   // GOOGLE SHEETS SYNC: paste your Apps Script Web App URL between the quotes.
   // See README.md for setup. Leave it "" to save in this browser only.
-  const API_URL = "https://script.google.com/macros/s/AKfycbzDW5gBS-kmabnHs95vLQF2zPjHS2DLG_5wA1riW_c6bqin5bDHkpYJ6SDSd9aPo7_E/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbwCH9gG2UnE-eS-eRRSD2VuzKpWrF2q5lWEs1REVJ07QLRevBinmMtyVhN-gQLwzG6M/exec";
   // =====================================================================
 
   const KEY = "employee-appreciation-zone-v1";
   // Must match SCRIPT_VERSION in google-apps-script/Code.gs. If it doesn't, admins see a warning to redeploy.
-  const SCRIPT_VERSION = "2026-12-16-steady2";
+  const SCRIPT_VERSION = "2026-12-16-cloud";
   // every game the admin can turn on and off (defined up here: the saved board is read before the rest of the page runs)
   var ALL_GAMES = ["catcher", "word", "typing", "mines", "snake", "whack", "dodger", "chess", "bs", "race", "ttt", "c4", "rps"];
-  const PAGE_BUILD = "20261216-221141"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
+  const PAGE_BUILD = "20261216-224212"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
 
   // ===== Shared update logic (identical copy in index.html and google-apps-script/Code.gs) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -2983,16 +2999,28 @@
     document.body.style.setProperty("--warn-h", w.hidden ? "0px" : w.offsetHeight + "px");
   }
   window.addEventListener("resize", fitScriptWarn);
+  // Which server: the Cloudflare one keeps a live connection open; the Google one is checked every few seconds.
+  const LIVE_BACKEND = !!API_URL && !/script\.google/.test(API_URL);
+  const SERVER_NAME = LIVE_BACKEND ? "the server" : "Google Sheets";
   const STATUS = {
     local: "💾 Saved in this browser only",
-    loading: "⏳ Loading from Google Sheets…",
-    syncing: "🔄 Saving to Google Sheets…",
-    synced: "☁️ Synced with Google Sheets",
-    error: "⚠️ Can't reach Google Sheets"
+    loading: "⏳ Loading from " + SERVER_NAME + "…",
+    syncing: "🔄 Saving to " + SERVER_NAME + "…",
+    synced: LIVE_BACKEND ? "☁️ Saved" : "☁️ Synced with Google Sheets",
+    error: "⚠️ Can't reach " + SERVER_NAME
   };
   function setStatus(k) { $("#syncStatus").textContent = STATUS[k]; }
 
   async function api(body) {
+    // With a live connection open, requests ride on it (faster, and cheaper for the server).
+    if (live.ws && live.authed && live.ws.readyState === 1) {
+      const id = ++live.seq;
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => { live.waits.delete(id); reject(new Error("timeout")); }, 20000);
+        live.waits.set(id, { resolve, reject, timer });
+        live.ws.send(JSON.stringify({ t: "req", id, body: { ...body, token } }));
+      });
+    }
     // plain text body: no CORS preflight
     const res = await fetch(API_URL, { method: "POST", body: JSON.stringify({ ...body, token }) });
     if (!res.ok) throw new Error("HTTP " + res.status);
@@ -3001,6 +3029,93 @@
   function saveToken(t) {
     token = t || "";
     try { t ? localStorage.setItem(KEY + "-token", t) : (localStorage.removeItem(KEY + "-token"), localStorage.removeItem(KEY + "-me")); } catch (e) {}
+    if (token) setTimeout(liveConnect, 0); else liveClose();
+  }
+
+  // ---------- 🟢 Live connection (Cloudflare server only) ----------
+  // One open connection per page. The server sends news the moment something changes, so nothing here
+  // checks on a timer. If the connection drops, the page reconnects and catches up once.
+  const live = { ws: null, authed: false, seq: 0, waits: new Map(), tries: 0, timer: null, sleepTimer: null, connects: 0, shown: "off", warned: false };
+  function liveURL() { return API_URL.replace(/^http/, "ws").replace(/\/+$/, "") + "/live"; }
+  function liveConnect() {
+    if (!LIVE_BACKEND || !token || live.ws) return;
+    clearTimeout(live.timer);
+    if (live.shown !== "blocked") setLive("connecting");
+    let ws;
+    try { ws = new WebSocket(liveURL()); } catch (e) { liveRetry(); return; }
+    live.ws = ws; live.authed = false;
+    ws.onopen = () => ws.send(JSON.stringify({ t: "auth", token, vis: !document.hidden }));
+    ws.onmessage = (ev) => {
+      if (ev.data === "pong") return;
+      let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      liveMessage(m);
+    };
+    ws.onclose = () => {
+      if (live.ws !== ws) return;
+      live.ws = null; live.authed = false;
+      live.waits.forEach(w => { clearTimeout(w.timer); w.reject(new Error("timeout")); }); live.waits.clear();
+      if (token) liveRetry(); else setLive("off");
+    };
+  }
+  function liveRetry() {
+    live.tries++;
+    clearTimeout(live.timer);
+    if (live.tries >= 4 && !live.connects) setLive("blocked"); // never got through: probably this network
+    else setLive("connecting");
+    if (document.hidden && live.tries > 2) return; // try again when someone looks at the page
+    live.timer = setTimeout(liveConnect, [1000, 2000, 5000, 10000, 30000][Math.min(live.tries - 1, 4)]);
+  }
+  function liveClose(sleeping) {
+    clearTimeout(live.timer);
+    const ws = live.ws; live.ws = null; live.authed = false;
+    if (ws) { ws.onclose = null; try { ws.close(1000); } catch (e) {} }
+    setLive(sleeping ? "sleep" : "off");
+  }
+  function liveMessage(m) {
+    if (m.t === "hello") {
+      live.authed = true; live.tries = 0; live.connects++;
+      setLive("live");
+      if (m.version) checkScriptVersion({ version: m.version, counts: 1 });
+      if (live.connects > 1 || !boardLoaded) refresh(true); // back after a drop: catch up once
+      return;
+    }
+    if (m.t === "auth" && m.error === "login") { liveClose(); lostLogin("Your login expired. Please clock in again."); return; }
+    if (m.t === "res") { const w = live.waits.get(m.id); if (w) { clearTimeout(w.timer); live.waits.delete(m.id); w.resolve(m.data); } return; }
+    if (m.t === "online") { online = m.online || []; renderUserbar(); return; }
+    if (m.t === "push" && m.data) {
+      if (m.data.error === "login") { lostLogin(); return; }
+      if (!m.data.error) applyReply(m.data); // (the board part waits if you're mid-save; your own save brings it back)
+      if (chatWith) pollChat();
+      if (gamesTabOpen()) arcadeNudge();
+    }
+  }
+  const liveOn = () => !!(live.ws && live.authed);
+  function setLive(s) {
+    live.shown = s;
+    const el = document.getElementById("liveDot");
+    if (!el) return;
+    el.hidden = !LIVE_BACKEND || s === "off" || s === "sleep";
+    el.className = "tr-live " + s;
+    const txt = { live: "Live", connecting: "Reconnecting…", blocked: "Not live" }[s] || "";
+    el.querySelector(".lv-txt").textContent = txt;
+    el.title = s === "live" ? "Live: other people's changes show up right away."
+      : s === "blocked" ? "Not live: this network won't allow a live connection. Everything still saves; reload to see other people's changes."
+      : "Reconnecting to the server…";
+    if (s === "blocked" && !live.warned) { live.warned = true; toast("⚠️ Live updates aren't getting through on this network. Everything still saves. Reload to see other people's changes."); }
+  }
+  if (LIVE_BACKEND) {
+    setInterval(() => { if (live.ws && live.ws.readyState === 1) live.ws.send("ping"); }, 30000); // keeps the line open (answered for free)
+    document.addEventListener("visibilitychange", () => {
+      clearTimeout(live.sleepTimer);
+      if (document.hidden) {
+        if (liveOn()) live.ws.send(JSON.stringify({ t: "vis", v: false }));
+        live.sleepTimer = setTimeout(() => { if (document.hidden) liveClose(true); }, 30 * 60000); // tab left open overnight
+      } else if (token) {
+        if (liveOn()) live.ws.send(JSON.stringify({ t: "vis", v: true }));
+        else { live.tries = 0; if (live.shown === "sleep") live.connects = Math.max(live.connects, 1); liveConnect(); }
+      }
+    });
+    window.addEventListener("online", () => { if (token && !live.ws) { live.tries = 0; liveConnect(); } });
   }
   // Remember who's logged in, so a refresh shows you right away while Google wakes up.
   function rememberMe() { try { if (me) localStorage.setItem(KEY + "-me", JSON.stringify({ id: me.id, name: me.name, admin: !!me.admin, stars: !!me.stars })); } catch (e) {} }
@@ -3069,7 +3184,7 @@
         if (m === "login") { pending = Math.max(0, pending - 1); toast("Couldn't save that. Checking your login…"); lostLogin(); return; }
         if (m === "mustChange") showPinForm(true);
         toast(m === "name" ? err.detail : m === "forbidden" ? (err.detail || "Only an admin can do that") : m === "mustChange" ? "Pick your own PIN first"
-          : m === "busy" ? "The server was busy, so that didn't save. Try again in a moment." : "Couldn't save to Google Sheets, change undone");
+          : m === "busy" ? "The server was busy, so that didn't save. Try again in a moment." : "Couldn't save to " + SERVER_NAME + ", change undone");
       } finally {
         if (pending > 0 && !(failed && !token)) pending--; // (already counted down if the login expired)
       }
@@ -3226,6 +3341,11 @@
     const stale = res.version !== SCRIPT_VERSION;
     $("#scriptWarn").hidden = !(stale && me && me.admin);
     fitScriptWarn();
+    if (LIVE_BACKEND && !$("#scriptWarn").dataset.cf) {
+      $("#scriptWarn").dataset.cf = "1";
+      $("#scriptWarn").innerHTML = `⚠️ <b>The Cloudflare server is out of date.</b> The page expects version <code>${esc(SCRIPT_VERSION)}</code>, but the server is
+        <code id="scriptWarnLive"></code>. In the repo's <code>worker</code> folder, run <b>npx wrangler deploy</b>. <i>(Only admins see this.)</i>`;
+    }
     $("#scriptWarnLive").textContent = res.version || "an older version";
   }
 
@@ -3254,7 +3374,7 @@
     renderChat();
     pollChat();
     clearInterval(chatTimer);
-    chatTimer = setInterval(() => { if (!document.hidden) pollChat(); }, 3000);
+    chatTimer = setInterval(() => { if (!document.hidden && !(LIVE_BACKEND && liveOn())) pollChat(); }, 3000); // (a live connection brings new messages by itself)
     setTimeout(() => $("#chatInput").focus(), 30);
   }
   // On phones, keep the chat inside the part of the screen the keyboard isn't covering.
@@ -3347,7 +3467,7 @@
   // Check for new messages every 10 seconds (it only reads Google's cache, so it's quick).
   let unreadBusy = false;
   setInterval(async () => {
-    if (!API_URL || !token || !me || me.mustChange || document.hidden || chatWith || unreadBusy) return;
+    if (!API_URL || LIVE_BACKEND || !token || !me || me.mustChange || document.hidden || chatWith || unreadBusy) return;
     unreadBusy = true;
     try { const res = await api({ type: "chat", cmd: "unread" }); if (res.chat) { setChatUnread(res.chat); renderUserbar(); } takeHi5(res); } catch (e) {}
     unreadBusy = false;
@@ -3511,11 +3631,11 @@
     const chip = (p) => {
       const av = avatarHTML(byId(p.id) || { name: p.name }, 24), n = chatUnread[p.id] || 0;
       if (p.id === me.id) return `<span class="chip me">${av}<span class="cname">${esc(p.name)} (you)</span></span>`;
-      return `<span class="chiprow"><button type="button" class="chip ${p.off ? "off" : ""}" data-chat="${esc(p.id)}" title="Chat with ${esc(p.name)}">${av}<span class="cname">${esc(p.name)}</span>`
+      return `<span class="chiprow"><button type="button" class="chip ${p.off ? "off" : ""}" data-chat="${esc(p.id)}" title="Chat with ${esc(p.name)}">${av}<span class="cname">${esc(p.name)}</span>${p.off ? "" : liveMark(p.id)}`
         + (n ? `<span class="cbadge">${n}</span>` : "") + `<span aria-hidden="true">💬</span></button>`
         + (p.off ? "" : `<button type="button" class="hi5btn" data-hi5="${esc(p.id)}" title="High five ${esc(p.name)}">🙌</button>`) + "</span>";
     };
-    $("#onlineList").innerHTML = people.concat(away).map(chip).join("") || '<span class="note" style="margin:0">Just you</span>';
+    $("#onlineList").innerHTML = (people.concat(away).map(chip).join("") || '<span class="note" style="margin:0">Just you</span>') + liveNote(people);
     $("#chatHint").hidden = people.length + away.length < 2;
     $("#onlineCount").textContent = people.length;
     const unreadTotal = Object.values(chatUnread).reduce((a, n) => a + n, 0);
@@ -3623,7 +3743,7 @@
     if (editingId && !byId(editingId)) editingId = null;
     const list = state.employees; // always in the order people were added, so cards never move
     if (!list.length) {
-      grid.innerHTML = !boardLoaded ? '<div class="card empty-state">⏳ Loading the board from Google Sheets…</div>'
+      grid.innerHTML = !boardLoaded ? '<div class="card empty-state">⏳ Loading the board from ' + SERVER_NAME + '…</div>'
         : '<div class="card empty-state">No employees yet. Hire someone above!</div>';
       return;
     }
@@ -4075,7 +4195,28 @@
   $("#drawer").addEventListener("touchend", (ev) => { if (dx0 != null && ev.changedTouches[0].clientX - dx0 < -60) closeDrawer(); dx0 = null; });
 
   // ---------- Top-right controls ----------
-  $("#onlineBtn").addEventListener("click", (ev) => { ev.stopPropagation(); $("#onlinePop").hidden = !$("#onlinePop").hidden; });
+  $("#onlineBtn").addEventListener("click", (ev) => {
+    ev.stopPropagation(); $("#onlinePop").hidden = !$("#onlinePop").hidden;
+    if (!$("#onlinePop").hidden && LIVE_BACKEND && me && me.admin) loadLiveInfo();
+  });
+  // 🟢 For the admin: who has a live connection (✓) and who's using the site without one (⚠️).
+  let liveInfo = null;
+  async function loadLiveInfo() {
+    try { const r = await api({ type: "admin", cmd: "liveInfo" }); if (r && r.live) { liveInfo = r; renderUserbar(); } } catch (e) {}
+  }
+  function liveMark(id) {
+    if (!liveInfo || !me || !me.admin) return "";
+    const l = liveInfo.live[id];
+    return l ? `<span class="lv-ok" title="Live connection · ${esc(l.device)}">✓</span>` : `<span class="lv-no" title="No live connection">⚠️</span>`;
+  }
+  function liveNote(people) {
+    if (!liveInfo || !me || !me.admin) return "";
+    const ids = Object.keys(liveInfo.noLive || {}).filter(id => !liveInfo.live[id]);
+    if (!ids.length) return people.length > 1 ? '<div class="lv-list">✓ = live connection</div>' : "";
+    const nameOf = (id) => id === "admin" ? "Admin" : (byId(id) || {}).name || id;
+    return '<div class="lv-list">⚠️ Used the site without a live connection lately: '
+      + ids.map(id => `${esc(nameOf(id))} <i>(${esc(liveInfo.noLive[id].device)})</i>`).join(", ") + "</div>";
+  }
   document.addEventListener("click", (ev) => { if (!ev.target.closest("#onlinePop")) $("#onlinePop").hidden = true; });
   // pfView: whose profile is showing (null = your own)
   let pfView = null;
@@ -4322,12 +4463,14 @@
           <div class="card" id="featuresAdmin"></div>
           <h3 class="section-title">🎮 Games <small style="font-size:13px; font-weight:normal">Turn games on and off for everyone. Games already in progress can still be finished.</small></h3>
           <div class="card" id="gamesAdmin"></div>
+          <h3 class="section-title">💾 Your Data <small style="font-size:13px; font-weight:normal">Backups, a spreadsheet copy, and moving the site to another server.</small></h3>
+          <div class="card" id="dataAdmin"></div>
           <h3 class="section-title">🥚 Easter Eggs <small style="font-size:13px; font-weight:normal">Hidden surprises, how to trigger them, and who's found each one. Only you can see this.</small></h3>
           <div class="card" id="eggAdmin"></div>`;
         if (trafficData) renderTraffic(trafficData);
         if (inboxItems) renderInbox();
       }
-      renderEggAdmin(); renderGamesAdmin(); renderFeaturesAdmin();
+      renderEggAdmin(); renderGamesAdmin(); renderFeaturesAdmin(); renderDataAdmin();
       if (!inboxItems || Date.now() - inboxAt > 60000) loadInbox();
       if (!trafficData || Date.now() - trafficAt > 60000) loadTraffic();
       return;
@@ -6880,10 +7023,16 @@
     if (p) { soloPeriod = p.dataset.period; renderSoloBoard(); }
   });
 
-  // Fast updates while you're watching a game, slower ones for the game lists.
+  // Something changed on the server (live connection): refresh what you're looking at.
+  function arcadeNudge() {
+    if (!me || me.id === "admin" || (rc && viewGame && rc.id === viewGame.id)) return; // the live race updates itself
+    if (viewGame && viewGame.status === "active" && !gameBusy) arcadeCall({ cmd: "get", id: viewGame.id });
+    else arcadeCall({ cmd: "list" });
+  }
+  // Fast updates while you're watching a game, slower ones for the game lists. (Not needed with a live connection.)
   let arcadeTick = 0;
   setInterval(() => {
-    if (!API_URL || !token || !me || me.id === "admin" || document.hidden || !gamesTabOpen()) return;
+    if (!API_URL || !token || !me || me.id === "admin" || document.hidden || !gamesTabOpen() || LIVE_BACKEND && liveOn()) return;
     arcadeTick++;
     if (rc && viewGame && rc.id === viewGame.id) return; // the live race updates itself
     if (viewGame && viewGame.status === "active" && !gameBusy) {
@@ -8704,6 +8853,123 @@
     ev.target.blur(); renderFeaturesAdmin();
   });
 
+  // ---------- 💾 Admin: backups, a spreadsheet copy, moving servers ----------
+  function renderDataAdmin() {
+    const box = $("#dataAdmin"); if (!box || box.dataset.ready) return;
+    box.dataset.ready = "1";
+    box.innerHTML = `<div class="da-row">
+        <button class="btn" id="backupBtn" type="button">💾 Download backup</button>
+        <button class="btn" id="xlsxBtn" type="button">📊 Download as spreadsheet</button>
+        ${LIVE_BACKEND ? `<button class="btn" id="importBtn" type="button">⬆️ Import a backup</button><input type="file" id="importFile" accept=".json,application/json" hidden>` : ""}
+      </div>
+      <p class="da-note" id="dataMsg">${LIVE_BACKEND
+        ? "<b>Import</b> replaces everything on this server with a backup file (for example, the one you downloaded from the Google version). Everyone stays logged in."
+        : "The backup has every tab plus everyone's logins (PINs only as scrambled hashes, never the PINs). Keep it somewhere private. <b>Moving to Cloudflare?</b> Download it here, then use Import on the new site."}</p>`;
+  }
+  const dataMsg = (m) => { const el = $("#dataMsg"); if (el) el.innerHTML = m; };
+  async function fetchBackup() {
+    const res = await api({ type: "admin", cmd: "export" });
+    if (res && res.backup) return res.backup;
+    throw new Error(res && res.error === "bad request" ? "This needs the latest server code. Redeploy it, then refresh." : (res && res.error) || "Couldn't get the data.");
+  }
+  function downloadBlob(blob, name) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  // A tiny .xlsx maker (no outside library, so it works on any network). Each tab becomes a sheet.
+  function makeXlsx(tabs) {
+    const enc = new TextEncoder(), files = [];
+    const xmlEsc = (v) => String(v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "")
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    const col = (i) => { let s = ""; for (i++; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; };
+    const names = Object.keys(tabs);
+    names.forEach((name, n) => {
+      const rows = tabs[name].map((r, ri) => `<row r="${ri + 1}">` + r.map((v, ci) => {
+        const ref = col(ci) + (ri + 1);
+        if (typeof v === "number" && isFinite(v)) return `<c r="${ref}"><v>${v}</v></c>`;
+        if (typeof v === "boolean") return `<c r="${ref}" t="b"><v>${v ? 1 : 0}</v></c>`;
+        if (v === "" || v == null) return "";
+        return `<c r="${ref}" t="inlineStr"${ri === 0 ? ' s="1"' : ""}><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;
+      }).join("") + "</row>").join("");
+      files.push([`xl/worksheets/sheet${n + 1}.xml`, `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetData>${rows}</sheetData></worksheet>`]);
+    });
+    files.push(["[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${names.map((x, n) => `<Override PartName="/xl/worksheets/sheet${n + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`]);
+    files.push(["_rels/.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`]);
+    files.push(["xl/workbook.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${names.map((x, n) => `<sheet name="${xmlEsc(x.slice(0, 31))}" sheetId="${n + 1}" r:id="rId${n + 1}"/>`).join("")}</sheets></workbook>`]);
+    files.push(["xl/_rels/workbook.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${names.map((x, n) => `<Relationship Id="rId${n + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${n + 1}.xml"/>`).join("")}<Relationship Id="rId${names.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`]);
+    files.push(["xl/styles.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`]);
+    // Zip them up (stored, uncompressed: simple and Excel-friendly).
+    const crcTable = [...Array(256)].map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+    const crc32 = (b) => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = crcTable[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+    const parts = [], central = []; let offset = 0;
+    const u16 = (v) => [v & 255, (v >>> 8) & 255], u32 = (v) => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+    for (const [path, text] of files) {
+      const name = enc.encode(path), data = enc.encode(text), crc = crc32(data);
+      const head = [...u32(0x04034b50), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(name.length), ...u16(0)];
+      parts.push(new Uint8Array(head), name, data);
+      central.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(name.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(offset)]), name);
+      offset += head.length + name.length + data.length;
+    }
+    const cdSize = central.reduce((a, b) => a + b.length, 0);
+    const end = new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(cdSize), ...u32(offset), ...u16(0)]);
+    return new Blob([...parts, ...central, end], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  }
+  let importArmed = null;
+  document.addEventListener("click", async (ev) => {
+    const b = ev.target.closest("#backupBtn, #xlsxBtn, #importBtn");
+    if (!b || !me || !me.admin) return;
+    if (b.id === "importBtn") {
+      if (importArmed) { // second click: go
+        const backup = importArmed; importArmed = null;
+        b.disabled = true; b.textContent = "⏳ Importing…";
+        try {
+          const res = await api({ type: "import", backup });
+          if (!res.ok) throw new Error(res.error || "Import failed.");
+          const c = res.counts || {};
+          dataMsg(`✅ Imported: ${c.Employees || 0} people, ${c.Matches || 0} ping pong matches, ${c.Feed || 0} feed entries, ${c.Chat || 0} chat messages, ${c.Games || 0} games.`);
+          toast("✅ Backup imported.");
+          refresh(true);
+        } catch (e) { dataMsg("⚠️ " + esc(e.message)); }
+        b.disabled = false; b.textContent = "⬆️ Import a backup";
+        return;
+      }
+      $("#importFile").click();
+      return;
+    }
+    b.disabled = true;
+    try {
+      const backup = await fetchBackup();
+      if (b.id === "backupBtn") {
+        downloadBlob(new Blob([JSON.stringify(backup)], { type: "application/json" }), `appreciation-zone-backup-${dayKeyLocal(new Date())}.json`);
+        dataMsg("✅ Backup downloaded. Keep it somewhere private: it includes everyone's logins (as scrambled hashes).");
+      } else {
+        // Excel cells hold up to 32,767 characters; profile pictures are bigger, so they're left out.
+        const tabs = {};
+        Object.entries(backup.sheets).forEach(([name, rows]) => {
+          tabs[name] = rows.map(r => r.map(x => typeof x === "string" && x.length > 32000 ? "(picture)" : x));
+        });
+        downloadBlob(makeXlsx(tabs), `appreciation-zone-${dayKeyLocal(new Date())}.xlsx`);
+        dataMsg("✅ Spreadsheet downloaded. It's a copy to look at: changes made in it don't go back to the site.");
+      }
+    } catch (e) { dataMsg("⚠️ " + esc(e.message)); }
+    b.disabled = false;
+  });
+  document.addEventListener("change", async (ev) => {
+    if (ev.target.id !== "importFile") return;
+    const f = ev.target.files && ev.target.files[0]; ev.target.value = "";
+    if (!f) return;
+    let backup;
+    try { backup = JSON.parse(await f.text()); } catch (e) { dataMsg("⚠️ That file isn't a backup (it isn't readable)."); return; }
+    if (!backup || backup.kind !== "appreciation-zone-backup") { dataMsg("⚠️ That file isn't an Appreciation Zone backup."); return; }
+    const people = Math.max(0, ((backup.sheets && backup.sheets.Employees) || []).length - 1);
+    importArmed = backup;
+    $("#importBtn").textContent = "⚠️ Click again to replace everything";
+    dataMsg(`Ready to import <b>${esc(f.name)}</b> (${people} people, made ${new Date(backup.made).toLocaleString()}). This <b>replaces everything</b> on this server. Click the button again to go ahead.`);
+    setTimeout(() => { if (importArmed === backup) { importArmed = null; const b = $("#importBtn"); if (b) b.textContent = "⬆️ Import a backup"; } }, 30000);
+  });
+
   // ---------- 🎮 Admin: turn games on and off ----------
   function renderGamesAdmin() {
     const box = $("#gamesAdmin"); if (!box) return;
@@ -8904,8 +9170,12 @@
       setStatus("loading"); refresh(true);
     }
     else signedOut();
-    setInterval(() => { if (!document.hidden) refresh(); }, 8000); // pick up changes + tell others you're here
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+    if (LIVE_BACKEND) {
+      if (token) liveConnect(); // no timed checking: the server tells this page when something changes
+    } else {
+      setInterval(() => { if (!document.hidden) refresh(); }, 8000); // pick up changes + tell others you're here
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+    }
   } else {
     setStatus("local");
     const hb = $("#hireBar"); hb.classList.add("card"); $("#panel-stars").prepend(hb); // no profile page without logins

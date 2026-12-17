@@ -8,7 +8,7 @@ A breakroom corkboard for workplace glory.
 - 🎴 Card pull wall (Pokémon via TCGdex, Magic via Scryfall) · 📊 Stats and joke awards
 - 🔐 Personal logins with a "who's online" list
 
-It's one static page (`index.html`), hosted for free on GitHub Pages. Everything is saved in a free Google Sheet through a small Google Apps Script (`google-apps-script/Code.gs`).
+It's one static page (`index.html`), hosted for free on GitHub Pages. Everything is saved in a free Google Sheet through a small Google Apps Script (`google-apps-script/Code.gs`), or, for instant live updates, on a free Cloudflare server that runs the same script (see step 5).
 
 ---
 
@@ -56,6 +56,55 @@ Repo **Settings → Pages → Build and deployment**: Source **Deploy from a bra
 **Forgot a PIN?** In the Admin panel, click **Reset PIN** and give them a new starting PIN. It also signs them out everywhere.
 
 ---
+
+## 5. Optional: move the server to Cloudflare (live updates)
+
+The Google version checks for changes every 8 seconds and saves one change at a time through Google Sheets, which gets slow with a crowd. The **Cloudflare** version (in the `worker` folder) runs the *same* `Code.gs` rules, but:
+
+- changes show up for everyone **instantly** (each page keeps one live connection open; nothing checks on a timer),
+- saves are quick and can never overwrite each other,
+- it's free: no credit card, and a 20-person office uses a small slice of the free daily limits. If a limit is ever hit, saving pauses until 7 PM Eastern; you're never charged.
+
+The site itself stays on GitHub Pages at the same address.
+
+**One-time setup (about 15 minutes, on your PC):**
+
+1. Make a free account at **cloudflare.com** and install **Node.js** (LTS) from nodejs.org.
+2. In PowerShell:
+   ```
+   cd D:\scm\Employee-Appreciation-Zone\worker
+   npm install
+   npx wrangler login
+   ```
+   (A browser tab opens: click **Allow**.)
+3. Add the secrets. Each command asks you to type the value; it's stored only on Cloudflare, never in this repo:
+   ```
+   npx wrangler secret put ADMIN_PASSCODE
+   npx wrangler secret put WORD_SECRET
+   ```
+   For `WORD_SECRET`, copy the value from Apps Script → **Project Settings → Script properties** so the Daily Word stays the same. (Skip it and the server makes its own.)
+4. Check `worker/wrangler.toml`: `ALLOWED_ORIGINS` must be your GitHub Pages address (`https://gmiller1394.github.io`). Only browsers on that site can use the server.
+5. Deploy:
+   ```
+   npx wrangler deploy
+   ```
+   It prints the server address, like `https://appreciation-zone.<you>.workers.dev`.
+
+**Moving the data:**
+
+6. On the current (Google) site, clock in as **admin** → your profile → **💾 Your Data → Download backup**. (Update `Code.gs` in Apps Script first so the button works.)
+7. In `index.html`, set `API_URL` to the Cloudflare address, then commit and push. Open pages switch over by themselves.
+8. Clock in as **admin** on the site → **💾 Your Data → ⬆️ Import a backup**, pick the file, and click again to confirm. Everyone's stars, PINs, history and chats come over, and everyone stays logged in.
+
+You'll see a **🟢 Live** dot at the top right. Keep the Google Sheet for a couple of weeks: putting the old `API_URL` back switches the site back to Google.
+
+**Good to know on Cloudflare:**
+
+- **Updating later:** run `npx wrangler deploy` in the `worker` folder again. The address stays the same. It always uses the current `google-apps-script/Code.gs`.
+- **No Sheet to edit by hand.** Use **📊 Download as spreadsheet** for a copy to look at, and **💾 Download backup** for safekeeping.
+- **The dot:** green **Live** = connected; amber = reconnecting; gray **Not live** = this network blocks live connections (everything still saves; reload to see other people's changes). As admin, open 🟢 Online to see ✓ (live) or ⚠️ (no live connection) next to each person.
+- **Logs:** `npx wrangler tail` shows what the server is doing right now (Cloudflare keeps 3 days on the free plan).
+- **Secrets never go in the repo.** `.dev.vars` and `node_modules` are ignored by git.
 
 ## Good to know
 
