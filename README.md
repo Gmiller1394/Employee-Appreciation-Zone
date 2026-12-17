@@ -12,6 +12,45 @@ It's one static page (`index.html`), hosted for free on GitHub Pages. Everything
 
 ---
 
+## ⚡ Quick reference: run it locally, ship it to production
+
+**One time on a new PC:** install [Node.js](https://nodejs.org) 22.19 or newer, then in the `worker` folder run `npm install` and `npx wrangler login`. Create the test passcode file (it's never committed):
+
+```
+cd worker
+printf "ADMIN_PASSCODE=test\n" > .dev.vars      # Git Bash
+# PowerShell instead: Set-Content .dev.vars "ADMIN_PASSCODE=test" -Encoding ascii
+```
+
+### Run it locally (test data, never touches the real site)
+
+Two terminal windows:
+
+| Window | Folder | Command |
+|---|---|---|
+| 1. Test server | `worker` | `npx wrangler dev` |
+| 2. The page | repo folder | `npx http-server -p 8080 -c-1` |
+
+Open **http://localhost:8080** and clock in as **admin**, passcode `test`. The page switches itself to the test server when it's opened from `localhost`. Ctrl+C in each window to stop. Delete `worker/.wrangler` to start over with empty test data.
+
+### Ship it to production
+
+1. **Server** (only needed when `google-apps-script/Code.gs` or anything in `worker/` changed), in the `worker` folder:
+   ```
+   npx wrangler deploy
+   ```
+2. **Page**, in the repo folder:
+   ```
+   git add -A
+   git commit -m "Describe the change"
+   git push
+   ```
+3. **Check:** open https://appreciation-zone.gmiller1394.workers.dev. Its `version` should match `SCRIPT_VERSION` in `index.html`. GitHub Pages publishes within a minute or two, and open pages refresh themselves within about 5 minutes (or press Ctrl+F5).
+
+Deploy the server **before** pushing the page, so nobody gets a new page talking to an old server. If an admin sees a "server is out of date" banner, the deploy was skipped.
+
+---
+
 ## 1. Set up the Google Sheet "database" (one time, about 5 minutes)
 
 1. Go to [sheets.new](https://sheets.new) (or upload `google-apps-script/Employee-Appreciation-Zone-DB.xlsx` and use **File → Save as Google Sheets**).
@@ -104,7 +143,7 @@ A page opened at `http://localhost` automatically uses a local test server inste
 
 1. Once, in the `worker` folder, give the test server an admin passcode (this file is never committed):
    ```
-   echo ADMIN_PASSCODE=test > .dev.vars
+   printf "ADMIN_PASSCODE=test\n" > .dev.vars      # Git Bash (in PowerShell, see the quick reference at the top)
    ```
 2. Window 1, in the `worker` folder: `npx wrangler dev` (the test server, at http://localhost:8787; its data is kept in `worker/.wrangler`).
 3. Window 2, in the repo folder: `npx http-server -p 8080 -c-1`
@@ -117,7 +156,7 @@ Press **Ctrl+C** in each window to stop. To start over with empty test data, del
 - **Updating later:** run `npx wrangler deploy` in the `worker` folder again. The address stays the same. It always uses the current `google-apps-script/Code.gs`.
 - **No Sheet to edit by hand.** Use **📊 Download as spreadsheet** for a copy to look at, and **💾 Download backup** for safekeeping.
 - **The dot:** green **Live** = connected; amber = reconnecting; gray **Not live** = this network blocks live connections (everything still saves; reload to see other people's changes). As admin, open 🟢 Online to see ✓ (live) or ⚠️ (no live connection) next to each person.
-- **Logs:** `npx wrangler tail` shows what the server is doing right now (Cloudflare keeps 3 days on the free plan).
+- **Logs:** `npx wrangler tail` shows what the server is doing right now (the Cloudflare dashboard keeps 7 days of logs on the free plan).
 - **Secrets never go in the repo.** `.dev.vars` and `node_modules` are ignored by git.
 
 ## Good to know

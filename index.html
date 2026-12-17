@@ -1206,8 +1206,8 @@
   .emp h3 .nm { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .emp h3 .nm > span:last-child { overflow: hidden; text-overflow: ellipsis; }
   .pf-avatar { cursor: pointer; position: relative; background: none; box-shadow: none; }
-  .pf-avatar .av { width: 64px !important; height: 64px !important; font-size: 26px !important; box-shadow: 0 3px 0 rgba(0,0,0,.15); }
-  .pf-avatar.can::after { content: "📸"; position: absolute; right: -4px; bottom: -4px; font-size: 18px; background: var(--paper); border-radius: 50%; padding: 2px; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+  .pf-avatar .av { width: 64px !important; height: 64px !important; font-size: 26px !important; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+  .pf-avatar.can::after { content: "📸"; position: absolute; right: -4px; bottom: -4px; width: 26px; height: 26px; display: grid; place-items: center; font-size: 15px; line-height: 1; background: var(--paper); border-radius: 50%; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
   .chip .av { margin-left: 3px; } /* keep the photo clear of the green online dot */
   #profileBtn .av { margin: -2px 0; }
   /* ---------- Photo cropper ---------- */
@@ -2785,7 +2785,7 @@
   const SCRIPT_VERSION = "2026-12-17-achv";
   // every game the admin can turn on and off (defined up here: the saved board is read before the rest of the page runs)
   var ALL_GAMES = ["catcher", "word", "dive", "typing", "mines", "snake", "whack", "dodger", "chess", "bs", "race", "ttt", "c4", "rps"];
-  const PAGE_BUILD = "20261217-122609"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
+  const PAGE_BUILD = "20261217-123754"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
 
   // ===== Shared update logic (identical copy in index.html and google-apps-script/Code.gs) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
