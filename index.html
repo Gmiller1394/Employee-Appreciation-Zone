@@ -426,8 +426,13 @@
   .pulled .cap { background: var(--paper); margin-top: 6px; padding: 5px 6px; border-radius: 3px; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
   .pulled .cap b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pulled .price { position: absolute; top: 6px; right: -6px; background: var(--green); color: #fff; font-weight: bold; padding: 2px 7px; border-radius: 10px; font-size: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
-  .pulled .del { position: absolute; top: 2px; left: 2px; background: rgba(255,255,255,.9); border-radius: 50%; width: 24px; height: 24px; padding: 0; opacity: 0; transition: opacity .15s; }
-  .pulled:hover .del, .pulled .del:focus { opacity: 1; }
+  /* ✕ remove: a small tab on the caption's corner, which never moves when the card grows */
+  .pulled .cap .del { position: absolute; top: -9px; right: -9px; width: 22px; height: 22px; padding: 0; border: 2px solid var(--paper); border-radius: 50%;
+    background: #8a7a62; color: #fff; font: bold 11px/1 system-ui, sans-serif; display: grid; place-items: center; cursor: pointer;
+    box-shadow: 0 1px 3px rgba(0,0,0,.3); opacity: 0; transform: scale(.7); transition: opacity .15s, transform .15s, background-color .15s; }
+  .pulled:hover .cap .del, .pulled .cap .del:focus-visible { opacity: 1; transform: none; }
+  .pulled .cap .del:hover { background: var(--red); }
+  @media (hover: none) { .pulled .cap .del { opacity: 1; transform: none; } }
   .wall-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
   .mtg-row { display: grid; grid-template-columns: 1.1fr 1.3fr 44px; gap: 6px; align-items: center; margin-bottom: 6px; }
   .mtg-row select, .mtg-row input[type=text] { width: 100%; }
@@ -974,7 +979,7 @@
   .card-ph small { font-size: 9px; opacity: .9; background: rgba(0,0,0,.4); padding: 1px 4px; border-radius: 4px; }
   .card-ph.big { max-width: 220px; } .card-ph.big b { font-size: 15px; }
   .pulled a { position: relative; display: block; }
-  .pulled .price, .pulled .del { z-index: 3; } /* in front of the card (the card's link is positioned for the 1st Edition stamp) */
+  .pulled .price { z-index: 3; } /* in front of the card (the card's link is positioned for the 1st Edition stamp) */
   .ed1 { position: absolute; left: 6%; top: 52%; width: 34px; height: 34px; border-radius: 50%; background: #111; color: #fff; border: 2px solid #fff;
     font: 900 7px/1.05 system-ui, sans-serif; display: grid; place-items: center; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,.45); transform: rotate(-8deg); }
   .ed-seg { margin: 0; display: inline-flex; flex-direction: row; flex-wrap: nowrap; } .ed-seg button { padding: 5px 10px; font-size: 13px; }
@@ -1376,7 +1381,13 @@
   .mp-head a { font-size: 12px; font-weight: bold; }
   .mp-list { max-height: 340px; overflow-y: auto; }
   .mp-empty { padding: 14px 10px; color: var(--muted); font-size: 13px; text-align: center; }
-  .mp-new { width: calc(100% - 12px); margin: 0 6px 6px; font-size: 13px; padding: 7px 8px; border-radius: 8px; }
+  /* ✏️ New message: drawn by us, not the browser, so Safari on a Mac matches Chrome and Windows */
+  .mp-new { -webkit-appearance: none; appearance: none; display: block; width: calc(100% - 12px); height: 36px; margin: 0 6px 6px; box-sizing: border-box;
+    padding: 0 32px 0 12px; font-family: inherit; font-size: 13px; font-weight: bold; line-height: 32px; color: var(--ink); cursor: pointer;
+    border: 2px solid #d8c9a8; border-radius: 8px; background: #fff no-repeat right 11px center / 12px 8px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%237a6a52' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+  .mp-new:hover { border-color: #b99d68; background-color: #fffaf0; }
+  .mp-new:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
   /* one conversation per row (the dropdown and your profile share these) */
   .th-row { display: flex; gap: 10px; align-items: center; width: 100%; padding: 8px 10px; border: 0; background: none; border-radius: 10px;
     text-align: left; cursor: pointer; font: inherit; color: inherit; }
@@ -2601,7 +2612,7 @@
   const SCRIPT_VERSION = "2026-12-16-mtgfix";
   // every game the admin can turn on and off (defined up here: the saved board is read before the rest of the page runs)
   var ALL_GAMES = ["catcher", "word", "dive", "typing", "mines", "snake", "whack", "dodger", "chess", "bs", "race", "ttt", "c4", "rps"];
-  const PAGE_BUILD = "20261217-031347"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
+  const PAGE_BUILD = "20261217-032320"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
 
   // ===== Shared update logic (identical copy in index.html and google-apps-script/Code.gs) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -5476,11 +5487,10 @@
   function pullCard(p, opts = {}) {
     const who = byId(p.emp);
     return `<div class="pulled">
-      ${p.price ? `<span class="price">${usd(p.price)}</span>` : ""}
       <a href="${esc(p.url || p.imageLarge)}" target="_blank" rel="noopener" title="${esc(`${p.name}${p.edition === "1st" ? " (1st Edition)" : ""}\n${p.setName}${p.rarity ? " · " + p.rarity : ""}`)}">
+        ${p.price ? `<span class="price">${usd(p.price)}</span>` : ""}
         ${cardPic(p.imageLarge || p.image, p.name)}${p.edition === "1st" ? '<span class="ed1" title="1st Edition">1st<br>EDITION</span>' : ""}</a>
-      <div class="cap"><b>${esc(p.name)}</b>${opts.hideWho ? "" : `${esc(who ? who.name : "?")} · `}${fmt(p.t).split(" ").slice(0, 2).join(" ")}</div>
-      ${canManagePull(p) ? `<button class="btn ghost del" data-delpull="${p.id}" title="Remove this pull">✕</button>` : ""}
+      <div class="cap"><b>${esc(p.name)}</b>${opts.hideWho ? "" : `${esc(who ? who.name : "?")} · `}${fmt(p.t).split(" ").slice(0, 2).join(" ")}${canManagePull(p) ? `<button class="del" data-delpull="${p.id}" title="Remove this pull" aria-label="Remove this pull">✕</button>` : ""}</div>
     </div>`;
   }
 
