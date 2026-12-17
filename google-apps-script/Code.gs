@@ -41,7 +41,7 @@ var TEXT_COLS = {
 };
 
 // Bump this together with SCRIPT_VERSION in index.html. The page warns admins when they don't match.
-var SCRIPT_VERSION = "2026-12-17-cincybeer";
+var SCRIPT_VERSION = "2026-12-17-achv";
 
 var SESSION_DAYS = 30;
 var CACHE_SECONDS = 21600; // the fast copy of the board lasts 6 hours; typing in the Sheet clears it right away (see onEdit)     // how long "stay logged in" lasts
@@ -105,6 +105,7 @@ function doPost(e) {
       case "solo": return json_(solo_(me, body));
       case "hi5": return json_(hi5_(me, body));
       case "inbox": return json_(inbox_(me, body));
+      case "achv": return json_(achv_(me, body));
     }
     return json_({ error: "bad request" });
   } catch (err) {
@@ -545,6 +546,27 @@ function inbox_(me, body) {
 }
 
 // 🙌 High fives: both people tap each other's 🙌 within 15 seconds. Lives only in Google's cache.
+// 🔔 Your achievements: every pop-up you've earned (badges, Easter eggs, shout-outs, birthdays), kept per person.
+// Only you can read your own list. Kept in Script Properties (no tab in the Sheet), newest first.
+var ACHV_KEEP = 30;
+function achv_(me, body) {
+  var props = PropertiesService.getScriptProperties(), key = "achv_" + me.who, list = [];
+  try { list = JSON.parse(props.getProperty(key) || "[]"); } catch (e) {}
+  if (!Array.isArray(list)) list = [];
+  if (body.cmd === "add") {
+    var a = body.item || {}, s = function (v, n) { return String(v == null ? "" : v).slice(0, n); };
+    var it = { t: Date.now(), title: s(a.title, 80), em: s(a.em, 8), group: s(a.group, 20), kicker: s(a.kicker, 60), detail: s(a.detail, 160) };
+    if (!it.title) return { error: "bad request" };
+    var sig = it.kicker + "|" + it.title + "|" + it.detail;
+    // the same pop-up on your phone and your computer is saved once
+    if (!list.some(function (x) { return x.kicker + "|" + x.title + "|" + x.detail === sig && it.t - x.t < 3 * 864e5; })) {
+      list.unshift(it); list = list.slice(0, ACHV_KEEP);
+      props.setProperty(key, JSON.stringify(list));
+    }
+  }
+  return { ok: true, items: list };
+}
+
 var HI5_SECONDS = 15;
 function hi5_(me, body) {
   var to = String(body.to || ""), c = CacheService.getScriptCache();

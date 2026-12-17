@@ -982,31 +982,43 @@
   .pulled .price, .pulled .vtag { z-index: 3; }
   .pulled .vtag { position: absolute; top: 6px; right: -6px; background: #5b3a8c; color: #fff; font-weight: bold; padding: 2px 8px; border-radius: 10px;
     font-size: 11px; letter-spacing: .3px; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+  /* 🔔 Your Achievements (profile, private) */
+  .achv-log { list-style: none; margin: 0; padding: 0; max-height: 440px; overflow-y: auto; }
+  .achv-log li { display: flex; align-items: center; gap: 12px; padding: 8px 4px; border-bottom: 1px dashed rgba(120,90,40,.2); }
+  .achv-log li:last-child { border-bottom: 0; }
+  .achv-log .al-patch { width: 44px; height: 44px; flex: none; }
+  .achv-log .al-patch svg { width: 100%; height: 100%; display: block; }
+  .achv-log .al-text { flex: 1; min-width: 0; }
+  .achv-log small { display: block; color: var(--muted); font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: .4px; }
+  .achv-log b { display: block; }
+  .achv-log .al-text span { display: block; font-size: 13px; color: var(--muted); }
+  .achv-log time { flex: none; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  @media (max-width: 520px) { .achv-log li { flex-wrap: wrap; } .achv-log time { width: 100%; padding-left: 56px; } }
   /* 🍻 Beer Roulette & Beer Wall */
-  .can { --c: #e5b13e; position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: 58px; height: 96px;
+  .bcan { --c: #e5b13e; position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: 58px; height: 96px;
     border-radius: 9px / 7px; vertical-align: bottom; box-shadow: 0 6px 10px rgba(0,0,0,.3);
     background: linear-gradient(90deg, rgba(0,0,0,.35), rgba(255,255,255,.38) 26%, rgba(255,255,255,0) 50%, rgba(0,0,0,.2) 78%, rgba(0,0,0,.45)), var(--c); }
-  .can::before, .can::after { content: ""; position: absolute; left: 5px; right: 5px; border-radius: 50%; background: linear-gradient(90deg, #7d7d7d, #f2f2f2 40%, #9a9a9a); }
-  .can::before { top: -4px; height: 8px; }
-  .can::after { bottom: -3px; height: 6px; }
-  .can-lbl { width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.9); display: grid; place-items: center; font-size: 21px; line-height: 1;
+  .bcan::before, .bcan::after { content: ""; position: absolute; left: 5px; right: 5px; border-radius: 50%; background: linear-gradient(90deg, #7d7d7d, #f2f2f2 40%, #9a9a9a); }
+  .bcan::before { top: -4px; height: 8px; }
+  .bcan::after { bottom: -3px; height: 6px; }
+  .bcan-lbl { width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.9); display: grid; place-items: center; font-size: 21px; line-height: 1;
     box-shadow: inset 0 0 0 2px rgba(0,0,0,.12); }
-  .can-nm { font: 800 7px/1.1 system-ui, sans-serif; color: #fff; text-transform: uppercase; text-align: center; margin-top: 5px; padding: 0 4px; max-height: 2.3em; overflow: hidden;
+  .bcan-nm { font: 800 7px/1.1 system-ui, sans-serif; color: #fff; text-transform: uppercase; text-align: center; margin-top: 5px; padding: 0 4px; max-height: 2.3em; overflow: hidden;
     text-shadow: 0 1px 2px rgba(0,0,0,.75); }
-  .can.t3 { box-shadow: 0 0 10px 2px rgba(80,160,255,.55), 0 6px 10px rgba(0,0,0,.3); }
-  .can.t4 { box-shadow: 0 0 14px 4px rgba(190,120,255,.7), 0 6px 10px rgba(0,0,0,.3); }
-  .can.t5 { box-shadow: 0 0 18px 6px rgba(255,210,90,.85), 0 6px 10px rgba(0,0,0,.3);
+  .bcan.t3 { box-shadow: 0 0 10px 2px rgba(80,160,255,.55), 0 6px 10px rgba(0,0,0,.3); }
+  .bcan.t4 { box-shadow: 0 0 14px 4px rgba(190,120,255,.7), 0 6px 10px rgba(0,0,0,.3); }
+  .bcan.t5 { box-shadow: 0 0 18px 6px rgba(255,210,90,.85), 0 6px 10px rgba(0,0,0,.3);
     background: linear-gradient(90deg, rgba(0,0,0,.4), rgba(255,255,255,.3) 26%, rgba(255,255,255,0) 50%, rgba(0,0,0,.4)),
       linear-gradient(#151515 0 22%, #d4af37 22% 26%, #151515 26% 74%, #d4af37 74% 78%, #151515 78%); }
-  .can.t5 .can-lbl { background: #d4af37; }
-  .can.ghost { opacity: .45; box-shadow: none; filter: grayscale(1); }
-  .can.ghost .can-lbl { color: #8a8072; font-weight: bold; font-size: 18px; }
-  .can.big { transform: scale(1.45); margin: 26px 30px; }
+  .bcan.t5 .bcan-lbl { background: #d4af37; }
+  .bcan.ghost { opacity: .45; box-shadow: none; filter: grayscale(1); }
+  .bcan.ghost .bcan-lbl { color: #8a8072; font-weight: bold; font-size: 18px; }
+  .bcan.big { transform: scale(1.45); margin: 26px 30px; }
   .reel { position: relative; overflow: hidden; height: 150px; margin: 8px auto 0; max-width: 640px; border-radius: 12px;
     background: radial-gradient(ellipse at 50% 40%, #4a3520, #1d140b); box-shadow: inset 0 0 0 3px #c49a3a, inset 0 0 34px rgba(0,0,0,.75); }
   .reel-strip { display: flex; position: absolute; left: 0; top: 0; bottom: 0; align-items: center; transition: transform 5.2s cubic-bezier(.08,.62,.12,1); will-change: transform; }
   .reel-item { width: 100px; flex: none; display: grid; place-items: center; }
-  .reel-item.won .can { animation: canWin .7s ease-out; }
+  .reel-item.won .bcan { animation: canWin .7s ease-out; }
   @keyframes canWin { 40% { transform: scale(1.25) rotate(-6deg); } 70% { transform: scale(1.15) rotate(4deg); } }
   .reel-mark { position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: #ffd76a; box-shadow: 0 0 12px #ffd76a; z-index: 2; }
   .reel-mark::before, .reel-mark::after { content: ""; position: absolute; left: 50%; margin-left: -9px; border: 9px solid transparent; }
@@ -1028,10 +1040,10 @@
   .bw-slot b { display: block; margin-top: 16px; line-height: 1.2; }
   .bw-slot small { color: var(--muted); }
   .bw-slot.empty b { color: var(--muted); }
-  .bw-slot:not(.empty):hover .can, .bw-slot:focus-visible .can { transform: translateY(-4px) rotate(-3deg); }
-  .bw-slot .can { transition: transform .2s; }
+  .bw-slot:not(.empty):hover .bcan, .bw-slot:focus-visible .bcan { transform: translateY(-4px) rotate(-3deg); }
+  .bw-slot .bcan { transition: transform .2s; }
   @media (prefers-reduced-motion: reduce) { .reel-strip { transition-duration: .6s; } }
-  @media (max-width: 520px) { .reel-item { width: 84px; } .reel-item .can { transform: scale(.85); } .beer-win { flex-direction: column; text-align: center; } }
+  @media (max-width: 520px) { .reel-item { width: 84px; } .reel-item .bcan { transform: scale(.85); } .beer-win { flex-direction: column; text-align: center; } }
   /* 📦 Digital booster packs: rip, flip, keep the best one */
   .rip-modal { background: radial-gradient(circle at 50% 35%, rgba(60,40,90,.8), rgba(15,10,25,.93)); align-items: center; z-index: 95; }
   .rip-box { position: relative; width: min(720px, 100%); text-align: center; color: #fff; padding: 6px 6px 18px; }
@@ -2666,6 +2678,7 @@
     </div>
     <div id="pfBody"></div>
     <div id="pfEggWrap" class="pf-mine"></div>
+    <div id="pfAchvWrap" class="pf-mine"></div>
     <h3 class="section-title pf-mine pf-acct-h" id="pfAcctH">⚙️ Account</h3>
     <div class="card pf-account pf-mine">
       <form id="pfEdit" class="pf-edit">
@@ -2769,10 +2782,10 @@
 
   const KEY = "employee-appreciation-zone-v1";
   // Must match SCRIPT_VERSION in google-apps-script/Code.gs. If it doesn't, admins see a warning to redeploy.
-  const SCRIPT_VERSION = "2026-12-17-cincybeer";
+  const SCRIPT_VERSION = "2026-12-17-achv";
   // every game the admin can turn on and off (defined up here: the saved board is read before the rest of the page runs)
   var ALL_GAMES = ["catcher", "word", "dive", "typing", "mines", "snake", "whack", "dodger", "chess", "bs", "race", "ttt", "c4", "rps"];
-  const PAGE_BUILD = "20261217-115235"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
+  const PAGE_BUILD = "20261217-122609"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
 
   // ===== Shared update logic (identical copy in index.html and google-apps-script/Code.gs) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -5119,6 +5132,7 @@
     // 🥚 easter egg tally: only on your own profile
     const eggHTML = e && !other ? eggTallyHTML(e, "Your") : "", eggWrap = $("#pfEggWrap");
     if (eggWrap.innerHTML !== eggHTML) eggWrap.innerHTML = eggHTML;
+    renderAchvLog();
     if (!e) {
       $("#pfRank").innerHTML = "";
       $("#panel-profile").classList.remove("viewing");
@@ -5898,7 +5912,7 @@
   const beerList = () => BEERS.map(b => beerInfo(state.settings, b[0]));
   const beerOf = (k) => beerInfo(state.settings, k);
   const BEER_TIER = ["", "Common", "Uncommon", "Rare", "Epic", "Legendary"];
-  const canHTML = (b, extra = "") => `<span class="can t${b[2]} ${extra}" style="--c:${b[3]}"><span class="can-lbl">${b[4]}</span><span class="can-nm">${esc(b[1])}</span></span>`;
+  const canHTML = (b, extra = "") => `<span class="bcan t${b[2]} ${extra}" style="--c:${b[3]}"><span class="bcan-lbl">${b[4]}</span><span class="bcan-nm">${esc(b[1])}</span></span>`;
   function checkBeer() {
     if (!beerWanted || beerSpin) return;
     if (Date.now() - beerWanted.at > 30000) { beerWanted = null; return; } // never heard back (older server)
@@ -8837,9 +8851,33 @@
 
   // 🏅 Achievement toasts: when you pick up a badge (also ones earned while you were away)
   var achvQ = [], achvBusy = false, achvT = 0; // var: sign-out can clear these before this line has run
+  var achvLog = null, achvLoading = false;      // 🔔 your saved achievements (loaded when your profile opens)
   const loggedIn = () => !!(me && (!API_URL || token));
-  function achieve(a) { if (!loggedIn()) return; achvQ.push(a); if (!achvBusy) nextAchv(); }
-  function clearAchv() { if (achvQ) achvQ.length = 0; achvBusy = false; clearTimeout(achvT); $("#achv").classList.remove("show"); }
+  function achieve(a) { if (!loggedIn()) return; achvQ.push(a); if (!achvBusy) nextAchv(); logAchv(a); }
+  function clearAchv() { if (achvQ) achvQ.length = 0; achvBusy = false; clearTimeout(achvT); $("#achv").classList.remove("show"); achvLog = null; }
+  // 🔔 Every pop-up is also saved on the server, privately, for the "Your Achievements" list on your profile
+  function logAchv(a) {
+    if (!API_URL || !a || !a.title) return;
+    const item = { title: String(a.title), em: String(a.em || ""), group: String(a.group || ""), kicker: String(a.kicker || "🏅 Badge unlocked!"), detail: String(a.detail || "") };
+    api({ type: "achv", cmd: "add", item }).then(r => { if (r && Array.isArray(r.items)) { achvLog = r.items; renderAchvLog(); } }).catch(() => {});
+  }
+  function renderAchvLog() {
+    const wrap = $("#pfAchvWrap"); if (!wrap) return;
+    const e = me && byId(me.id);
+    if (!API_URL || !e || pfView) { if (wrap.innerHTML) wrap.innerHTML = ""; return; } // only on your own profile
+    if (achvLog === null && !achvLoading) {
+      achvLoading = true;
+      api({ type: "achv", cmd: "list" }).then(r => { achvLog = r && Array.isArray(r.items) ? r.items : []; })
+        .catch(() => {}).finally(() => { achvLoading = false; renderAchvLog(); });
+    }
+    const list = achvLog || [];
+    const html = `<h3 class="section-title">🔔 Your Achievements <small style="font-size:13px; font-weight:normal">🔒 Only you can see this${list.length ? ` · ${plural(list.length, "achievement")}` : ""}</small></h3>
+      <div class="card">${list.length ? `<ul class="achv-log">${list.map(a => `<li><span class="al-patch">${patchSVG(a)}</span>
+          <span class="al-text"><small>${esc(a.kicker || "🏅 Badge unlocked!")}</small><b>${esc(a.title)}</b>${a.detail ? `<span>${blueStars(esc(a.detail))}</span>` : ""}</span>
+          <time>${esc(fmt(a.t))}</time></li>`).join("")}</ul>`
+        : `<div class="note" style="margin:0">${achvLog === null ? "Loading…" : "Nothing yet. Badges, secret badges, Easter eggs, shout-outs and birthday surprises that pop up for you get saved here."}</div>`}</div>`;
+    if (wrap.innerHTML !== html) wrap.innerHTML = html;
+  }
   function nextAchv() {
     if (!loggedIn()) { clearAchv(); return; } // only while you're clocked in
     const fx = $("#punchFx");
