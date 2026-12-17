@@ -35,7 +35,7 @@ It's one static page (`index.html`), hosted for free on GitHub Pages. Everything
 Open `index.html`, find this line near the top of the `<script>`, and paste in your URL:
 
 ```js
-const API_URL = "https://script.google.com/macros/s/XXXXXXXX/exec";
+const SERVER_URL = "https://script.google.com/macros/s/XXXXXXXX/exec";
 ```
 
 Commit and push.
@@ -51,7 +51,7 @@ Repo **Settings → Pages → Build and deployment**: Source **Deploy from a bra
 2. Add everyone on the **Star Board** (their name there is their login name).
 3. Click **🛡️ Admin** at the top. For each person, click **Give starting PIN** and tell them that PIN privately.
 4. Each person clocks in with their name and starting PIN, then picks their own PIN.
-5. Tick **can give stars** next to anyone who should be able to give out stars (a **star giver**). Only star givers and the `admin` login can give or take away stars, and nobody can change their own. Admin tasks (hiring, settings, resets) are done from the built-in `admin` login.
+5. Tick **manager** next to anyone who should be able to give out stars. Only managers and the `admin` login can give or take away stars (managers can also fix or delete ping pong scores), and nobody can change their own. Admin tasks (hiring, settings, resets) are done from the built-in `admin` login.
 
 **Forgot a PIN?** In the Admin panel, click **Reset PIN** and give them a new starting PIN. It also signs them out everywhere.
 
@@ -93,10 +93,24 @@ The site itself stays on GitHub Pages at the same address.
 **Moving the data:**
 
 6. On the current (Google) site, clock in as **admin** → your profile → **💾 Your Data → Download backup**. (Update `Code.gs` in Apps Script first so the button works.)
-7. In `index.html`, set `API_URL` to the Cloudflare address, then commit and push. Open pages switch over by themselves.
+7. In `index.html`, set `SERVER_URL` to the Cloudflare address, then commit and push. Open pages switch over by themselves.
 8. Clock in as **admin** on the site → **💾 Your Data → ⬆️ Import a backup**, pick the file, and click again to confirm. Everyone's stars, PINs, history and chats come over, and everyone stays logged in.
 
-You'll see a **🟢 Live** dot at the top right. Keep the Google Sheet for a couple of weeks: putting the old `API_URL` back switches the site back to Google.
+You'll see a **🟢 Live** dot in the bottom-right corner. Keep the Google Sheet for a couple of weeks: putting the old Google URL back in `SERVER_URL` switches the site back to Google.
+
+**Testing locally (on your PC, with test data):**
+
+A page opened at `http://localhost` automatically uses a local test server instead of the real one, so you can try things without touching real stars. (Opening `index.html` by double-clicking doesn't work: browsers block that page from servers.)
+
+1. Once, in the `worker` folder, give the test server an admin passcode (this file is never committed):
+   ```
+   echo ADMIN_PASSCODE=test > .dev.vars
+   ```
+2. Window 1, in the `worker` folder: `npx wrangler dev` (the test server, at http://localhost:8787; its data is kept in `worker/.wrangler`).
+3. Window 2, in the repo folder: `npx http-server -p 8080 -c-1`
+4. Open **http://localhost:8080** and clock in as **admin** with passcode `test`. Add test people, or import a backup to test with a copy of the real data.
+
+Press **Ctrl+C** in each window to stop. To start over with empty test data, delete the `worker/.wrangler` folder.
 
 **Good to know on Cloudflare:**
 
@@ -129,9 +143,11 @@ You'll see a **🟢 Live** dot at the top right. Keep the Google Sheet for a cou
 - **🔄 Auto-update:** open pages check for a newer published version every few minutes and reload by themselves when nobody's typing or playing; otherwise they show a Refresh button. (The `PAGE_BUILD` line in index.html is what changes; it gets a new stamp each time the page is saved.)
 - **🛡️ Several people at once:** saves go through one at a time, and each save starts from the latest saved board (the server stamps every save, so an out-of-date fast copy is never trusted). If the server is briefly busy, the page says so and keeps you logged in instead of signing you out.
 - **Login screen theme:** the login screen wears the site's current theme too.
-- **🎰 Ping pong betting:** on the Ping Pong tab, anyone can open a matchup; people bet 1–3 of their own gold stars on a side (players only on themselves). A player, a star giver or the admin locks the bets when the game starts, then logs the score, which pays out (winners split the whole pot by how much they bet) and puts the match on the leaderboard. If nobody bet against the winner, everyone gets their stars back. Calling a match off returns all stars.
+- **🤿 Deep Dive (solo arcade):** a daily rare-answer game. Everyone gets the same 7 prompts ("Name a fruit"), 25 seconds each. Real answers score by rarity: 📧 Reply-All 10, 🚰 Water Cooler 25, 🏕️ Off-Site 45, 🤿 Deep Cut 70, 🐙 One in a Million 100, plus 🏝️ +15 if nobody else in the office has said it yet today. Small typos are forgiven. The prompts and answers live in `DIVE_BANK` in `Code.gs` (add more prompts there; 7 are used per day). The week's best total diver wins Deep Dive champ of the week.
+- **🖊️ Fixing ping pong scores:** managers and the admin can fix (✏️) or delete (✕) a recent match right away. Players in a game can ask to do the same; it takes effect once **every player in that game** signs off on the Ping Pong tab (anyone in the game can turn it down). Requests expire after 14 days.
+- **🎰 Ping pong betting:** on the Ping Pong tab, anyone can open a matchup; people bet 1–3 of their own gold stars on a side (players only on themselves). A player, a manager or the admin locks the bets when the game starts, then logs the score, which pays out (winners split the whole pot by how much they bet) and puts the match on the leaderboard. If nobody bet against the winner, everyone gets their stars back. Calling a match off returns all stars.
 - **⚙️ Site Features (admin profile):** switches for the While you were away card and for ping pong betting (turning betting off calls off open bets and returns the stars).
-- **Game star limit:** on the Games tab, the admin or any star giver can cap how many gold stars one person can win from games (arcade games played for a star, and weekly champs) per day and per week. Wins over the limit still count, they just don't pay a star.
+- **Game star limit:** on the Games tab, the admin or any manager can cap how many gold stars one person can win from games (arcade games played for a star, and weekly champs) per day and per week. Wins over the limit still count, they just don't pay a star.
 - **Weekly arcade champs** are handed out by the first visit of each new week (Monday, in the script's time zone): last week's top Beer Catcher run, top Typing Race run, fastest Minesweeper clear, best Stapler Snake, Whack-a-Meeting and Reply-All Dodger scores, and most Daily Word points each earn a gold star.
   Chat messages are deleted 1 day after they're read, and unread ones after 30 days.
 - **`WORD_SECRET`:** the Daily Word game adds this Script Property the first time someone plays. It decides

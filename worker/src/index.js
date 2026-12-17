@@ -23,7 +23,8 @@ const SECRET_KEYS = ["ADMIN_PASSCODE", "WORD_SECRET"];
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin");
-    if (!originOk(origin, env)) return new Response("This server only answers the Appreciation Zone site.", { status: 403 });
+    const local = /^(localhost|127\.0\.0\.1)$/.test(new URL(request.url).hostname); // npx wrangler dev on your PC
+    if (!local && !originOk(origin, env)) return new Response("This server only answers the Appreciation Zone site.", { status: 403 });
     if (request.method === "OPTIONS") return withCors(new Response(null, { status: 204 }), origin);
     const stub = env.ZONE.get(env.ZONE.idFromName("main"));
     return stub.fetch(request);
@@ -334,6 +335,8 @@ export class Zone {
       ws.serializeAttachment(a);
       send(ws, { t: "hello", version: this.code.SCRIPT_VERSION });
       this.presenceChanged();
+      // and this page always gets the list right away (a second device for someone already online changes nothing for the others)
+      try { this.quiet = true; send(ws, { t: "online", online: this.code.online_(this.code.loadState_(true), { admin: !!a.admin }) }); } catch (e) {} finally { this.quiet = false; }
       return;
     }
     if (m.t === "vis") {

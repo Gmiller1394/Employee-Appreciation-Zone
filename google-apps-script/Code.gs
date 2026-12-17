@@ -41,7 +41,7 @@ var TEXT_COLS = {
 };
 
 // Bump this together with SCRIPT_VERSION in index.html. The page warns admins when they don't match.
-var SCRIPT_VERSION = "2026-12-16-cloud";
+var SCRIPT_VERSION = "2026-12-16-mtgfix";
 
 var SESSION_DAYS = 30;
 var CACHE_SECONDS = 21600; // the fast copy of the board lasts 6 hours; typing in the Sheet clears it right away (see onEdit)     // how long "stay logged in" lasts
@@ -132,6 +132,8 @@ function op_(me, action) {
     if (action.op === "addShout") { action.from = me.who; if (action.shout) action.shout.t = Date.now(); }
     if (action.op === "betPlace") action.who = me.who; // you can only bet your own stars
     if (action.op === "betOpen") action.by = me.who;
+    if (action.op === "fixAsk") action.by = me.who;                              // 🖊️ score-fix requests:
+    if (action.op === "fixOk" || action.op === "fixNo") action.who = me.who;     //    signed by whoever is logged in
     var denied = permissionProblem_(me, action, state);
     if (denied) return { error: "forbidden", message: denied };
     if (action.op === "addEmployee" || action.op === "editEmployee") {
@@ -176,7 +178,7 @@ function permissionProblem_(me, action, state) {
     case "setEotm":
       return me.admin ? "" : "Only an admin can show or hide the Employee of the Month plaque.";
     case "setGameCap":
-      return me.stars ? "" : "Only the admin or a star giver can change the game star limit.";
+      return me.stars ? "" : "Only the admin or a manager can change the game star limit.";
     case "setGamesOff":
       return me.admin ? "" : "Only the admin can turn games on and off.";
     case "setAway":
@@ -202,7 +204,7 @@ function permissionProblem_(me, action, state) {
       if (!bx) return "That bet doesn't exist anymore.";
       if (me.admin || me.stars || self === bx.a || self === bx.b) return "";
       if (action.op === "betCancel" && self === bx.by && !bx.wagers.length) return ""; // you opened it and nobody has bet yet
-      return "Only the two players, a star giver or the admin can do that.";
+      return "Only the two players, a manager or the admin can do that.";
     }
     case "setStarRule":
       return me.admin ? "" : "Only an admin can change who gives out stars.";
@@ -211,11 +213,15 @@ function permissionProblem_(me, action, state) {
     case "editEmployee":
       return me.admin || action.id === self ? "" : "You can only edit your own name and title.";
     case "setManager":
-      if (me.admin) return "";
+      if (me.admin) { // the admin can badge any manager, and take anyone's badge off
+        if (!action.on) return "";
+        var ta = account_(String(action.id)) || {};
+        return (ta.stars !== undefined ? ta.stars : ta.admin) ? "" : "Only managers can wear the manager badge. Tick \u201cmanager\u201d for them in \ud83d\udd11 Logins & PINs first.";
+      }
       if (action.id !== self) return "You can only change your own badge.";
-      return action.on && !me.stars ? "Only star givers can wear the manager badge." : "";
+      return action.on && !me.stars ? "Only managers can wear the manager badge." : "";
     case "adjust":
-      if (!me.stars) return "Only star givers can give or take away stars.";
+      if (!me.stars) return "Only managers can give or take away stars.";
       return action.id === self ? "You can't add or remove your own stars. Someone else has to do it." : "";
     case "redeemBeer":
     case "redeemPack":
@@ -227,9 +233,22 @@ function permissionProblem_(me, action, state) {
       return !p || me.admin || p.emp === self ? "" : "You can only remove your own pulls.";
     }
     case "deleteMatch":
-      return me.admin ? "" : "Only the admin can delete ping pong scores.";
+    case "editMatch": // 🏓 managers and the admin can fix or remove ping pong scores
+      return me.admin || me.stars ? "" : "Only managers or the admin can change ping pong scores. Players can ask everyone in the game to sign off instead.";
+    case "fixAsk": case "fixOk": case "fixNo": { // 🖊️ players ask; every player in the game signs off
+      var fx = action.op === "fixAsk" ? null : ((state.settings && state.settings.fixes) || []).filter(function (f) { return f.id === String(action.id); })[0];
+      if (action.op !== "fixAsk" && !fx) return "That request was already settled.";
+      var fmid = fx ? fx.match : String((action.fix || {}).match), fmtg = fx ? !!fx.mtg : !!(action.fix || {}).mtg;
+      var fmatch = ((fmtg ? state.mtgGames : state.matches) || []).filter(function (m) { return m.id === fmid; })[0];
+      if (!fmatch) return action.op === "fixNo" ? "" : "That game isn't on the board anymore.";
+      var fplayers = fmtg ? fmatch.players.map(function (p) { return p.id; }) : normMatch(Object.assign({}, fmatch)).w.concat(normMatch(Object.assign({}, fmatch)).l);
+      if (fplayers.indexOf(self) >= 0) return "";
+      if (action.op === "fixNo" && (me.admin || me.stars)) return ""; // a manager can clear a request
+      return "Only the players in that game can do that.";
+    }
     case "deleteMtgGame":
-      return me.admin ? "" : "Only the admin can delete Magic games.";
+    case "editMtgGame": // 🧙 managers and the admin can fix or remove Magic games
+      return me.admin || me.stars ? "" : "Only managers or the admin can change Magic games. Players can ask everyone in the game to sign off instead.";
     case "addShout": {
       if (action.shout && action.shout.to === self) return "You can't shout yourself out. Nice try.";
       var since = new Date(); since.setHours(0, 0, 0, 0);
@@ -242,7 +261,7 @@ function permissionProblem_(me, action, state) {
     }
     case "starShout": {
       var y = (state.settings.shouts || []).filter(function (z) { return z.id === action.id; })[0];
-      if (!me.stars) return "Only star givers can turn a shout-out into a gold star.";
+      if (!me.stars) return "Only managers can turn a shout-out into a gold star.";
       return y && y.to === self ? "You can't give yourself a star." : "";
     }
   }
@@ -310,8 +329,8 @@ function session_(token) {
   cache.put("seen_" + s.who, String(Date.now()), ONLINE_SECONDS * 2); // "who's online"
   return { who: s.who, admin: s.who === "admin", stars: starGiver_(s.who, acct), mustChange: !!acct.temp };
 }
-// ⭐ Who can give out (and take away) stars: the admin login, and anyone the admin has made a star giver.
-// (People who were marked "admin" before star givers existed count as star givers.)
+// ⭐ Who can give out (and take away) stars: the admin login, and anyone the admin has made a manager.
+// (People who were marked "admin" before managers existed count as managers.)
 function starGiver_(who, acct) { return who === "admin" || !!(acct && (acct.stars || acct.admin)); }
 
 function endSession_(token) {
@@ -399,7 +418,7 @@ function admin_(me, body) {
       a.stars = body.stars !== undefined ? !!body.stars : !!body.admin;
       delete a.admin;
       saveAccount_(emp.id, a);
-      if (!a.stars && emp.manager) { // no longer a star giver: the manager badge comes off too
+      if (!a.stars && emp.manager) { // no longer a manager: the manager badge comes off too
         var mlock = LockService.getScriptLock();
         mlock.waitLock(20000); HOLDING_LOCK_ = true;
         try {
@@ -717,6 +736,17 @@ function chat_(me, body) {
   if (me.mustChange) return { error: "mustChange" };
   var cmd = String(body.cmd || "");
   if (cmd === "unread") { var u = { version: SCRIPT_VERSION, chat: chatUnread_(me.who) }; hi5Notes_(me.who, u); return u; }
+  if (cmd === "threads") { // 💬 your conversations, newest first: who, their last message, how many unread
+    var th = {};
+    liveChat_(loadChat_(true)).forEach(function (m) {
+      if (m.from !== me.who && m.to !== me.who) return;
+      var other = m.from === me.who ? m.to : m.from, t = th[other] = th[other] || { with: other, unread: 0, n: 0, last: null };
+      t.n++;
+      if (m.to === me.who && !m.read) t.unread++;
+      if (!t.last || m.t > t.last.t) t.last = { t: m.t, text: String(m.text).slice(0, 120), mine: m.from === me.who };
+    });
+    return { version: SCRIPT_VERSION, threads: Object.keys(th).map(function (k) { return th[k]; }).sort(function (a, b) { return b.last.t - a.last.t; }) };
+  }
   if (cmd !== "list" && cmd !== "send" && cmd !== "react") return { error: "bad request" };
 
   var state = loadState_(true), other = String(body.with || "");
@@ -772,7 +802,7 @@ function chat_(me, body) {
 // 💣 Minesweeper (shared with the page): the server hands out a seed; mines are laid out from it after the first click,
 // never under or next to it. The server rebuilds the same board to check that a win really cleared every safe square.
 // 🎮 Every game the admin can turn on and off (shared with the page). Until the admin picks, the three old games stay off.
-var ALL_GAMES = ["catcher", "word", "typing", "mines", "snake", "whack", "dodger", "chess", "bs", "race", "ttt", "c4", "rps"];
+var ALL_GAMES = ["catcher", "word", "dive", "typing", "mines", "snake", "whack", "dodger", "chess", "bs", "race", "ttt", "c4", "rps"];
 function gamesOffList(s) {
   var off = s && s.settings && s.settings.gamesOff;
   return Array.isArray(off) ? off : ["ttt", "c4", "rps"];
@@ -806,7 +836,7 @@ function minesLayout(seed, first) {
   }
   return mine;
 }
-var SOLO_GAMES = ["catcher", "word", "typing", "mines", "snake", "whack", "dodger"];
+var SOLO_GAMES = ["catcher", "word", "dive", "typing", "mines", "snake", "whack", "dodger"];
 // Points-per-second ceilings for the arcade-style games, so an edited score is turned away.
 var SOLO_RATE = { catcher: 8, snake: 3, whack: 7, dodger: 1.5 };
 var SOLO_KEEP_DAYS = 120;   // older daily scores are dropped, except everyone's all-time best
@@ -850,6 +880,7 @@ function solo_(me, body) {
   if (SOLO_GAMES.indexOf(game) < 0) return { error: "Unknown game" };
   if (gamesOffList(state).indexOf(game) >= 0) return { error: "That game is turned off right now. Try another one!" };
 
+  if (game === "dive") return dive_(me, body, state); // 🤿 Deep Dive
   if (game === "word") {
     if (cmd === "start") { out.word = wordView_(wordState_(me.who)); return out; }
     if (cmd === "guess") return wordGuess_(me, body, state);
@@ -936,7 +967,7 @@ function capNote_(s) {
 
 // 🕹️ Weekly arcade champs: the first visit of a new week gives last week's winner of each solo game a gold star.
 var SOLO_NAMES = { catcher: "Beer Catcher", typing: "Typing Race", word: "Daily Word", mines: "Minesweeper",
-  snake: "Stapler Snake", whack: "Whack-a-Meeting", dodger: "Reply-All Dodger" };
+  snake: "Stapler Snake", whack: "Whack-a-Meeting", dodger: "Reply-All Dodger", dive: "Deep Dive" };
 function weeklyChamps_() {
   var week = weekStart_(dayKey_(Date.now()));
   var cur = loadState_(true).settings.champs;
@@ -951,11 +982,11 @@ function weeklyChamps_() {
     s.employees.forEach(function (e) { alive[e.id] = e; });
     var rows = loadScores_().filter(function (x) { return alive[x.emp] && x.day >= last && x.day < week; });
     var off = gamesOffList(s);
-    ["catcher", "typing", "word", "mines", "snake", "whack", "dodger"].filter(function (k) { return off.indexOf(k) < 0; }).forEach(function (g) {
+    ["catcher", "typing", "word", "dive", "mines", "snake", "whack", "dodger"].filter(function (k) { return off.indexOf(k) < 0; }).forEach(function (g) {
       var by = {};
       rows.filter(function (x) { return x.game === g; }).forEach(function (x) {
         var b = by[x.emp];
-        if (g === "word") { b = by[x.emp] = b || { emp: x.emp, score: 0, t: x.t }; b.score += x.score; } // the week's points add up
+        if (g === "word" || g === "dive") { b = by[x.emp] = b || { emp: x.emp, score: 0, t: x.t }; b.score += x.score; } // the week's points add up
         else if (!b || x.score > b.score) by[x.emp] = { emp: x.emp, score: x.score, t: x.t };      // best single run
       });
       var top = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.score - a.score || a.t - b.t; })[0];
@@ -992,7 +1023,7 @@ function recordScore_(who, game, score, detail, employees) {
     var todays = mine.filter(function (x) { return x.day === today; })[0];
     var row = { id: Utilities.getUuid().replace(/-/g, "").slice(0, 12), t: now, day: today, game: game, emp: who, score: score, d: detail };
     if (!todays) rows.push(row);
-    else if (game !== "word" && score > todays.score) rows[rows.indexOf(todays)] = row;
+    else if (game !== "word" && game !== "dive" && score > todays.score) rows[rows.indexOf(todays)] = row;
 
     // Trim old days, but keep every person's all-time best for each game, and all Daily Word days (for streaks and totals).
     var cutoff = dayShift_(today, -SOLO_KEEP_DAYS), keep = {};
@@ -1000,7 +1031,7 @@ function recordScore_(who, game, score, detail, employees) {
       var k = x.game + "|" + x.emp;
       if (!keep[k] || x.score > keep[k].score) keep[k] = x;
     });
-    rows = rows.filter(function (x) { return x.game === "word" || x.day >= cutoff || keep[x.game + "|" + x.emp] === x; });
+    rows = rows.filter(function (x) { return x.game === "word" || x.game === "dive" || x.day >= cutoff || keep[x.game + "|" + x.emp] === x; });
     saveScores_(rows, employees);
     return { personalBest: game !== "word" && score > prevBest && prevBest >= 0, first: prevBest < 0,
       officeRecord: game !== "word" && score > officeBest && officeBest >= 0 };
@@ -1051,6 +1082,19 @@ function soloBoards_(who, employees) {
   while (myWins[day]) { streak++; day = dayShift_(day, -1); }
   out.word = { today: todayRows, week: total(w.filter(function (x) { return x.day >= week; })), all: total(w),
     mine: { streak: streak, played: w.filter(function (x) { return x.emp === who; }).length, won: Object.keys(myWins).length } };
+  // 🤿 Deep Dive: today ranks by points; the week and all time add up every dive.
+  var dv = rows.filter(function (x) { return x.game === "dive"; });
+  var dsum = function (list) {
+    var by = {};
+    list.forEach(function (x) { var b = by[x.emp] = by[x.emp] || { id: x.emp, score: 0, d: { played: 0, best: 0 } }; b.score += x.score; b.d.played++; b.d.best = Math.max(b.d.best, x.score); });
+    return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.score - a.score; }).slice(0, 10);
+  };
+  var dmine = dv.filter(function (x) { return x.emp === who; });
+  out.dive = { today: dv.filter(function (x) { return x.day === today; }).sort(function (a, b) { return b.score - a.score || a.t - b.t; }).slice(0, 10)
+      .map(function (x) { return { id: x.emp, score: x.score, d: x.d }; }),
+    week: dsum(dv.filter(function (x) { return x.day >= week; })), all: dsum(dv),
+    mine: { best: dmine.reduce(function (m, x) { return Math.max(m, x.score); }, 0), played: dmine.length,
+      today: (dmine.filter(function (x) { return x.day === today; })[0] || {}).score || 0 } };
   return out;
 }
 
@@ -1111,6 +1155,217 @@ function wordGuess_(me, body, state) {
   if (s.done) {
     var g = s.g.length, detail = { won: s.won, g: s.won ? g : 0, sec: Math.round((s.t1 - s.t0) / 1000) };
     out.result = recordScore_(me.who, "word", s.won ? 7 - g : 0, detail, state.employees);
+    out.boards = soloBoards_(me.who, state.employees);
+  }
+  return out;
+}
+
+// ----- 🤿 Deep Dive (a daily rare-answer game) -----
+// Everyone gets the same 7 prompts a day ("Name a fruit"), 25 seconds each. Any real answer counts,
+// but obvious ones barely score: the rarer the answer, the deeper you dive. The order of prompts comes from
+// the same secret as the Daily Word, so reading this code doesn't reveal tomorrow's dive.
+// Each prompt: "question|tier 1 answers|tier 2|…|tier 5", commas between answers, "/" between spellings.
+var DIVE_TIERS = [ // 1 = everyone says it … 5 = one in a million
+  { name: "Reply-All", icon: "📧", pts: 10 }, { name: "Water Cooler", icon: "🚰", pts: 25 },
+  { name: "Off-Site", icon: "🏕️", pts: 45 }, { name: "Deep Cut", icon: "🤿", pts: 70 },
+  { name: "One in a Million", icon: "🐙", pts: 100 }];
+var DIVE_BONUS = 15;        // nobody else in the office said it today
+var DIVE_PER_DAY = 7, DIVE_MS = 25000, DIVE_GRACE = 2500, DIVE_TRIES = 6;
+var DIVE_BANK = [
+  "Name a pizza topping|pepperoni,cheese,sausage,mushroom|onion,olive,green pepper/pepper/bell pepper,ham,pineapple,bacon|jalapeno,spinach,tomato,chicken,anchovy,garlic,extra cheese|artichoke,feta,ricotta,meatball,salami,banana pepper,basil,arugula,broccoli,buffalo chicken|prosciutto,egg,corn,shrimp,clam,pesto,goat cheese,fig,potato,hot honey,caper,kale",
+  "Name a fruit|apple,banana,orange,strawberry|grape,mango,pineapple,watermelon,peach,pear,cherry,blueberry|kiwi,lemon,lime,raspberry,plum,cantaloupe,grapefruit,coconut,pomegranate,blackberry|apricot,papaya,nectarine,fig,tangerine,cranberry,honeydew,guava,clementine,avocado,tomato|lychee,persimmon,starfruit,dragon fruit,passion fruit,quince,kumquat,durian,jackfruit,gooseberry,date,elderberry,mulberry,rambutan,plantain",
+  "Name a pasta shape|spaghetti,penne,macaroni,fettuccine|lasagna,rigatoni,linguine,ravioli,bowtie/farfalle,rotini,elbow|angel hair,tortellini,ziti,shell,fusilli,gnocchi|orzo,manicotti,cavatappi,orecchiette,pappardelle,gemelli,bucatini,tagliatelle,vermicelli|ditalini,radiatore,campanelle,conchiglie,cannelloni,paccheri,strozzapreti,mafalda,trofie,anelli,capellini",
+  "Name a breakfast food|egg,pancake,bacon,cereal|waffle,toast,oatmeal,french toast,sausage,bagel|muffin,yogurt,hash brown,omelet/omelette,grits,biscuit,donut/doughnut|croissant,breakfast burrito,granola,crepe,eggs benedict,biscuits and gravy,smoothie,fruit|quiche,shakshuka,frittata,scone,kipper,congee,porridge,huevos rancheros,chilaquiles,danish,corned beef hash,scrapple,pop tart",
+  "Name a US state|california,texas,florida,new york|ohio,alaska,hawaii,washington,arizona,colorado,georgia,michigan|nevada,oregon,illinois,pennsylvania,tennessee,virginia,north carolina,new jersey,utah,maine|montana,kentucky,louisiana,alabama,minnesota,wisconsin,massachusetts,missouri,indiana,south carolina,oklahoma,iowa,maryland,kansas,idaho,vermont|wyoming,delaware,rhode island,north dakota,south dakota,nebraska,new hampshire,new mexico,connecticut,west virginia,arkansas,mississippi",
+  "Name a dog breed|labrador/lab/labrador retriever,golden retriever,poodle,german shepherd|bulldog,beagle,chihuahua,husky,pug,dachshund,pit bull/pitbull|corgi,boxer,rottweiler,yorkie/yorkshire terrier,shih tzu,great dane,border collie,doberman,french bulldog/frenchie|dalmatian,maltese,pomeranian,bernese mountain dog,cocker spaniel,australian shepherd,greyhound,saint bernard/st bernard,mastiff,schnauzer,bichon frise/bichon,shiba inu,basset hound|whippet,akita,samoyed,newfoundland,vizsla,weimaraner,bloodhound,afghan hound,borzoi,papillon,basenji,komondor,puli,keeshond,xoloitzcuintli,chow chow,airedale",
+  "Name a board game|monopoly,chess,scrabble,checkers|clue,risk,candy land,sorry,life/game of life,catan/settlers of catan,trouble|battleship,connect four,operation,jenga,yahtzee,backgammon,pictionary,trivial pursuit|ticket to ride,stratego,mouse trap,guess who,chutes and ladders,boggle,othello,mancala,go,parcheesi,codenames|carcassonne,pandemic,azul,wingspan,dominion,twilight imperium,hungry hungry hippos,mastermind,cranium,balderdash,acquire,diplomacy,agricola,splendor,scattergories",
+  "Name something in an office|desk,chair,computer,stapler|printer,phone,pen,paper,coffee maker,whiteboard,copier|file cabinet,paper clip,calendar,keyboard,monitor,mouse,water cooler,cubicle,plant|shredder,fax machine,tape dispenser,hole punch,sticky note/post it,scanner,projector,microwave,fridge,trash can,lamp,clock|label maker,rolodex,fire extinguisher,vending machine,ping pong table,thermostat,bulletin board,paper cutter,laminator,beanbag,standing desk,inbox tray,red stapler",
+  "Name a musical instrument|guitar,piano,drum,violin|trumpet,flute,saxophone/sax,bass,clarinet,cello,ukulele|harmonica,harp,trombone,tuba,keyboard,banjo,xylophone,tambourine,accordion,oboe|french horn,bagpipe,mandolin,viola,triangle,bongo,cymbal,recorder,organ,bassoon,piccolo,synthesizer|sitar,theremin,didgeridoo,glockenspiel,kazoo,marimba,lute,zither,dulcimer,steel drum,cowbell,hurdy gurdy,ocarina,euphonium,lyre,koto,shamisen",
+  "Name a sport|football,basketball,baseball,soccer|hockey,tennis,golf,volleyball,swimming|boxing,wrestling,lacrosse,rugby,cricket,track,softball,skiing|bowling,badminton,gymnastics,cycling,surfing,skateboarding,table tennis/ping pong,fencing,rowing,snowboarding,pickleball|curling,polo,water polo,squash,handball,archery,bobsled,luge,biathlon,jai alai,sumo,kabaddi,sepak takraw,hurling,croquet,dodgeball,ultimate frisbee/ultimate,racquetball",
+  "Name a vegetable|carrot,broccoli,potato,lettuce|corn,celery,cucumber,onion,pea,spinach,green bean,tomato|cauliflower,cabbage,pepper,zucchini,asparagus,mushroom,kale,squash,radish,beet|eggplant,sweet potato,brussels sprout,artichoke,leek,turnip,okra,bok choy|parsnip,rutabaga,kohlrabi,fennel,jicama,chard/swiss chard,collard greens/collards,endive,watercress,daikon,salsify,celeriac,shallot,arugula,yam,taro",
+  "Name a color|red,blue,green,yellow|purple,orange,pink,black,white|brown,gray/grey,teal,turquoise,magenta,silver,gold,navy|maroon,beige,lavender,violet,indigo,cyan,crimson,tan,olive,coral,burgundy,peach|chartreuse,mauve,ochre,taupe,periwinkle,vermilion,cerulean,puce,fuchsia,aquamarine,sienna,umber,ecru,mustard,sage",
+  "Name a bird|eagle,robin,cardinal,blue jay|parrot,pigeon,crow,owl,hawk,penguin,flamingo,chicken,duck|seagull,hummingbird,swan,ostrich,woodpecker,turkey,goose,peacock,sparrow,pelican|falcon,raven,vulture,toucan,heron,stork,crane,emu,canary,finch,dove,parakeet,magpie,mockingbird|albatross,puffin,kookaburra,cassowary,roadrunner,ibis,egret,kiwi,booby,spoonbill,grackle,nuthatch,tanager,oriole,kestrel,osprey,condor,cormorant,loon,whippoorwill",
+  "Name a sea creature|shark,whale,dolphin,octopus|jellyfish,starfish/sea star,crab,lobster,fish,seal,turtle/sea turtle|stingray,squid,clownfish,shrimp,eel,seahorse,orca,sea lion,walrus,coral|manatee,barracuda,swordfish,narwhal,urchin/sea urchin,clam,oyster,anglerfish,manta ray,pufferfish,krill,plankton|nudibranch,cuttlefish,sea cucumber,sea anemone/anemone,hagfish,lamprey,dugong,beluga,blobfish,mahi mahi,marlin,grouper,halibut,barnacle,sea slug,vampire squid,mola,oarfish",
+  "Name a coffee drink|latte,espresso,cappuccino,black coffee/coffee|mocha,americano,iced coffee,frappuccino,macchiato,cold brew|flat white,decaf,caramel macchiato,pumpkin spice latte,irish coffee,cafe au lait|cortado,affogato,red eye,breve,nitro cold brew,vienna coffee,turkish coffee|ristretto,lungo,doppio,cafe de olla,dalgona,yuanyang,cafe cubano/cuban coffee,piccolo,mazagran,bulletproof coffee,shakerato,cafe bombon",
+  "Name a cheese|cheddar,mozzarella,swiss,american|parmesan,pepper jack,provolone,brie,feta,colby,monterey jack|gouda,blue cheese,cream cheese,ricotta,goat cheese,cottage cheese,muenster,havarti|gruyere,camembert,manchego,asiago,romano,gorgonzola,mascarpone,string cheese,halloumi,burrata|stilton,roquefort,emmental,limburger,raclette,comte,taleggio,fontina,jarlsberg,paneer,queso fresco,cotija,oaxaca,edam,leicester,wensleydale,epoisses",
+  "Name something in space|sun,moon,mars,earth|jupiter,saturn,venus,star,mercury,pluto|neptune,uranus,comet,asteroid,black hole,galaxy,milky way|meteor,nebula,satellite,space station,supernova,constellation,big dipper|quasar,pulsar,europa,titan,io,ganymede,kuiper belt,oort cloud,andromeda,ceres,phobos,deimos,red giant,white dwarf,exoplanet,magnetar",
+  "Name something you'd find at the beach|sand,water,shell/seashell,towel|umbrella,sunscreen,wave,lifeguard,seagull,sandcastle,crab|cooler,surfboard,bucket,shovel,boogie board,volleyball,sunglasses,flip flop,swimsuit|kite,frisbee,pier,boardwalk,driftwood,seaweed,jellyfish,beach chair,ice cream,tide pool|metal detector,dune,sand dollar,hermit crab,lighthouse,sea glass,tiki bar,cabana,snorkel,kelp,sandpiper",
+  "Name a dessert|ice cream,cake,cookie,pie|brownie,cheesecake,cupcake,pudding,donut/doughnut,apple pie|tiramisu,creme brulee,sundae,cobbler,fudge,cannoli,eclair,macaron,milkshake|baklava,flan,mousse,tres leches,panna cotta,banana split,gelato,churro,strudel,trifle|pavlova,mochi,profiterole,baked alaska,clafoutis,sticky toffee pudding,gulab jamun,kheer,halva,bananas foster,tarte tatin,zabaglione,semifreddo,kouign amann",
+  "Name a kitchen appliance|microwave,oven,refrigerator/fridge,toaster|blender,dishwasher,stove,coffee maker,air fryer|toaster oven,mixer,slow cooker/crockpot,instant pot/pressure cooker,food processor|waffle iron/waffle maker,rice cooker,kettle,juicer,freezer,griddle,can opener|bread machine,sous vide,dehydrator,ice maker,panini press,deep fryer,popcorn maker,espresso machine,trash compactor,milk frother,yogurt maker,pasta maker,smoker",
+  "Name a tool in a toolbox|hammer,screwdriver,wrench,pliers|tape measure,drill,saw,level,nail,screw|utility knife,box cutter,allen wrench,socket wrench,flashlight,clamp,chisel,file|crowbar,vise grip,stud finder,hacksaw,mallet,sandpaper,duct tape,zip tie,wire cutter|awl,plane,caulk gun,torque wrench,soldering iron,multimeter,spokeshave,rasp,punch,nail set,speed square,feeler gauge",
+  "Name a candy|chocolate,skittles,m and m/m&m/mms,snickers|reeses/reese's,kit kat,twix,starburst,lollipop,gummy bear,jolly rancher|hersheys,sour patch kids,swedish fish,milky way,tootsie roll,butterfinger,candy corn,nerds,twizzlers|jelly bean,airheads,laffy taffy,3 musketeers/three musketeers,almond joy,peppermint patty,warheads,smarties,whoppers,junior mints,dots|mike and ike,necco wafers,good and plenty,bit o honey,mary jane,pop rocks,payday,baby ruth,abba zaba,chick o stick,zagnut,clark bar,charleston chew,red hots",
+  "Name a holiday|christmas,thanksgiving,halloween,easter|new years,fourth of july/independence day/4th of july,valentines day,hanukkah|st patricks day/saint patricks day,memorial day,labor day,mothers day,fathers day,mlk day/martin luther king day,presidents day|veterans day,columbus day,juneteenth,kwanzaa,diwali,passover,cinco de mayo,groundhog day,earth day,ramadan,lunar new year/chinese new year|boxing day,arbor day,flag day,mardi gras,purim,yom kippur,rosh hashanah,eid,bastille day,festivus,pi day,leap day,talk like a pirate day,national donut day",
+  "Name a flower|rose,tulip,daisy,sunflower|lily,orchid,daffodil,carnation,lavender,dandelion|lilac,peony,hydrangea,marigold,iris,violet,poppy,magnolia,lotus,petunia|chrysanthemum/mum,zinnia,azalea,gardenia,hibiscus,begonia,camellia,dahlia,geranium,jasmine,snapdragon,pansy|anemone,ranunculus,freesia,foxglove,protea,edelweiss,larkspur,bluebell,amaryllis,gladiolus,anthurium,bird of paradise,cosmos,heather,hollyhock,morning glory,forget me not,lisianthus",
+  "Name a sandwich|grilled cheese,peanut butter and jelly/pbj/pb and j,blt,ham and cheese|turkey,club,tuna,sub,reuben,cheesesteak/philly cheesesteak|meatball,chicken salad,egg salad,french dip,cuban,hamburger,panini|patty melt,monte cristo,po boy,muffuletta,gyro,banh mi,italian,sloppy joe,croque monsieur|bauru,torta,chivito,francesinha,beef on weck,pambazo,jibarito,horseshoe,spiedie,chow mein sandwich,fluffernutter,elvis",
+  "Name a country in Europe|france,germany,italy,spain|england,united kingdom/uk/great britain,ireland,greece,portugal,switzerland,netherlands/holland|poland,sweden,norway,belgium,austria,denmark,russia,finland,scotland|czech republic/czechia,hungary,croatia,ukraine,romania,iceland,turkey,serbia,bulgaria,wales|slovakia,slovenia,estonia,latvia,lithuania,luxembourg,malta,monaco,andorra,liechtenstein,san marino,vatican city/vatican,moldova,belarus,albania,montenegro,north macedonia/macedonia,bosnia,kosovo,cyprus",
+  "Name a car brand|ford,toyota,honda,chevrolet/chevy|bmw,tesla,nissan,jeep,dodge,mercedes/mercedes benz,subaru,volkswagen/vw|hyundai,kia,mazda,audi,lexus,gmc,ram,cadillac,porsche|buick,lincoln,acura,infiniti,volvo,chrysler,mitsubishi,ferrari,lamborghini,jaguar,land rover,mini|alfa romeo,maserati,bugatti,genesis,rivian,lucid,polestar,saab,pontiac,oldsmobile,plymouth,saturn,mercury,hummer,peugeot,fiat,lotus,mclaren,aston martin,bentley,rolls royce,koenigsegg,delorean,studebaker",
+  "Name a Greek god|zeus,poseidon,hades,athena|apollo,aphrodite,ares,hermes,hera|artemis,dionysus,hephaestus,demeter,kronos/cronus,nike|persephone,eros,hestia,gaia,pan,helios,nemesis,hecate|tyche,iris,eos,selene,morpheus,hypnos,thanatos,uranus,rhea,hyperion,atlas,prometheus,themis,mnemosyne,nyx,erebus,boreas,asclepius",
+  "Name a type of bread|white,wheat/whole wheat,sourdough,rye|french,bagel,baguette,croissant,cornbread,pita|brioche,ciabatta,focaccia,naan,tortilla,multigrain,english muffin,biscuit,banana bread|pumpernickel,challah,flatbread,soda bread,potato bread,hawaiian,garlic bread,zucchini bread,roll|ezekiel,injera,lavash,matzo,chapati,roti,paratha,bao,pandesal,arepa,bannock,lefse,pretzel,stollen,panettone,fougasse",
+  "Name an animal at the zoo|lion,elephant,giraffe,monkey|tiger,zebra,bear,penguin,gorilla,hippo/hippopotamus,panda|kangaroo,rhino/rhinoceros,flamingo,chimpanzee/chimp,polar bear,snake,cheetah,koala,seal|meerkat,orangutan,leopard,sloth,crocodile,alligator,camel,otter,lemur,ostrich,peacock,baboon|okapi,tapir,capybara,armadillo,aardvark,anteater,pangolin,red panda,komodo dragon,bongo,gharial,binturong,fossa,tamarin,wallaby,wombat,warthog,ocelot,hyena",
+  "Name a fast food chain|mcdonalds,burger king,wendys,taco bell|subway,kfc/kentucky fried chicken,chick fil a,popeyes,arbys,sonic|dominos,pizza hut,five guys,in n out,jack in the box,dairy queen,chipotle,panda express,white castle|carls jr,hardees,culvers,whataburger,shake shack,checkers,rallys,del taco,wingstop,raising canes/canes,zaxbys|krystal,bojangles,jollibee,steak n shake,long john silvers,churchs,a and w/a&w,el pollo loco,wienerschnitzel,tim hortons,smashburger,cook out,freddys,portillos,jersey mikes,jimmy johns",
+  "Name a superhero|superman,batman,spider man/spiderman,wonder woman|iron man,captain america,hulk,thor,black panther,flash|wolverine,aquaman,green lantern,black widow,deadpool,captain marvel,doctor strange|daredevil,hawkeye,ant man,cyclops,storm,robin,shazam,green arrow,silver surfer,vision|blue beetle,nightcrawler,moon knight,she hulk,ms marvel,booster gold,squirrel girl,martian manhunter,hawkgirl,cyborg,static,the tick,captain planet,plastic man",
+  "Name a kind of tree|oak,maple,pine,palm|birch,willow,christmas tree,apple,cherry,redwood,spruce|cedar,elm,fir,aspen,cypress,sequoia,dogwood,walnut,magnolia|beech,ash,hickory,sycamore,juniper,cottonwood,poplar,hemlock,eucalyptus,baobab,banyan,bonsai|ginkgo,larch,yew,alder,hawthorn,linden,tamarack,catalpa,mangrove,acacia,olive,jacaranda,joshua tree,kapok,sassafras",
+  "Name something with wheels|car,bike/bicycle,truck,bus|skateboard,train,motorcycle,wagon,stroller,scooter|shopping cart,wheelchair,roller skate,tricycle,van,tractor,golf cart,wheelbarrow,suitcase|office chair,airplane,lawn mower,dolly,unicycle,segway,rollerblade,go kart,forklift,ambulance|hand truck,rickshaw,chariot,gurney,tea cart,hospital bed,soapbox car,penny farthing,dumpster,mail cart,trolley,zamboni",
+  "Name an insect or bug|ant,bee,fly,butterfly|mosquito,spider,ladybug,cockroach/roach,beetle,grasshopper,moth|dragonfly,wasp,cricket,firefly,termite,flea,caterpillar,hornet,praying mantis/mantis|stink bug,tick,gnat,centipede,earwig,silverfish,cicada,aphid,lice/louse,walking stick/stick bug|weevil,katydid,mayfly,lacewing,damselfly,dung beetle,water strider,thrips,firebrat,cockchafer,botfly,assassin bug,scarab,locust",
+  "Name a cocktail|margarita,martini,mojito,pina colada|cosmopolitan/cosmo,old fashioned,bloody mary,long island iced tea,daiquiri,mimosa|manhattan,whiskey sour,moscow mule,mai tai,screwdriver,tequila sunrise,negroni,gin and tonic|white russian,sangria,paloma,aperol spritz,mint julep,tom collins,sidecar,hurricane|sazerac,gimlet,boulevardier,last word,aviation,corpse reviver,french 75,pisco sour,caipirinha,dark and stormy,sea breeze,bellini,grasshopper,rob roy,rusty nail,zombie",
+  "Name a body part|arm,leg,head,hand|foot,eye,nose,mouth,ear,heart,finger|knee,elbow,shoulder,neck,toe,stomach,brain,hair,chin,lung|ankle,wrist,eyebrow,liver,kidney,thumb,hip,lip,tongue,shin,cheek|pancreas,spleen,appendix,clavicle,femur,tibia,sternum,uvula,earlobe,armpit,philtrum,patella,scapula,coccyx,gallbladder,larynx,esophagus,nostril,pinky",
+  "Name a kind of shoe|sneaker,boot,sandal,high heel/heel|flip flop,loafer,slipper,cleat,running shoe,crocs|moccasin,clog,wedge,flat,ballet flat,oxford,converse,vans,stiletto|pump,espadrille,mule,platform,hiking boot,cowboy boot,rain boot,chelsea boot,dress shoe,boat shoe|brogue,derby,monk strap,huarache,geta,sabot,jelly shoe,mary jane,slingback,winklepicker,kitten heel,galosh,snowshoe,tap shoe,bowling shoe",
+  "Name a spice or herb|salt,pepper,garlic,cinnamon|oregano,basil,paprika,cumin,parsley,ginger,chili powder|rosemary,thyme,nutmeg,cilantro,dill,turmeric,cayenne,mint,sage,bay leaf|curry,clove,cardamom,allspice,coriander,mustard,fennel,chive,tarragon,vanilla|saffron,sumac,star anise,zaatar,fenugreek,marjoram,lemongrass,asafoetida,mace,juniper,caraway,szechuan pepper/sichuan pepper,galangal,epazote,annatto,nigella",
+  "Name a kind of weather|rain,snow,sunny/sun,wind|storm,hail,fog,cloudy/cloud,thunder,lightning,tornado|hurricane,drizzle,sleet,blizzard,heat wave,humid,frost|monsoon,typhoon,cyclone,flood,drought,ice storm,freezing rain,overcast,mist|derecho,haboob,graupel,virga,microburst,polar vortex,noreaster,squall,waterspout,dust devil,rainbow,smog,whiteout,chinook,haze",
+  "Name a dinosaur|t rex/tyrannosaurus/tyrannosaurus rex,triceratops,velociraptor/raptor,stegosaurus|brontosaurus,pterodactyl,brachiosaurus,ankylosaurus,spinosaurus,diplodocus|allosaurus,parasaurolophus,pachycephalosaurus,iguanodon,dilophosaurus,apatosaurus,carnotaurus|compsognathus,gallimimus,giganotosaurus,deinonychus,megalosaurus,mosasaurus,plesiosaurus,archaeopteryx|therizinosaurus,microraptor,oviraptor,baryonyx,argentinosaurus,utahraptor,maiasaura,troodon,edmontosaurus,styracosaurus,amargasaurus,dreadnoughtus,coelophysis,herrerasaurus,protoceratops",
+  "Name something you'd bring camping|tent,sleeping bag,flashlight,marshmallow|firewood,cooler,bug spray,lantern,match,water,food|hot dog,smores,chair,pillow,hatchet,map,backpack,sunscreen,first aid kit,knife|compass,stove,fishing pole/fishing rod,hammock,lighter,graham cracker,rope,tarp,cooking pot,toilet paper|bear spray,water filter,headlamp,mosquito net,trowel,carabiner,whistle,dutch oven,percolator,ukulele,harmonica,cast iron skillet,paracord,firestarter,bivy",
+  "Name a farm animal|cow,pig,chicken,horse|sheep,goat,duck,rooster,turkey|donkey,goose,llama,bull,calf,lamb|alpaca,mule,ox,rabbit,piglet,hen,barn cat|guinea fowl,yak,emu,water buffalo,peacock,quail,pheasant,bison,ostrich,ferret,zebu",
+  "Name a piece of office software|word,excel,powerpoint,outlook|google docs,teams,zoom,slack,google sheets,gmail|onenote,access,publisher,notepad,acrobat,keynote,pages,numbers|sharepoint,visio,project,quickbooks,salesforce,jira,trello,asana,notion,dropbox|lotus notes,wordperfect,lotus 123,clippy,minesweeper,solitaire,ms paint/paint,hypercard,appleworks,quattro pro,visicalc",
+  "Name a gemstone|diamond,ruby,emerald,sapphire|pearl,amethyst,opal,topaz|jade,turquoise,garnet,onyx,aquamarine,quartz|peridot,citrine,tanzanite,moonstone,tourmaline,lapis lazuli/lapis,obsidian,amber|alexandrite,morganite,spinel,zircon,jasper,malachite,beryl,chrysoberyl,iolite,kunzite,carnelian,bloodstone,tigers eye,sunstone,larimar",
+  "Name a card game|poker,solitaire,go fish,uno|blackjack,war,crazy eights,rummy,hearts,spades|old maid,gin rummy/gin,bridge,euchre,slapjack,spit,speed|cribbage,canasta,pinochle,president,egyptian ratscrew,cheat/i doubt it,baccarat,texas hold em,skip bo,phase 10|bezique,whist,piquet,cassino,mau mau,durak,sheepshead,klondike,freecell,spider solitaire,nertz,oh hell,schafkopf,tarot,scopa",
+  "Name a soft drink|coke/cola/coca cola,sprite,pepsi,root beer|dr pepper,mountain dew,ginger ale,orange soda,fanta|7up/seven up,cream soda,grape soda,diet coke,sierra mist,canada dry|cherry coke,a and w/a&w,mug,barqs,crush,sunkist,big red,squirt,fresca|moxie,cheerwine,birch beer,sarsaparilla,tab,surge,shasta,faygo,vernors,inca kola,irn bru,jolt,mr pibb,nehi,ale 8 one",
+  "Name a breakfast cereal|cheerios,frosted flakes,lucky charms,cinnamon toast crunch|froot loops/fruit loops,corn flakes,rice krispies,capn crunch/cap n crunch,raisin bran,cocoa puffs|honey nut cheerios,special k,fruity pebbles,cocoa pebbles,trix,apple jacks,honey bunches of oats,frosted mini wheats/mini wheats|wheaties,kix,golden grahams,chex,reeses puffs,cookie crisp,corn pops,life,crispix,grape nuts,count chocula|franken berry,boo berry,smacks,golden crisp,total,mueslix,quisp,king vitaman,cracklin oat bran,product 19,oatmeal crisp,shredded wheat,puffins",
+  "Name a dance|salsa,ballet,tango,hip hop|waltz,swing,line dance,tap,breakdance,twerk,macarena|cha cha,foxtrot,disco,square dance,moonwalk,electric slide,floss,irish dance|flamenco,polka,jitterbug,lindy hop,samba,rumba,mambo,conga,limbo,two step,charleston|bachata,merengue,quickstep,paso doble,kizomba,zumba,voguing,krump,jive,hula,bhangra,haka,clogging,the worm,running man,sprinkler,cabbage patch,robot"
+];
+
+function diveNorm(s) {
+  s = String(s == null ? "" : s).toLowerCase();
+  if (s.normalize) s = s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  s = s.replace(/&/g, " and ").replace(/['\u2019`]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "");
+  s = s.replace(/^(a|an|the) /, "");
+  if (s.length > 4 && /ies$/.test(s)) s = s.slice(0, -3) + "y";
+  else if (s.length > 4 && /(s|x|ch|sh|o)es$/.test(s)) s = s.slice(0, -2);
+  else if (s.length > 3 && /s$/.test(s) && !/(ss|us|is)$/.test(s)) s = s.slice(0, -1);
+  return s;
+}
+var DIVE_INDEX_ = null;
+function diveBank_() { // parsed once: [{q, tiers: {normalized answer: tier}, shown: {normalized: "first spelling"}}]
+  if (DIVE_INDEX_) return DIVE_INDEX_;
+  DIVE_INDEX_ = DIVE_BANK.map(function (line) {
+    var p = line.split("|"), tiers = {}, shown = {};
+    for (var t = 1; t < p.length; t++) p[t].split(",").forEach(function (a) {
+      var spell = a.split("/"), main = spell[0];
+      spell.forEach(function (x) { var n = diveNorm(x); if (n && !(n in tiers)) { tiers[n] = t; shown[n] = main; } });
+    });
+    return { q: p[0], tiers: tiers, shown: shown };
+  });
+  return DIVE_INDEX_;
+}
+function diveEdits_(a, b) { // how many letters apart (stops counting at 3)
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  var prev = [], cur, i, j;
+  for (j = 0; j <= b.length; j++) prev[j] = j;
+  for (i = 1; i <= a.length; i++) {
+    cur = [i];
+    for (j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+function diveMatch_(prompt, text) { // → {n: normalized answer, tier} or null
+  var n = diveNorm(text);
+  if (!n) return null;
+  if (prompt.tiers[n]) return { n: n, tier: prompt.tiers[n] };
+  var squashed = n.replace(/ /g, ""), keys = Object.keys(prompt.tiers), best = null, bestD = 9, tie = false;
+  for (var k = 0; k < keys.length; k++) {
+    if (keys[k].replace(/ /g, "") === squashed) return { n: keys[k], tier: prompt.tiers[keys[k]] };
+    if (n.length < 5) continue; // short words must be spelled right
+    var d = diveEdits_(n, keys[k]), ok = n.length >= 9 ? 2 : 1;
+    if (d <= ok && d < bestD) { best = keys[k]; bestD = d; tie = false; } else if (d <= ok && d === bestD) tie = true;
+  }
+  return best && !tie ? { n: best, tier: prompt.tiers[best] } : null;
+}
+function diveDay_(day) { // today's 7 prompts (indexes into DIVE_BANK)
+  var props = PropertiesService.getScriptProperties(), secret = props.getProperty("WORD_SECRET");
+  if (!secret) { secret = Utilities.getUuid() + Utilities.getUuid(); props.setProperty("WORD_SECRET", secret); }
+  var p = day.split("-"), n = Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5);
+  var perCycle = Math.floor(DIVE_BANK.length / DIVE_PER_DAY), cycle = Math.floor(n / perCycle), slot = n % perCycle;
+  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, secret + ":dive:" + cycle, Utilities.Charset.UTF_8);
+  var seed = ((bytes[0] & 255) << 24 | (bytes[1] & 255) << 16 | (bytes[2] & 255) << 8 | (bytes[3] & 255)) >>> 0;
+  var rand = function () {
+    seed = (seed + 0x6D2B79F5) >>> 0;
+    var t = seed;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  var order = DIVE_BANK.map(function (x, i) { return i; });
+  for (var i = order.length - 1; i > 0; i--) { var j = Math.floor(rand() * (i + 1)), tmp = order[i]; order[i] = order[j]; order[j] = tmp; }
+  return order.slice(slot * DIVE_PER_DAY, slot * DIVE_PER_DAY + DIVE_PER_DAY);
+}
+function diveState_(who) {
+  var today = dayKey_(Date.now()), raw = PropertiesService.getScriptProperties().getProperty("dive_" + who), s = null;
+  try { s = raw ? JSON.parse(raw) : null; } catch (e) {}
+  if (!s || s.day !== today) s = { day: today, i: 0, ts: 0, tries: 0, ans: [], done: false };
+  return s;
+}
+function diveSave_(who, s) { PropertiesService.getScriptProperties().setProperty("dive_" + who, JSON.stringify(s)); }
+function diveBag_(day) { // what the office answered today: [{answer: count}, …] per prompt
+  var raw = PropertiesService.getScriptProperties().getProperty("divebag_" + day), b = null;
+  try { b = raw ? JSON.parse(raw) : null; } catch (e) {}
+  return Array.isArray(b) ? b : [];
+}
+function diveView_(s, now) {
+  var bank = diveBank_(), ids = diveDay_(s.day), v = { day: s.day, i: s.i, done: s.done, total: DIVE_PER_DAY,
+    tiers: DIVE_TIERS, ans: s.ans.map(function (a, k) { return { q: bank[ids[k]].q, text: a.text, shown: a.shown, tier: a.tier, pts: a.pts, bonus: a.bonus, late: a.late }; }) };
+  if (!s.done && s.ts) { v.q = bank[ids[s.i]].q; v.left = Math.max(0, DIVE_MS - (now - s.ts)); v.tries = DIVE_TRIES - s.tries; }
+  v.score = s.ans.reduce(function (m, a) { return m + (a.pts || 0) + (a.bonus || 0); }, 0);
+  if (s.done) { // the reveal: the office's answers and the rarest answers on the list
+    var bag = diveBag_(s.day);
+    v.reveal = ids.map(function (id, k) {
+      var pr = bank[id], counts = bag[k] || {}, deep = [];
+      Object.keys(pr.tiers).forEach(function (n) { if (pr.tiers[n] === 5 && deep.indexOf(pr.shown[n]) < 0) deep.push(pr.shown[n]); });
+      return { office: Object.keys(counts).map(function (n) { return { a: pr.shown[n] || n, n: counts[n], tier: pr.tiers[n] }; })
+        .sort(function (a, b) { return b.n - a.n; }).slice(0, 12), deep: deep.slice(0, 4) };
+    });
+  }
+  return v;
+}
+// Moves on to the next prompt (or finishes). Any prompt whose 25 seconds ran out counts as a miss.
+function diveAdvance_(s, now) {
+  s.i++; s.tries = 0; s.ts = s.i < DIVE_PER_DAY ? now : 0;
+  if (s.i >= DIVE_PER_DAY) s.done = true;
+}
+function diveCatchUp_(s, now) { // missed prompts while away (closed the tab mid-dive)
+  while (!s.done && s.ts && now - s.ts > DIVE_MS + DIVE_GRACE) {
+    s.ans.push({ text: "", tier: 0, pts: 0, bonus: 0, late: true });
+    var next = s.ts + DIVE_MS + DIVE_GRACE;
+    diveAdvance_(s, next);
+  }
+}
+function dive_(me, body, state) {
+  var cmd = String(body.cmd || ""), lock = LockService.getScriptLock(), out = { version: SCRIPT_VERSION }, s, now, finished = false, said = null;
+  lock.waitLock(20000);
+  try {
+    now = Date.now(); s = diveState_(me.who);
+    diveCatchUp_(s, now);
+    if (cmd === "start") {
+      if (!s.done && !s.ts && body.go) { s.ts = now; s.i = s.ans.length; } // "Start dive" pressed: the clock starts
+    } else if ((cmd === "answer" || cmd === "pass") && !s.done && s.ts) {
+      var ids = diveDay_(s.day), pr = diveBank_()[ids[s.i]];
+      if (cmd === "pass") { s.ans.push({ text: "", tier: 0, pts: 0, bonus: 0, late: !!body.late }); diveAdvance_(s, now); said = { pass: true }; }
+      else {
+        var text = String(body.text || "").slice(0, 60), m = diveMatch_(pr, text);
+        if (!m) {
+          s.tries++;
+          said = { nope: true, text: text };
+          if (s.tries >= DIVE_TRIES) { s.ans.push({ text: text, tier: 0, pts: 0, bonus: 0 }); diveAdvance_(s, now); said.out = true; }
+        } else {
+          var bag = diveBag_(s.day), counts = bag[s.i] = bag[s.i] || {}, bonus = counts[m.n] ? 0 : DIVE_BONUS;
+          counts[m.n] = (counts[m.n] || 0) + 1;
+          if (!PropertiesService.getScriptProperties().getProperty("divebag_" + s.day)) PropertiesService.getScriptProperties().deleteProperty("divebag_" + dayShift_(s.day, -1));
+          PropertiesService.getScriptProperties().setProperty("divebag_" + s.day, JSON.stringify(bag));
+          var tier = DIVE_TIERS[m.tier - 1];
+          s.ans.push({ text: text, shown: pr.shown[m.n], tier: m.tier, pts: tier.pts, bonus: bonus });
+          said = { ok: true, shown: pr.shown[m.n], tier: m.tier, pts: tier.pts, bonus: bonus };
+          diveAdvance_(s, now);
+        }
+      }
+    }
+    finished = s.done && !s.recorded;
+    if (finished) s.recorded = true;
+    diveSave_(me.who, s);
+  } finally { lock.releaseLock(); }
+  out.dive = diveView_(s, Date.now());
+  if (said) out.said = said;
+  if (finished) {
+    var tiers = s.ans.map(function (a) { return a.tier || 0; });
+    out.result = recordScore_(me.who, "dive", out.dive.score, { tiers: tiers.join(""), hits: tiers.filter(function (t) { return t; }).length }, state.employees);
     out.boards = soloBoards_(me.who, state.employees);
   }
   return out;
@@ -1300,7 +1555,7 @@ function readState_() {
     if (String(r.key) === "promo") { try { settings.promo = cleanPromo(JSON.parse(String(r.value))); } catch (e) {} }
     if (String(r.key) === "gamesOff") { try { var go = JSON.parse(String(r.value)); if (Array.isArray(go)) settings.gamesOff = go; } catch (e) {} }
     if (String(r.key) === "gameCap") { try { settings.gameCap = cleanCap(JSON.parse(String(r.value))); } catch (e) {} }
-    ["months", "champs", "shouts", "eggs", "gameStars", "streaks", "bets"].forEach(function (k) {
+    ["months", "champs", "shouts", "eggs", "gameStars", "streaks", "bets", "fixes"].forEach(function (k) {
       if (String(r.key) === k) { try { var v = JSON.parse(String(r.value)); if (v && typeof v === "object") settings[k] = v; } catch (e) {} }
     });
   });
@@ -1347,7 +1602,7 @@ function saveState_(s) {
   if (s.settings && s.settings.awards) settingRows.push({ key: "awards", value: JSON.stringify(s.settings.awards) });
   if (s.settings && Array.isArray(s.settings.gamesOff)) settingRows.push({ key: "gamesOff", value: JSON.stringify(s.settings.gamesOff) });
   if (s.settings && s.settings.gameCap) settingRows.push({ key: "gameCap", value: JSON.stringify(cleanCap(s.settings.gameCap)) });
-  ["months", "champs", "shouts", "eggs", "gameStars", "streaks", "bets"].forEach(function (k) {
+  ["months", "champs", "shouts", "eggs", "gameStars", "streaks", "bets", "fixes"].forEach(function (k) {
     if (s.settings && s.settings[k]) settingRows.push({ key: k, value: JSON.stringify(s.settings[k]) });
   });
   writeSheet_("Settings", settingRows);
@@ -1474,6 +1729,23 @@ function applyOp(s, op) {
       price: Math.min(1e6, Math.max(0, Math.round((Number(p.price) || 0) * 100) / 100)) };
     return c.id && c.name && find(c.emp) ? c : null; // no picture is fine: the page shows a card back
   };
+  // 🖊️ Who has to sign off on a fix: every player in a ping pong match, or everyone from the board in a Magic game (not guests).
+  var fixSigners = function (g, mtg) {
+    if (mtg) return (g.players || []).map(function (p) { return p.id; }).filter(function (id) { return !/^guest[1-8]$/.test(id); });
+    return (g.w || []).concat(g.l || []);
+  };
+  // 🧙 Change who won a Magic game (and the decks / note), only if the result still makes sense.
+  var applyMtgEdit = function (s, id, winners, decks, how) {
+    var g = s.mtgGames.filter(function (x) { return x.id === String(id); })[0];
+    if (!g) return;
+    var ids = g.players.map(function (p) { return p.id; });
+    var w = (Array.isArray(winners) ? winners : []).map(String).filter(function (x, i, a) { return ids.indexOf(x) >= 0 && a.indexOf(x) === i; });
+    var teamOf = function (x) { return g.players[ids.indexOf(x)].team; };
+    var okW = g.format === "2v2" ? w.length === 2 && teamOf(w[0]) === teamOf(w[1]) : w.length === 1;
+    if (okW) g.winners = w;
+    if (decks && typeof decks === "object") g.players.forEach(function (p) { if (decks[p.id] != null) p.deck = str(decks[p.id], 60); });
+    if (how != null) g.how = str(how, 40);
+  };
   var cleanGame = function (g) {
     g = g || {};
     var seats = { "1v1": 2, "1v1v1": 3, "1v1v1v1": 4, "2v2": 4 };
@@ -1544,7 +1816,7 @@ function applyOp(s, op) {
           w: w, l: l, ws: str(m.ws, 4), ls: str(m.ls, 4) });
       break;
     }
-    case "setManager": // 👔 the manager badge on someone's card (star givers only; the server checks)
+    case "setManager": // 👔 the manager badge on someone's card (managers only; the server checks)
       e = find(op.id);
       if (e) e.manager = op.on ? mgrStyle(op.style || "lanyard") : "";
       break;
@@ -1702,9 +1974,68 @@ function applyOp(s, op) {
     }
     case "deleteMtgGame":
       s.mtgGames = s.mtgGames.filter(function (x) { return x.id !== op.id; });
+      if (s.settings && s.settings.fixes) s.settings.fixes = s.settings.fixes.filter(function (f) { return f.match !== op.id; });
+      break;
+    case "editMtgGame": // 🧙 fix a Magic game: who won, the decks, the note
+      applyMtgEdit(s, op.id, op.winners, op.decks, op.how);
+      if (s.settings && s.settings.fixes) s.settings.fixes = s.settings.fixes.filter(function (f) { return f.match !== op.id; });
       break;
     case "deleteMatch":
       s.matches = s.matches.filter(function (m) { return m.id !== op.id; });
+      if (s.settings && s.settings.fixes) s.settings.fixes = s.settings.fixes.filter(function (f) { return f.match !== op.id; });
+      break;
+    case "editMatch": { // fix a score: a = the listed winners' points, b = the other side's (the higher score wins)
+      var em = s.matches.filter(function (m) { return m.id === op.id; })[0];
+      var ea = Number(op.a), eb = Number(op.b);
+      if (em && /^\d{1,2}$/.test(String(op.a)) && /^\d{1,2}$/.test(String(op.b)) && ea !== eb) {
+        if (eb > ea) { var ew = em.w; em.w = em.l; em.l = ew; }
+        em.ws = String(Math.max(ea, eb)); em.ls = String(Math.min(ea, eb));
+      }
+      if (s.settings && s.settings.fixes) s.settings.fixes = s.settings.fixes.filter(function (f) { return f.match !== op.id; });
+      break;
+    }
+    // 🖊️ A player asks to fix or delete a ping pong score; it happens once every player in that game signs off.
+    case "fixAsk": {
+      var fa = op.fix || {}, fby = str(op.by || fa.by, 20), fmtg = !!fa.mtg;
+      var fmt = (fmtg ? s.mtgGames : s.matches).filter(function (m) { return m.id === String(fa.match); })[0];
+      if (!fmt || (fa.kind !== "edit" && fa.kind !== "delete") || !fby) break;
+      if (!fmtg && fa.kind === "edit" && (!/^\d{1,2}$/.test(String(fa.a)) || !/^\d{1,2}$/.test(String(fa.b)) || Number(fa.a) === Number(fa.b))) break;
+      if (!s.settings) s.settings = {};
+      var fnow = Date.now();
+      var fkeep = ((s.settings && s.settings.fixes) || []).filter(function (f) { return f.match !== fmt.id && fnow - (Number(f.t) || 0) < 14 * 864e5; });
+      var fnew = { id: str(fa.id, 20), t: Number(fa.t) || fnow, match: fmt.id, kind: fa.kind, by: fby, ok: [fby] };
+      if (fmtg) {
+        fnew.mtg = true;
+        if (fa.kind === "edit") {
+          fnew.w = (Array.isArray(fa.w) ? fa.w : []).map(function (x) { return str(x, 20); }).slice(0, 2);
+          fnew.decks = {}; Object.keys(fa.decks || {}).slice(0, 8).forEach(function (k) { fnew.decks[str(k, 20)] = str(fa.decks[k], 60); });
+          fnew.how = str(fa.how, 40);
+        }
+      } else { fnew.a = str(fa.a, 2); fnew.b = str(fa.b, 2); }
+      s.settings.fixes = [fnew].concat(fkeep).slice(0, 30);
+      break;
+    }
+    case "fixOk": {
+      var fo = ((s.settings && s.settings.fixes) || []).filter(function (f) { return f.id === String(op.id); })[0];
+      if (!fo) break;
+      var fm = (fo.mtg ? s.mtgGames : s.matches).filter(function (m) { return m.id === fo.match; })[0];
+      if (fo.ok.indexOf(String(op.who)) < 0) fo.ok.push(String(op.who));
+      if (fm && !fixSigners(fm, fo.mtg).every(function (p) { return fo.ok.indexOf(p) >= 0; })) break; // still waiting on someone
+      s.settings.fixes = s.settings.fixes.filter(function (f) { return f.id !== fo.id; });
+      if (!fm) break;
+      if (fo.mtg) {
+        if (fo.kind === "delete") s.mtgGames = s.mtgGames.filter(function (m) { return m.id !== fm.id; });
+        else applyMtgEdit(s, fm.id, fo.w, fo.decks, fo.how);
+      } else if (fo.kind === "delete") s.matches = s.matches.filter(function (m) { return m.id !== fm.id; });
+      else {
+        var fa2 = Number(fo.a), fb2 = Number(fo.b);
+        if (fb2 > fa2) { var fw = fm.w; fm.w = fm.l; fm.l = fw; }
+        fm.ws = String(Math.max(fa2, fb2)); fm.ls = String(Math.min(fa2, fb2));
+      }
+      break;
+    }
+    case "fixNo":
+      if (s.settings && s.settings.fixes) s.settings.fixes = s.settings.fixes.filter(function (f) { return f.id !== String(op.id); });
       break;
     case "awardSince": { // remember when an award changed hands (shown on profile badges)
       if (!s.settings) s.settings = {};
@@ -1765,6 +2096,7 @@ function applyOp(s, op) {
         if (n.settings && n.settings.awayOff === true) s.settings.awayOff = true;
         if (n.settings && n.settings.betsOff === true) s.settings.betsOff = true;
         if (n.settings && Array.isArray(n.settings.bets)) s.settings.bets = n.settings.bets;
+        if (n.settings && Array.isArray(n.settings.fixes)) s.settings.fixes = n.settings.fixes;
         if (n.settings && n.settings.adminStars === true) s.settings.adminStars = true;
       }
       break;
