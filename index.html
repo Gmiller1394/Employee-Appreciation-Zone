@@ -982,6 +982,56 @@
   .pulled .price, .pulled .vtag { z-index: 3; }
   .pulled .vtag { position: absolute; top: 6px; right: -6px; background: #5b3a8c; color: #fff; font-weight: bold; padding: 2px 8px; border-radius: 10px;
     font-size: 11px; letter-spacing: .3px; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+  /* 🍻 Beer Roulette & Beer Wall */
+  .can { --c: #e5b13e; position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: 58px; height: 96px;
+    border-radius: 9px / 7px; vertical-align: bottom; box-shadow: 0 6px 10px rgba(0,0,0,.3);
+    background: linear-gradient(90deg, rgba(0,0,0,.35), rgba(255,255,255,.38) 26%, rgba(255,255,255,0) 50%, rgba(0,0,0,.2) 78%, rgba(0,0,0,.45)), var(--c); }
+  .can::before, .can::after { content: ""; position: absolute; left: 5px; right: 5px; border-radius: 50%; background: linear-gradient(90deg, #7d7d7d, #f2f2f2 40%, #9a9a9a); }
+  .can::before { top: -4px; height: 8px; }
+  .can::after { bottom: -3px; height: 6px; }
+  .can-lbl { width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.9); display: grid; place-items: center; font-size: 21px; line-height: 1;
+    box-shadow: inset 0 0 0 2px rgba(0,0,0,.12); }
+  .can-nm { font: 800 7px/1.1 system-ui, sans-serif; color: #fff; text-transform: uppercase; text-align: center; margin-top: 5px; padding: 0 4px; max-height: 2.3em; overflow: hidden;
+    text-shadow: 0 1px 2px rgba(0,0,0,.75); }
+  .can.t3 { box-shadow: 0 0 10px 2px rgba(80,160,255,.55), 0 6px 10px rgba(0,0,0,.3); }
+  .can.t4 { box-shadow: 0 0 14px 4px rgba(190,120,255,.7), 0 6px 10px rgba(0,0,0,.3); }
+  .can.t5 { box-shadow: 0 0 18px 6px rgba(255,210,90,.85), 0 6px 10px rgba(0,0,0,.3);
+    background: linear-gradient(90deg, rgba(0,0,0,.4), rgba(255,255,255,.3) 26%, rgba(255,255,255,0) 50%, rgba(0,0,0,.4)),
+      linear-gradient(#151515 0 22%, #d4af37 22% 26%, #151515 26% 74%, #d4af37 74% 78%, #151515 78%); }
+  .can.t5 .can-lbl { background: #d4af37; }
+  .can.ghost { opacity: .45; box-shadow: none; filter: grayscale(1); }
+  .can.ghost .can-lbl { color: #8a8072; font-weight: bold; font-size: 18px; }
+  .can.big { transform: scale(1.45); margin: 26px 30px; }
+  .reel { position: relative; overflow: hidden; height: 150px; margin: 8px auto 0; max-width: 640px; border-radius: 12px;
+    background: radial-gradient(ellipse at 50% 40%, #4a3520, #1d140b); box-shadow: inset 0 0 0 3px #c49a3a, inset 0 0 34px rgba(0,0,0,.75); }
+  .reel-strip { display: flex; position: absolute; left: 0; top: 0; bottom: 0; align-items: center; transition: transform 5.2s cubic-bezier(.08,.62,.12,1); will-change: transform; }
+  .reel-item { width: 100px; flex: none; display: grid; place-items: center; }
+  .reel-item.won .can { animation: canWin .7s ease-out; }
+  @keyframes canWin { 40% { transform: scale(1.25) rotate(-6deg); } 70% { transform: scale(1.15) rotate(4deg); } }
+  .reel-mark { position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: #ffd76a; box-shadow: 0 0 12px #ffd76a; z-index: 2; }
+  .reel-mark::before, .reel-mark::after { content: ""; position: absolute; left: 50%; margin-left: -9px; border: 9px solid transparent; }
+  .reel-mark::before { top: 0; border-top-color: #ffd76a; }
+  .reel-mark::after { bottom: 0; border-bottom-color: #ffd76a; }
+  .reel::before, .reel::after { content: ""; position: absolute; top: 0; bottom: 0; width: 18%; z-index: 1; pointer-events: none; }
+  .reel::before { left: 0; background: linear-gradient(90deg, #1d140b, transparent); }
+  .reel::after { right: 0; background: linear-gradient(-90deg, #1d140b, transparent); }
+  .beer-win { display: flex; gap: 14px; align-items: center; justify-content: center; margin-top: 14px; text-align: left; animation: ripEnter .4s ease-out; }
+  .beer-win b { display: block; font-size: 21px; }
+  .beer-win p { margin: 6px 0 0; color: #e6dcff; }
+  .beer-win .beer-new { color: #ffd76a; font-weight: bold; }
+  .beer-win .tier { display: inline-block; margin-top: 4px; padding: 1px 9px; border-radius: 9px; font-size: 12px; font-weight: bold; background: rgba(255,255,255,.18); }
+  .beer-win .tier.t2 { background: #3e8a4a; } .beer-win .tier.t3 { background: #2f6fb0; } .beer-win .tier.t4 { background: #8a3fc0; }
+  .beer-win .tier.t5 { background: linear-gradient(90deg, #b8860b, #ffd76a, #b8860b); color: #2b2118; }
+  .beer-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 16px 8px; }
+  .bw-slot { text-align: center; font-size: 12px; padding-top: 8px; outline: none;
+    background: linear-gradient(transparent 104px, #a26f3e 104px, #7c5129 113px, rgba(0,0,0,.12) 113px, transparent 117px); }
+  .bw-slot b { display: block; margin-top: 16px; line-height: 1.2; }
+  .bw-slot small { color: var(--muted); }
+  .bw-slot.empty b { color: var(--muted); }
+  .bw-slot:not(.empty):hover .can, .bw-slot:focus-visible .can { transform: translateY(-4px) rotate(-3deg); }
+  .bw-slot .can { transition: transform .2s; }
+  @media (prefers-reduced-motion: reduce) { .reel-strip { transition-duration: .6s; } }
+  @media (max-width: 520px) { .reel-item { width: 84px; } .reel-item .can { transform: scale(.85); } .beer-win { flex-direction: column; text-align: center; } }
   /* 📦 Digital booster packs: rip, flip, keep the best one */
   .rip-modal { background: radial-gradient(circle at 50% 35%, rgba(60,40,90,.8), rgba(15,10,25,.93)); align-items: center; z-index: 95; }
   .rip-box { position: relative; width: min(720px, 100%); text-align: center; color: #fff; padding: 6px 6px 18px; }
@@ -2167,6 +2217,15 @@
     <div class="away-btns"><button class="btn ghost" type="button" id="awayFeed">📜 See the full feed</button><button class="btn green" type="button" id="awayOk">Got it</button></div>
   </div>
 </div>
+<!-- 🍻 the Beer Roulette -->
+<div class="modal rip-modal" id="beerPanel" hidden>
+  <div class="rip-box" role="dialog" aria-labelledby="beerTitle">
+    <button class="btn ghost close" id="beerClose" title="Close" type="button">✕</button>
+    <h2 id="beerTitle">🎰 Beer Roulette</h2>
+    <p class="rip-sub" id="beerSub">Spinning the tap…</p>
+    <div id="beerArea"></div>
+  </div>
+</div>
 <!-- 📦 ripping a digital booster pack -->
 <div class="modal rip-modal" id="ripPanel" hidden>
   <div class="rip-box" role="dialog" aria-labelledby="ripTitle">
@@ -2710,10 +2769,10 @@
 
   const KEY = "employee-appreciation-zone-v1";
   // Must match SCRIPT_VERSION in google-apps-script/Code.gs. If it doesn't, admins see a warning to redeploy.
-  const SCRIPT_VERSION = "2026-12-17-packs";
+  const SCRIPT_VERSION = "2026-12-17-cincybeer";
   // every game the admin can turn on and off (defined up here: the saved board is read before the rest of the page runs)
   var ALL_GAMES = ["catcher", "word", "dive", "typing", "mines", "snake", "whack", "dodger", "chess", "bs", "race", "ttt", "c4", "rps"];
-  const PAGE_BUILD = "20261217-112445"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
+  const PAGE_BUILD = "20261217-115235"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
 
   // ===== Shared update logic (identical copy in index.html and google-apps-script/Code.gs) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -2723,6 +2782,93 @@
     plat: [{ name: "Pokémon Booster Pack", icon: "⚡", price: 4.99 }, { name: "Magic Booster Pack", icon: "🧙", price: 4.99 }],
     trade: 10
   };
+  // 🍻 Beer Roulette: redeeming a beer spins for one of these, and it goes on your Beer Wall.
+  // [key, name, tier (1 common … 5 legendary), can color, emoji, tagline]
+  var BEERS = [
+    ["lite", "Breakroom Light", 1, "#f2cf5b", "🍺", "Tastes like a Tuesday."],
+    ["pils", "Reply-All Pilsner", 1, "#e5b13e", "📧", "Goes out to everyone."],
+    ["wheat", "Casual Friday Wheat", 1, "#f4d98a", "🌾", "Jeans optional."],
+    ["cooler", "Water Cooler Lager", 1, "#8fc3e3", "💧", "Pairs well with gossip."],
+    ["monday", "Monday Mild", 1, "#b5aea2", "☕", "Mostly coffee."],
+    ["ipa", "Synergy IPA", 2, "#6e9a39", "🌲", "Hoppy, aligned and leveraged."],
+    ["porter", "Overtime Porter", 2, "#4b3427", "🌙", "Unpaid, but robust."],
+    ["pto", "PTO Pale Ale", 2, "#e6983a", "🏖️", "Out of office. Do not reply."],
+    ["stout", "Quarterly Stout", 2, "#2c1f18", "📊", "Up and to the right."],
+    ["sour", "Team-Building Sour", 2, "#e4cf38", "🍋", "Trust fall in a can."],
+    ["barley", "Corner Office Barleywine", 3, "#8c2c2c", "🛋️", "Has a window."],
+    ["red", "Performance Review Red", 3, "#b23a2f", "📝", "Meets expectations."],
+    ["party", "Holiday Party Ale", 3, "#2e7d4a", "🎄", "What happens here stays here."],
+    ["parachute", "Golden Parachute", 4, "#d4af37", "🪂", "A soft landing, guaranteed."],
+    ["keg", "Mystery Keg", 4, "#5b3a8c", "❓", "Found in the supply closet. Nobody asks."],
+    ["reserve", "The Boss's Private Reserve", 5, "#151515", "👑", "Locked in the bottom drawer. Until now."],
+    ["fax", "Fax Machine Lager", 1, "#d8cfae", "📠", "Still technically works."],
+    ["cubicle", "Cubicle Kölsch", 1, "#e7d79a", "🗂️", "Four walls, no door, light body."],
+    ["staffmtg", "Staff Meeting Session Ale", 1, "#e0b85a", "🗓️", "Recurring. Could've been an email."],
+    ["copier", "Copier Jam Cream Ale", 1, "#efe4c4", "🖨️", "PC LOAD LETTER."],
+    ["inbox", "Inbox Zero Lite", 1, "#bfe0ef", "📥", "A myth, like the beer."],
+    ["deadline", "Deadline Double IPA", 2, "#b8862f", "⏰", "Due end of day. Strong."],
+    ["expense", "Expense Report Amber", 2, "#b5632e", "🧾", "Receipt not found."],
+    ["lunch", "Lunch & Learn Lager", 2, "#d9b54a", "🥪", "Free sandwiches, mandatory slides."],
+    ["ping", "Notification Saison", 2, "#d7a24a", "🔔", "Ding. Ding. Ding."],
+    ["orgchart", "Org Chart Oatmeal Stout", 2, "#3d2a1f", "🪜", "Who reports to whom? Nobody knows."],
+    ["promo", "Promotion Pale Ale", 3, "#d8902f", "📈", "New title, same desk."],
+    ["bonus", "Year-End Bonus Bock", 3, "#7a3b1e", "💰", "Smaller than expected, but sweet."],
+    ["standing", "Standing Desk Stout", 3, "#2f2420", "🧍", "Ergonomic and robust."],
+    ["retreat", "Company Retreat Tripel", 4, "#c98f2a", "⛺", "Trust falls, then three beers."],
+    ["offsite", "Unlimited PTO Porter", 4, "#3a4a3a", "🌴", "Technically available. Nobody's had one."],
+    ["unicorn", "The Unicorn Startup", 5, "#6a3fc0", "🦄", "Valued at a billion. Tastes like it."]
+  ];
+  var BEER_ODDS = [0, 10, 5, 2, 1, 0.4]; // chance weight by tier
+  // The admin can switch to real beers (Settings → Features). Each one takes the slot (and rarity) of a made-up beer above,
+  // so switching just relabels everyone's Beer Wall. Names only: the cans are colored by style, not by any brewery's design.
+  // [name, can color, emoji, what it is]
+  var REAL_BEERS = {
+    lite: ["Bud Light", "#e9d27a", "🍺", "American light lager, from St. Louis."],
+    pils: ["Coors Light", "#d9dde2", "🏔️", "Light lager, brewed in Golden, Colorado."],
+    wheat: ["Miller Lite", "#f0d98c", "🍺", "Pilsner-style light lager, from Milwaukee."],
+    cooler: ["Michelob Ultra", "#a9c6e3", "💧", "Low-carb light lager."],
+    monday: ["Pabst Blue Ribbon", "#c9b98e", "🎀", "Classic American lager since 1844."],
+    ipa: ["Sierra Nevada Pale Ale", "#7fa046", "🌲", "The pale ale from Chico, California."],
+    porter: ["Guinness Draught", "#2a1d17", "🌑", "Irish dry stout, from Dublin."],
+    pto: ["Blue Moon Belgian White", "#f2b25c", "🍊", "Belgian-style wheat ale, served with an orange slice."],
+    stout: ["Samuel Adams Boston Lager", "#b9803a", "🏛️", "Vienna-style amber lager, from Boston."],
+    sour: ["Modelo Especial", "#e8c24a", "🌞", "Mexican pilsner-style lager."],
+    barley: ["Bell's Two Hearted IPA", "#c8762e", "🐟", "American IPA, from Kalamazoo, Michigan."],
+    red: ["Founders Breakfast Stout", "#3a271c", "☕", "Coffee oatmeal stout, from Grand Rapids."],
+    party: ["Allagash White", "#efe0a8", "🌾", "Belgian-style wheat beer, from Portland, Maine."],
+    parachute: ["Pliny the Elder", "#c9a12e", "🌿", "Russian River's double IPA. Hard to find."],
+    keg: ["Heady Topper", "#8a9c3a", "🥫", "The Alchemist's double IPA, from Vermont. Drink from the can."],
+    reserve: ["Westvleteren 12", "#4a2a1a", "🏆", "Trappist quadrupel. Sold only at the abbey in Belgium."],
+    // 🏙️ Cincinnati and nearby
+    fax: ["Rhinegeist Cincy Light", "#f0dc8c", "🏙️", "Light lager from Over-the-Rhine."],
+    cubicle: ["Rhinegeist Cougar", "#e9cf72", "🐆", "Light blonde ale from Over-the-Rhine."],
+    staffmtg: ["Taft's Pils", "#ecd27a", "🛁", "German pilsner from Taft's, named for the president from Cincinnati."],
+    copier: ["Braxton Storm", "#e4c565", "⛈️", "Golden cream ale from Covington, Kentucky."],
+    inbox: ["Wiedemann's Bohemian Special", "#e2b85a", "🍺", "A revived local classic, brewed on Vine Street."],
+    deadline: ["Rhinegeist Truth", "#c8913a", "👻", "Cincinnati's best-known IPA. Piney and citrusy."],
+    expense: ["MadTree Happy Amber", "#b8612c", "🌳", "Caramelly amber ale from Oakley."],
+    lunch: ["MadTree PSA", "#d6a84a", "🌳", "Proper Session Ale. Hoppy, easy-drinking."],
+    ping: ["MadTree Psychopathy", "#c68a35", "🌳", "MadTree's IPA, from Oakley."],
+    orgchart: ["Taft's Gavel Banger", "#c47f33", "⚖️", "American IPA from Taft's. A Cincinnati staple."],
+    promo: ["Fifty West Autostrada", "#cf8a2e", "🚐", "IPA from Fifty West, on Route 50."],
+    bonus: ["Listermann Nutcase", "#4a2c1d", "🥜", "Peanut butter porter from Listermann, brewing since 1991."],
+    standing: ["Urban Artifact The Gadget", "#a8355a", "🫐", "Fruited sour, brewed in an old church in Northside."],
+    retreat: ["Listermann Chickow!", "#6a3f24", "🌰", "Hazelnut double brown ale from Listermann's Triple Digit line."],
+    offsite: ["MadTree Holly Days", "#d8c45a", "🍋", "Vanilla, lemon and bright hops."],
+    unicorn: ["Three Floyds Dark Lord", "#151012", "🌑", "Imperial stout, sold once a year on Dark Lord Day."]
+  };
+  function beerInfo(settings, k) { // [key, name, tier, color, emoji, tagline], in whichever names the admin picked
+    var b = BEERS.filter(function (x) { return x[0] === k; })[0], r = settings && settings.beerNames === "real" && REAL_BEERS[k];
+    return b && r ? [b[0], r[0], b[2], r[1], r[2], r[3]] : b;
+  }
+  function beerFor(seed) { // the same number always pours the same beer
+    var total = 0, i;
+    for (i = 0; i < BEERS.length; i++) total += BEER_ODDS[BEERS[i][2]];
+    var x = ((Math.floor(Number(seed) || 0) % 4294967296) / 4294967296) * total;
+    for (i = 0; i < BEERS.length; i++) { x -= BEER_ODDS[BEERS[i][2]]; if (x < 0) return BEERS[i][0]; }
+    return BEERS[0][0];
+  }
+  function beerPrize(r) { return /\b(beers?|ales?|lagers?|brews?|ipas?|stouts?|pilsners?|porters?)\b/i.test(String(r && r.gold && r.gold.name || "")); }
   // ---------- Sticky note (admin-configurable; starts as the Archie's Armor fundraiser) ----------
   var PROMO_COLORS = ["theme", "pink", "yellow", "blue", "green", "orange", "purple", "white"]; // "theme" follows the site theme
   function defaultPromo() {
@@ -2889,6 +3035,8 @@
         break;
       case "removeEmployee":
         s.employees = s.employees.filter(function (x) { return x.id !== op.id; });
+        if (s.settings.beerWall) delete s.settings.beerWall[op.id];
+        if (s.settings.beerLast) delete s.settings.beerLast[op.id];
         if (s.settings.rips) s.settings.rips = s.settings.rips.filter(function (r) { return r.emp !== op.id; });
         s.matches = s.matches.filter(function (m) { return m.w.concat(m.l).indexOf(op.id) < 0; });
         s.pulls = s.pulls.filter(function (p) { return p.emp !== op.id; });
@@ -2903,7 +3051,18 @@
         break;
       case "redeemBeer":
         e = find(op.id);
-        if (e && e.gold >= R.gold.cost) { e.gold -= R.gold.cost; e.beersClaimed++; }
+        if (e && e.gold >= R.gold.cost) {
+          e.gold -= R.gold.cost; e.beersClaimed++;
+          // 🍻 The server spins the Beer Roulette (op.spin); the page only plays the spin and shows where it landed.
+          if (op.spin && beerPrize(R)) {
+            var bk = beerFor(op.spin.seed), bw = s.settings.beerWall = s.settings.beerWall || {}, mineB = bw[e.id] = bw[e.id] || {};
+            mineB[bk] = (mineB[bk] || 0) + 1;
+            (s.settings.beerLast = s.settings.beerLast || {})[e.id] = { id: str(op.spin.id, 16), k: bk, t: Number(op.spin.t) || Date.now(), n: mineB[bk] };
+            var bb = beerInfo(s.settings, bk);
+            s.feed.unshift({ t: Number(op.spin.t) || Date.now(), by: e.name, msg: "🎰 " + e.name + " spun the Beer Roulette and poured " +
+              (bb[2] >= 4 ? "… " : "") + (/^the /i.test(bb[1]) ? "" : bb[2] >= 4 ? "the " : /^[aeiou]/i.test(bb[1]) ? "an " : "a ") + bb[1] + "! " + ["", "", "Respectable.", "Ooh, fancy.", "WHAT. Somebody check the supply closet.", "A LEGENDARY pour. Absolute legend."][bb[2]] });
+          }
+        }
         break;
       case "redeemPack":
         e = find(op.id);
@@ -2993,6 +3152,9 @@
         break;
       case "setPromo":
         s.settings.promo = cleanPromo(op.promo);
+        break;
+      case "setBeerNames": // 🍺 the admin picks made-up office beers or real ones for the Beer Roulette
+        s.settings.beerNames = op.real === true ? "real" : "office";
         break;
       case "setEotm": // show or hide the Employee of the Month plaque
         s.settings.eotmOff = op.on === false;
@@ -3179,7 +3341,7 @@
           if (has("stars")) { e.gold = 0; e.plat = 0; }
           if (has("rewards")) { e.beersClaimed = 0; e.packsClaimed = 0; e.mtgPacksClaimed = 0; }
         });
-        if (has("rewards")) s.settings.rips = [];
+        if (has("rewards")) { s.settings.rips = []; s.settings.beerWall = {}; s.settings.beerLast = {}; }
         if (has("pong")) s.matches = [];
         if (has("mtg")) s.mtgGames = [];
         if (has("pulls")) s.pulls = [];
@@ -3217,9 +3379,12 @@
           if (n.settings && n.settings.eotmOff === true) s.settings.eotmOff = true;
           if (n.settings && n.settings.awayOff === true) s.settings.awayOff = true;
           if (n.settings && n.settings.betsOff === true) s.settings.betsOff = true;
+          if (n.settings && n.settings.beerNames === "real") s.settings.beerNames = "real";
           if (n.settings && Array.isArray(n.settings.bets)) s.settings.bets = n.settings.bets;
           if (n.settings && Array.isArray(n.settings.fixes)) s.settings.fixes = n.settings.fixes;
           if (n.settings && Array.isArray(n.settings.rips)) s.settings.rips = n.settings.rips.slice(0, 40);
+          if (n.settings && n.settings.beerWall && typeof n.settings.beerWall === "object") s.settings.beerWall = n.settings.beerWall;
+          if (n.settings && n.settings.beerLast && typeof n.settings.beerLast === "object") s.settings.beerLast = n.settings.beerLast;
           if (n.settings && n.settings.adminStars === true) s.settings.adminStars = true;
         }
         break;
@@ -4317,6 +4482,12 @@
     } else if (act === "beer") {
       if (e.gold >= RW().gold.cost) {
         const g = RW().gold;
+        if (beerPrize(RW())) { // 🎰 the server spins; the page plays the spin when the answer comes back
+          beerWanted = { emp: id, prev: ((state.settings.beerLast || {})[id] || {}).id || "", at: Date.now() };
+          toast("🎰 Spinning the Beer Roulette…");
+          commit({ op: "redeemBeer", id, spin: API_URL ? undefined : { id: "bs" + Math.random().toString(36).slice(2, 12), seed: Math.floor(Math.random() * 4294967296), t: Date.now() } });
+          return;
+        }
         log(`${g.icon} ${e.name} cashed in ${g.cost} gold star${g.cost === 1 ? "" : "s"} for ${aOrAn(g.name)}. ${boozy() ? "Cheers!" : "Enjoy!"}`);
         toast(`${g.icon} ${boozy() ? "Cheers" : "Enjoy"}, ${e.name}!`);
         confetti([g.icon, "🎉"]);
@@ -5039,6 +5210,7 @@
       <h3 class="section-title">📋 ${esc(your)} Performance Review</h3>
       ${reviewHTML(e, { rank, n: state.employees.length, pong, streak, streakType, mtg, ar, pulls, held, other, first })}
       ${shoutsOnProfile(e, other, first)}
+      ${beerWallHTML(e, your, other, first)}
       <h3 class="section-title">🎴 ${esc(your)} Pulls <small style="font-size:13px; font-weight:normal">${plural(pulls.length, "card")} · ${usd(pullValue) || "$0.00"}</small></h3>
       <div class="card">${pulls.length ? `<div class="pf-pulls">${pulls.slice(0, 24).map(p => `<a href="${esc(p.url || p.imageLarge)}" target="_blank" rel="noopener"
           title="${esc(p.name + (p.edition === "1st" ? " (1st Edition)" : "") + (p.price ? " · " + usd(p.price) : ""))}">${cardPic(p.image || p.imageLarge, p.name)}</a>`).join("")}</div>`
@@ -5718,6 +5890,71 @@
     confetti(c.game === "mtg" ? ["🧙", "✨", "🎴"] : ["⚡", "✨", "🎴"]);
     pullSel = null; renderPullResults(); renderPick();
   });
+
+  // ---------- 🍻 Beer Roulette & Beer Wall ----------
+  // Redeeming a beer spins the roulette. The server picks the beer (BEERS, shared with Code.gs); the page plays the spin,
+  // lands on it, and the beer joins that person's Beer Wall on their profile.
+  let beerWanted = null, beerSpin = null;
+  const beerList = () => BEERS.map(b => beerInfo(state.settings, b[0]));
+  const beerOf = (k) => beerInfo(state.settings, k);
+  const BEER_TIER = ["", "Common", "Uncommon", "Rare", "Epic", "Legendary"];
+  const canHTML = (b, extra = "") => `<span class="can t${b[2]} ${extra}" style="--c:${b[3]}"><span class="can-lbl">${b[4]}</span><span class="can-nm">${esc(b[1])}</span></span>`;
+  function checkBeer() {
+    if (!beerWanted || beerSpin) return;
+    if (Date.now() - beerWanted.at > 30000) { beerWanted = null; return; } // never heard back (older server)
+    const last = (state.settings.beerLast || {})[beerWanted.emp];
+    if (last && last.id && last.id !== beerWanted.prev && beerOf(last.k)) { const w = beerWanted; beerWanted = null; spinBeer(w.emp, last); }
+  }
+  function spinBeer(emp, last) {
+    const win = beerOf(last.k);
+    beerSpin = { emp, done: false };
+    $("#beerPanel").hidden = false;
+    $("#beerSub").textContent = "Spinning the tap…";
+    // a reel of random beers that slows down and stops on the one the server poured
+    const all = beerList(), total = all.reduce((a, b) => a + BEER_ODDS[b[2]], 0);
+    const any = () => { let x = Math.random() * total; for (const b of all) { x -= BEER_ODDS[b[2]]; if (x < 0) return b; } return all[0]; };
+    const fancy = all.filter(b => b[2] >= 4);
+    const STOP = 40, reel = Array.from({ length: STOP + 6 }, (_, i) => i === STOP ? win : any());
+    if (win[2] < 4 && Math.random() < 0.6) reel[STOP + (Math.random() < 0.5 ? 1 : -1)] = oneOf(Math.random, fancy); // so close…
+    $("#beerArea").innerHTML = `<div class="reel"><div class="reel-strip">${reel.map(b => `<div class="reel-item">${canHTML(b)}</div>`).join("")}</div><div class="reel-mark"></div></div>
+      <div id="beerResult"></div>`;
+    const strip = $("#beerArea .reel-strip"), box = $("#beerArea .reel"), W = strip.children[0].offsetWidth;
+    const target = STOP * W + W / 2 - box.clientWidth / 2 + (Math.random() - 0.5) * W * 0.6;
+    requestAnimationFrame(() => requestAnimationFrame(() => { strip.style.transform = `translateX(${-target}px)`; }));
+    const done = () => {
+      if (!beerSpin || beerSpin.emp !== emp || beerSpin.done) return;
+      beerSpin.done = true;
+      const n = last.n || ((state.settings.beerWall || {})[emp] || {})[win[0]] || 1, self = !API_URL || (me && me.id === emp), who = byId(emp);
+      strip.children[STOP].classList.add("won");
+      $("#beerSub").textContent = win[2] >= 5 ? "NO. WAY." : win[2] >= 4 ? "Whoa!" : win[2] >= 3 ? "Ooh, fancy." : "Cheers!";
+      $("#beerResult").innerHTML = `<div class="beer-win">${canHTML(win, "big")}<div><b>${esc(win[1])}</b><span class="tier t${win[2]}">${BEER_TIER[win[2]]}</span>
+          <p>${esc(win[5])}</p><p class="beer-new">${n <= 1 ? `✨ New on ${self ? "your" : esc(who ? who.name.split(" ")[0] + "'s" : "the")} Beer Wall!` : `That makes ${n} on the Beer Wall.`}</p></div></div>
+        <div class="rip-btns"><button class="btn ghost" data-beer="wall" type="button">🍺 See the Beer Wall</button><button class="btn green" data-beer="close" type="button">Cheers! 🍻</button></div>`;
+      confetti(win[2] >= 4 ? ["🍻", "👑", "✨", "🎉"] : win[2] >= 3 ? ["🍻", "✨", "🍺"] : ["🍺", "🍻"]);
+      if (win[2] >= 4) { const bx = $("#beerPanel .rip-box"); bx.classList.add("shake"); setTimeout(() => bx.classList.remove("shake"), 600); }
+    };
+    strip.addEventListener("transitionend", done, { once: true });
+    setTimeout(done, 6500); // in case the animation is skipped (reduced motion, background tab)
+  }
+  function closeBeer() { beerSpin = null; $("#beerPanel").hidden = true; $("#beerArea").innerHTML = ""; }
+  $("#beerClose").addEventListener("click", closeBeer);
+  $("#beerPanel").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-beer]");
+    if (!b) { if (ev.target.id === "beerPanel" && beerSpin && beerSpin.done) closeBeer(); return; }
+    const emp = beerSpin && beerSpin.emp;
+    closeBeer();
+    if (b.dataset.beer === "wall" && emp) { openProfile(emp); setTimeout(() => { const w = document.querySelector(".beer-wall"); if (w) w.scrollIntoView({ behavior: "smooth", block: "center" }); }, 350); }
+  });
+  // On the profile: every beer there is, the ones you've poured in color, the rest waiting on the shelf
+  function beerWallHTML(e, your, other, first) {
+    const wall = (state.settings.beerWall || {})[e.id] || {};
+    const all = beerList().sort((x, y) => x[2] - y[2]), got = all.filter(b => wall[b[0]]), poured = all.reduce((a, b) => a + (Number(wall[b[0]]) || 0), 0);
+    if (!poured && !beerPrize(RW())) return "";
+    return `<h3 class="section-title">🍺 ${esc(your)} Beer Wall <small style="font-size:13px; font-weight:normal">${got.length}/${all.length} collected · ${plural(poured, "beer")} poured</small></h3>
+      <div class="card">${got.length ? `<div class="beer-wall">${got.slice().sort((x, y) => y[2] - x[2]).map(b => // only what's been poured, rarest first
+        `<div class="bw-slot" tabindex="0" title="${esc(`${b[1]} · ${BEER_TIER[b[2]]}\n${b[5]}`)}">${canHTML(b)}<b>${esc(b[1])}</b><small>${BEER_TIER[b[2]]}${wall[b[0]] > 1 ? ` · ×${wall[b[0]]}` : ""}</small></div>`).join("")}</div>` : ""}
+      ${poured ? "" : `<div class="note" style="margin:0">${other ? `${esc(first)} hasn't` : "You haven't"} spun the Beer Roulette yet. Every ${esc(RW().gold.name)} redeemed adds one.</div>`}</div>`;
+  }
 
   // ---------- 📦 Digital booster packs ----------
   // Redeeming a Pokémon or Magic platinum prize also hands you a digital pack. The server picks a random number for it
@@ -9755,10 +9992,20 @@
     const html = `<label class="ga-item ${on ? "on" : ""}"><input type="checkbox" id="awaySwitch" ${on ? "checked" : ""}>
       <span class="ga-ic">✨</span><span><b>While you were away</b><small>The summary card people see when they come back after an hour or more (stars they got, shout-outs, messages, games waiting).</small></span></label>
       <label class="ga-item ${betsOnSetting() ? "on" : ""}"><input type="checkbox" id="betsSwitch" ${betsOnSetting() ? "checked" : ""}>
-      <span class="ga-ic">🎰</span><span><b>Ping pong betting</b><small>People bet their own gold stars on ping pong matches. Turning it off calls off open bets and gives the stars back.</small></span></label>`;
+      <span class="ga-ic">🎰</span><span><b>Ping pong betting</b><small>People bet their own gold stars on ping pong matches. Turning it off calls off open bets and gives the stars back.</small></span></label>
+      <label class="ga-item ${realBeers() ? "on" : ""}"><input type="checkbox" id="beerRealSwitch" ${realBeers() ? "checked" : ""}>
+      <span class="ga-ic">🍺</span><span><b>Real beer names</b><small>The Beer Roulette and Beer Walls use real beers (Bud Light up to Westvleteren 12, plus Cincinnati favorites like Rhinegeist, MadTree and Taft's) instead of made-up office beers. Everyone's wall keeps its beers; they just get the other names.</small></span></label>`;
     if (box.innerHTML !== html && !box.contains(document.activeElement)) box.innerHTML = html;
   }
   const betsOnSetting = () => !(state.settings && state.settings.betsOff);
+  const realBeers = () => !!(state.settings && state.settings.beerNames === "real");
+  document.addEventListener("change", (ev) => {
+    if (ev.target.id !== "beerRealSwitch" || !me || !me.admin) return;
+    const real = ev.target.checked;
+    commit({ op: "setBeerNames", real });
+    toast(real ? "🍺 The Beer Roulette now pours real beers." : "🍺 Back to the office's finest made-up beers.");
+    ev.target.blur(); renderFeaturesAdmin();
+  });
   document.addEventListener("change", (ev) => {
     if (ev.target.id !== "betsSwitch" || !me || !me.admin) return;
     const on = ev.target.checked;
@@ -10098,7 +10345,7 @@
   // logged out: show the login screen in the site's theme right away
   if (API_URL && !token) setTimeout(warmUp, 300);
 
-  function renderAll() { if (me || !API_URL) applyTheme(effectiveTheme()); renderRates(); renderPromo(); renderStarRule(); renderSpotlight(); renderEmployees(); renderShouts(); renderPong(); renderMtg(); renderPulls(); renderStats(); renderFeed(); if (gamesTabOpen()) renderArcade(); renderProfile(); renderEggs(); renderGameCap(); checkRips(); }
+  function renderAll() { if (me || !API_URL) applyTheme(effectiveTheme()); renderRates(); renderPromo(); renderStarRule(); renderSpotlight(); renderEmployees(); renderShouts(); renderPong(); renderMtg(); renderPulls(); renderStats(); renderFeed(); if (gamesTabOpen()) renderArcade(); renderProfile(); renderEggs(); renderGameCap(); checkRips(); checkBeer(); }
   renderMtgRows();
   renderAll();
   if (API_URL) {

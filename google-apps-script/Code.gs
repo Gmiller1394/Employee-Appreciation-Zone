@@ -41,7 +41,7 @@ var TEXT_COLS = {
 };
 
 // Bump this together with SCRIPT_VERSION in index.html. The page warns admins when they don't match.
-var SCRIPT_VERSION = "2026-12-17-packs";
+var SCRIPT_VERSION = "2026-12-17-cincybeer";
 
 var SESSION_DAYS = 30;
 var CACHE_SECONDS = 21600; // the fast copy of the board lasts 6 hours; typing in the Sheet clears it right away (see onEdit)     // how long "stay logged in" lasts
@@ -135,6 +135,7 @@ function op_(me, action) {
     if (action.op === "fixAsk") action.by = me.who;                              // 🖊️ score-fix requests:
     if (action.op === "fixOk" || action.op === "fixNo") action.who = me.who;     //    signed by whoever is logged in
     // 📦 The server rolls every digital pack, so nobody can pick their own cards from the browser.
+    if (action.op === "redeemBeer") action.spin = { id: "bs" + Utilities.getUuid().replace(/-/g, "").slice(0, 10), seed: Math.floor(Math.random() * 4294967296), t: Date.now() };
     if (action.op === "redeemPack") action.rip = { id: "rp" + Utilities.getUuid().replace(/-/g, "").slice(0, 10), seed: Math.floor(Math.random() * 4294967296), t: Date.now() };
     var denied = permissionProblem_(me, action, state);
     if (denied) return { error: "forbidden", message: denied };
@@ -179,6 +180,8 @@ function permissionProblem_(me, action, state) {
       return me.admin ? "" : "Only an admin can change the sticky note.";
     case "setEotm":
       return me.admin ? "" : "Only an admin can show or hide the Employee of the Month plaque.";
+    case "setBeerNames":
+      return me.admin ? "" : "Only the admin can change the beer list.";
     case "setGameCap":
       return me.stars ? "" : "Only the admin or a manager can change the game star limit.";
     case "setGamesOff":
@@ -1558,11 +1561,12 @@ function readState_() {
     if (String(r.key) === "eotmOff") settings.eotmOff = String(r.value) === "true";
     if (String(r.key) === "awayOff") settings.awayOff = String(r.value) === "true";
     if (String(r.key) === "betsOff") settings.betsOff = String(r.value) === "true";
+    if (String(r.key) === "beerNames" && String(r.value) === "real") settings.beerNames = "real";
     if (String(r.key) === "adminStars") settings.adminStars = String(r.value) === "true";
     if (String(r.key) === "promo") { try { settings.promo = cleanPromo(JSON.parse(String(r.value))); } catch (e) {} }
     if (String(r.key) === "gamesOff") { try { var go = JSON.parse(String(r.value)); if (Array.isArray(go)) settings.gamesOff = go; } catch (e) {} }
     if (String(r.key) === "gameCap") { try { settings.gameCap = cleanCap(JSON.parse(String(r.value))); } catch (e) {} }
-    ["months", "champs", "shouts", "eggs", "gameStars", "streaks", "bets", "fixes", "rips"].forEach(function (k) {
+    ["months", "champs", "shouts", "eggs", "gameStars", "streaks", "bets", "fixes", "rips", "beerWall", "beerLast"].forEach(function (k) {
       if (String(r.key) === k) { try { var v = JSON.parse(String(r.value)); if (v && typeof v === "object") settings[k] = v; } catch (e) {} }
     });
   });
@@ -1604,12 +1608,13 @@ function saveState_(s) {
     { key: "eotmOff", value: s.settings && s.settings.eotmOff ? "true" : "false" },
     { key: "awayOff", value: s.settings && s.settings.awayOff ? "true" : "false" },
     { key: "betsOff", value: s.settings && s.settings.betsOff ? "true" : "false" },
+    { key: "beerNames", value: s.settings && s.settings.beerNames === "real" ? "real" : "office" },
     { key: "adminStars", value: s.settings && s.settings.adminStars ? "true" : "false" }];
   // award history: only saved once it exists, so awards held before it began are labelled that way
   if (s.settings && s.settings.awards) settingRows.push({ key: "awards", value: JSON.stringify(s.settings.awards) });
   if (s.settings && Array.isArray(s.settings.gamesOff)) settingRows.push({ key: "gamesOff", value: JSON.stringify(s.settings.gamesOff) });
   if (s.settings && s.settings.gameCap) settingRows.push({ key: "gameCap", value: JSON.stringify(cleanCap(s.settings.gameCap)) });
-  ["months", "champs", "shouts", "eggs", "gameStars", "streaks", "bets", "fixes", "rips"].forEach(function (k) {
+  ["months", "champs", "shouts", "eggs", "gameStars", "streaks", "bets", "fixes", "rips", "beerWall", "beerLast"].forEach(function (k) {
     if (s.settings && s.settings[k]) settingRows.push({ key: k, value: JSON.stringify(s.settings[k]) });
   });
   writeSheet_("Settings", settingRows);
@@ -1628,6 +1633,93 @@ var DEFAULT_REWARDS = {
   plat: [{ name: "Pokémon Booster Pack", icon: "⚡", price: 4.99 }, { name: "Magic Booster Pack", icon: "🧙", price: 4.99 }],
   trade: 10
 };
+// 🍻 Beer Roulette: redeeming a beer spins for one of these, and it goes on your Beer Wall.
+// [key, name, tier (1 common … 5 legendary), can color, emoji, tagline]
+var BEERS = [
+  ["lite", "Breakroom Light", 1, "#f2cf5b", "🍺", "Tastes like a Tuesday."],
+  ["pils", "Reply-All Pilsner", 1, "#e5b13e", "📧", "Goes out to everyone."],
+  ["wheat", "Casual Friday Wheat", 1, "#f4d98a", "🌾", "Jeans optional."],
+  ["cooler", "Water Cooler Lager", 1, "#8fc3e3", "💧", "Pairs well with gossip."],
+  ["monday", "Monday Mild", 1, "#b5aea2", "☕", "Mostly coffee."],
+  ["ipa", "Synergy IPA", 2, "#6e9a39", "🌲", "Hoppy, aligned and leveraged."],
+  ["porter", "Overtime Porter", 2, "#4b3427", "🌙", "Unpaid, but robust."],
+  ["pto", "PTO Pale Ale", 2, "#e6983a", "🏖️", "Out of office. Do not reply."],
+  ["stout", "Quarterly Stout", 2, "#2c1f18", "📊", "Up and to the right."],
+  ["sour", "Team-Building Sour", 2, "#e4cf38", "🍋", "Trust fall in a can."],
+  ["barley", "Corner Office Barleywine", 3, "#8c2c2c", "🛋️", "Has a window."],
+  ["red", "Performance Review Red", 3, "#b23a2f", "📝", "Meets expectations."],
+  ["party", "Holiday Party Ale", 3, "#2e7d4a", "🎄", "What happens here stays here."],
+  ["parachute", "Golden Parachute", 4, "#d4af37", "🪂", "A soft landing, guaranteed."],
+  ["keg", "Mystery Keg", 4, "#5b3a8c", "❓", "Found in the supply closet. Nobody asks."],
+  ["reserve", "The Boss's Private Reserve", 5, "#151515", "👑", "Locked in the bottom drawer. Until now."],
+  ["fax", "Fax Machine Lager", 1, "#d8cfae", "📠", "Still technically works."],
+  ["cubicle", "Cubicle Kölsch", 1, "#e7d79a", "🗂️", "Four walls, no door, light body."],
+  ["staffmtg", "Staff Meeting Session Ale", 1, "#e0b85a", "🗓️", "Recurring. Could've been an email."],
+  ["copier", "Copier Jam Cream Ale", 1, "#efe4c4", "🖨️", "PC LOAD LETTER."],
+  ["inbox", "Inbox Zero Lite", 1, "#bfe0ef", "📥", "A myth, like the beer."],
+  ["deadline", "Deadline Double IPA", 2, "#b8862f", "⏰", "Due end of day. Strong."],
+  ["expense", "Expense Report Amber", 2, "#b5632e", "🧾", "Receipt not found."],
+  ["lunch", "Lunch & Learn Lager", 2, "#d9b54a", "🥪", "Free sandwiches, mandatory slides."],
+  ["ping", "Notification Saison", 2, "#d7a24a", "🔔", "Ding. Ding. Ding."],
+  ["orgchart", "Org Chart Oatmeal Stout", 2, "#3d2a1f", "🪜", "Who reports to whom? Nobody knows."],
+  ["promo", "Promotion Pale Ale", 3, "#d8902f", "📈", "New title, same desk."],
+  ["bonus", "Year-End Bonus Bock", 3, "#7a3b1e", "💰", "Smaller than expected, but sweet."],
+  ["standing", "Standing Desk Stout", 3, "#2f2420", "🧍", "Ergonomic and robust."],
+  ["retreat", "Company Retreat Tripel", 4, "#c98f2a", "⛺", "Trust falls, then three beers."],
+  ["offsite", "Unlimited PTO Porter", 4, "#3a4a3a", "🌴", "Technically available. Nobody's had one."],
+  ["unicorn", "The Unicorn Startup", 5, "#6a3fc0", "🦄", "Valued at a billion. Tastes like it."]
+];
+var BEER_ODDS = [0, 10, 5, 2, 1, 0.4]; // chance weight by tier
+// The admin can switch to real beers (Settings → Features). Each one takes the slot (and rarity) of a made-up beer above,
+// so switching just relabels everyone's Beer Wall. Names only: the cans are colored by style, not by any brewery's design.
+// [name, can color, emoji, what it is]
+var REAL_BEERS = {
+  lite: ["Bud Light", "#e9d27a", "🍺", "American light lager, from St. Louis."],
+  pils: ["Coors Light", "#d9dde2", "🏔️", "Light lager, brewed in Golden, Colorado."],
+  wheat: ["Miller Lite", "#f0d98c", "🍺", "Pilsner-style light lager, from Milwaukee."],
+  cooler: ["Michelob Ultra", "#a9c6e3", "💧", "Low-carb light lager."],
+  monday: ["Pabst Blue Ribbon", "#c9b98e", "🎀", "Classic American lager since 1844."],
+  ipa: ["Sierra Nevada Pale Ale", "#7fa046", "🌲", "The pale ale from Chico, California."],
+  porter: ["Guinness Draught", "#2a1d17", "🌑", "Irish dry stout, from Dublin."],
+  pto: ["Blue Moon Belgian White", "#f2b25c", "🍊", "Belgian-style wheat ale, served with an orange slice."],
+  stout: ["Samuel Adams Boston Lager", "#b9803a", "🏛️", "Vienna-style amber lager, from Boston."],
+  sour: ["Modelo Especial", "#e8c24a", "🌞", "Mexican pilsner-style lager."],
+  barley: ["Bell's Two Hearted IPA", "#c8762e", "🐟", "American IPA, from Kalamazoo, Michigan."],
+  red: ["Founders Breakfast Stout", "#3a271c", "☕", "Coffee oatmeal stout, from Grand Rapids."],
+  party: ["Allagash White", "#efe0a8", "🌾", "Belgian-style wheat beer, from Portland, Maine."],
+  parachute: ["Pliny the Elder", "#c9a12e", "🌿", "Russian River's double IPA. Hard to find."],
+  keg: ["Heady Topper", "#8a9c3a", "🥫", "The Alchemist's double IPA, from Vermont. Drink from the can."],
+  reserve: ["Westvleteren 12", "#4a2a1a", "🏆", "Trappist quadrupel. Sold only at the abbey in Belgium."],
+  // 🏙️ Cincinnati and nearby
+  fax: ["Rhinegeist Cincy Light", "#f0dc8c", "🏙️", "Light lager from Over-the-Rhine."],
+  cubicle: ["Rhinegeist Cougar", "#e9cf72", "🐆", "Light blonde ale from Over-the-Rhine."],
+  staffmtg: ["Taft's Pils", "#ecd27a", "🛁", "German pilsner from Taft's, named for the president from Cincinnati."],
+  copier: ["Braxton Storm", "#e4c565", "⛈️", "Golden cream ale from Covington, Kentucky."],
+  inbox: ["Wiedemann's Bohemian Special", "#e2b85a", "🍺", "A revived local classic, brewed on Vine Street."],
+  deadline: ["Rhinegeist Truth", "#c8913a", "👻", "Cincinnati's best-known IPA. Piney and citrusy."],
+  expense: ["MadTree Happy Amber", "#b8612c", "🌳", "Caramelly amber ale from Oakley."],
+  lunch: ["MadTree PSA", "#d6a84a", "🌳", "Proper Session Ale. Hoppy, easy-drinking."],
+  ping: ["MadTree Psychopathy", "#c68a35", "🌳", "MadTree's IPA, from Oakley."],
+  orgchart: ["Taft's Gavel Banger", "#c47f33", "⚖️", "American IPA from Taft's. A Cincinnati staple."],
+  promo: ["Fifty West Autostrada", "#cf8a2e", "🚐", "IPA from Fifty West, on Route 50."],
+  bonus: ["Listermann Nutcase", "#4a2c1d", "🥜", "Peanut butter porter from Listermann, brewing since 1991."],
+  standing: ["Urban Artifact The Gadget", "#a8355a", "🫐", "Fruited sour, brewed in an old church in Northside."],
+  retreat: ["Listermann Chickow!", "#6a3f24", "🌰", "Hazelnut double brown ale from Listermann's Triple Digit line."],
+  offsite: ["MadTree Holly Days", "#d8c45a", "🍋", "Vanilla, lemon and bright hops."],
+  unicorn: ["Three Floyds Dark Lord", "#151012", "🌑", "Imperial stout, sold once a year on Dark Lord Day."]
+};
+function beerInfo(settings, k) { // [key, name, tier, color, emoji, tagline], in whichever names the admin picked
+  var b = BEERS.filter(function (x) { return x[0] === k; })[0], r = settings && settings.beerNames === "real" && REAL_BEERS[k];
+  return b && r ? [b[0], r[0], b[2], r[1], r[2], r[3]] : b;
+}
+function beerFor(seed) { // the same number always pours the same beer
+  var total = 0, i;
+  for (i = 0; i < BEERS.length; i++) total += BEER_ODDS[BEERS[i][2]];
+  var x = ((Math.floor(Number(seed) || 0) % 4294967296) / 4294967296) * total;
+  for (i = 0; i < BEERS.length; i++) { x -= BEER_ODDS[BEERS[i][2]]; if (x < 0) return BEERS[i][0]; }
+  return BEERS[0][0];
+}
+function beerPrize(r) { return /\b(beers?|ales?|lagers?|brews?|ipas?|stouts?|pilsners?|porters?)\b/i.test(String(r && r.gold && r.gold.name || "")); }
 // ---------- Sticky note (admin-configurable; starts as the Archie's Armor fundraiser) ----------
 var PROMO_COLORS = ["theme", "pink", "yellow", "blue", "green", "orange", "purple", "white"]; // "theme" follows the site theme
 function defaultPromo() {
@@ -1794,6 +1886,8 @@ function applyOp(s, op) {
       break;
     case "removeEmployee":
       s.employees = s.employees.filter(function (x) { return x.id !== op.id; });
+      if (s.settings.beerWall) delete s.settings.beerWall[op.id];
+      if (s.settings.beerLast) delete s.settings.beerLast[op.id];
       if (s.settings.rips) s.settings.rips = s.settings.rips.filter(function (r) { return r.emp !== op.id; });
       s.matches = s.matches.filter(function (m) { return m.w.concat(m.l).indexOf(op.id) < 0; });
       s.pulls = s.pulls.filter(function (p) { return p.emp !== op.id; });
@@ -1808,7 +1902,18 @@ function applyOp(s, op) {
       break;
     case "redeemBeer":
       e = find(op.id);
-      if (e && e.gold >= R.gold.cost) { e.gold -= R.gold.cost; e.beersClaimed++; }
+      if (e && e.gold >= R.gold.cost) {
+        e.gold -= R.gold.cost; e.beersClaimed++;
+        // 🍻 The server spins the Beer Roulette (op.spin); the page only plays the spin and shows where it landed.
+        if (op.spin && beerPrize(R)) {
+          var bk = beerFor(op.spin.seed), bw = s.settings.beerWall = s.settings.beerWall || {}, mineB = bw[e.id] = bw[e.id] || {};
+          mineB[bk] = (mineB[bk] || 0) + 1;
+          (s.settings.beerLast = s.settings.beerLast || {})[e.id] = { id: str(op.spin.id, 16), k: bk, t: Number(op.spin.t) || Date.now(), n: mineB[bk] };
+          var bb = beerInfo(s.settings, bk);
+          s.feed.unshift({ t: Number(op.spin.t) || Date.now(), by: e.name, msg: "🎰 " + e.name + " spun the Beer Roulette and poured " +
+            (bb[2] >= 4 ? "… " : "") + (/^the /i.test(bb[1]) ? "" : bb[2] >= 4 ? "the " : /^[aeiou]/i.test(bb[1]) ? "an " : "a ") + bb[1] + "! " + ["", "", "Respectable.", "Ooh, fancy.", "WHAT. Somebody check the supply closet.", "A LEGENDARY pour. Absolute legend."][bb[2]] });
+        }
+      }
       break;
     case "redeemPack":
       e = find(op.id);
@@ -1898,6 +2003,9 @@ function applyOp(s, op) {
       break;
     case "setPromo":
       s.settings.promo = cleanPromo(op.promo);
+      break;
+    case "setBeerNames": // 🍺 the admin picks made-up office beers or real ones for the Beer Roulette
+      s.settings.beerNames = op.real === true ? "real" : "office";
       break;
     case "setEotm": // show or hide the Employee of the Month plaque
       s.settings.eotmOff = op.on === false;
@@ -2084,7 +2192,7 @@ function applyOp(s, op) {
         if (has("stars")) { e.gold = 0; e.plat = 0; }
         if (has("rewards")) { e.beersClaimed = 0; e.packsClaimed = 0; e.mtgPacksClaimed = 0; }
       });
-      if (has("rewards")) s.settings.rips = [];
+      if (has("rewards")) { s.settings.rips = []; s.settings.beerWall = {}; s.settings.beerLast = {}; }
       if (has("pong")) s.matches = [];
       if (has("mtg")) s.mtgGames = [];
       if (has("pulls")) s.pulls = [];
@@ -2122,9 +2230,12 @@ function applyOp(s, op) {
         if (n.settings && n.settings.eotmOff === true) s.settings.eotmOff = true;
         if (n.settings && n.settings.awayOff === true) s.settings.awayOff = true;
         if (n.settings && n.settings.betsOff === true) s.settings.betsOff = true;
+        if (n.settings && n.settings.beerNames === "real") s.settings.beerNames = "real";
         if (n.settings && Array.isArray(n.settings.bets)) s.settings.bets = n.settings.bets;
         if (n.settings && Array.isArray(n.settings.fixes)) s.settings.fixes = n.settings.fixes;
         if (n.settings && Array.isArray(n.settings.rips)) s.settings.rips = n.settings.rips.slice(0, 40);
+        if (n.settings && n.settings.beerWall && typeof n.settings.beerWall === "object") s.settings.beerWall = n.settings.beerWall;
+        if (n.settings && n.settings.beerLast && typeof n.settings.beerLast === "object") s.settings.beerLast = n.settings.beerLast;
         if (n.settings && n.settings.adminStars === true) s.settings.adminStars = true;
       }
       break;
