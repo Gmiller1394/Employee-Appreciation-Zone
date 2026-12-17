@@ -18,6 +18,10 @@ import { loadCode } from "./code.generated.js";
 const CHUNK = 400;              // rows per stored piece of a tab (only changed pieces are rewritten)
 const RATE_PER_MIN = 300;       // requests a minute from one page (or one address, without a live connection)
 const SECRET_KEYS = ["ADMIN_PASSCODE", "WORD_SECRET"];
+// Most of the "cache" can be forgotten when Cloudflare puts this server to sleep (a few idle seconds), but these can't:
+// game-round tickets (a round can take minutes with nothing sent), login lockouts, and the daily Suggestion Box limit.
+// They're also written to the database, so they survive a nap.
+const DURABLE_CACHE = /^(run_|fail_|inbox_)/;
 
 // ---------- The front door ----------
 export default {
@@ -73,6 +77,10 @@ export class Zone {
     for (const row of this.sql.exec("SELECT k, v FROM kv").toArray()) {
       const k = String(row.k);
       if (k.startsWith("p:")) this.props[k.slice(2)] = String(row.v);
+      else if (k.startsWith("c:")) { // a cache entry that has to outlive a nap
+        try { const x = JSON.parse(row.v); if (x && x.e > Date.now()) this.cache.set(k.slice(2), { v: String(x.v), e: Number(x.e) }); else this.sql.exec("DELETE FROM kv WHERE k = ?", k); }
+        catch (e) { this.sql.exec("DELETE FROM kv WHERE k = ?", k); }
+      }
       else if (k.startsWith("s:")) {
         const i = k.lastIndexOf(":"), name = k.slice(2, i), part = k.slice(i + 1);
         (pieces[name] = pieces[name] || {})[part] = row.v;
@@ -139,14 +147,16 @@ export class Zone {
       },
       put(k, v, s) {
         if (z.quiet && k.startsWith("seen_")) return;
-        z.cache.set(k, { v: String(v), e: Date.now() + Math.min(Number(s) || 600, 21600) * 1000 });
+        const x = { v: String(v), e: Date.now() + Math.min(Number(s) || 600, 21600) * 1000 };
+        z.cache.set(k, x);
+        if (DURABLE_CACHE.test(k)) z.put("c:" + k, JSON.stringify(x));
         if (z.touch && k.startsWith("hi5")) z.touch.hi5.add(k.slice(k.lastIndexOf("_") + 1));
         if (z.cache.size > 5000) z.sweepCache();
       },
-      remove(k) { z.cache.delete(k); },
+      remove(k) { z.cache.delete(k); if (DURABLE_CACHE.test(k)) z.sql.exec("DELETE FROM kv WHERE k = ?", "c:" + k); },
       getAll(keys) { const o = {}; for (const k of keys) { const v = cache.get(k); if (v != null) o[k] = v; } return o; },
       putAll(o, s) { for (const k of Object.keys(o)) cache.put(k, o[k], s); },
-      removeAll(keys) { for (const k of keys) z.cache.delete(k); }
+      removeAll(keys) { for (const k of keys) cache.remove(k); }
     };
     const lock = { waitLock() {}, tryLock() { return true; }, releaseLock() {}, hasLock() { return true; } };
     const tz = String(this.env.TIMEZONE || "America/New_York");
@@ -169,7 +179,10 @@ export class Zone {
       ContentService: { MimeType: { JSON: "json" }, createTextOutput: t => ({ setMimeType: () => t, getContent: () => t }) }
     };
   }
-  sweepCache() { const now = Date.now(); for (const [k, x] of this.cache) if (x.e < now) this.cache.delete(k); }
+  sweepCache() {
+    const now = Date.now();
+    for (const [k, x] of this.cache) if (x.e < now) { this.cache.delete(k); if (DURABLE_CACHE.test(k)) this.sql.exec("DELETE FROM kv WHERE k = ?", "c:" + k); }
+  }
   noteProp(k) {
     if (!this.touch) return;
     if (k.startsWith("stamp_")) this.touch.stamps.add(k.slice(6));
@@ -235,6 +248,7 @@ export class Zone {
       counts[name] = Math.max(0, rows.length - 1);
     }
     this.cache.clear();
+    this.sql.exec("DELETE FROM kv WHERE k LIKE 'c:%'");
     this.code.setup();
     this.touch.stamps.add("state"); this.touch.stamps.add("games"); this.touch.stamps.add("chat"); this.touch.accounts = true;
     return { ok: true, counts };
