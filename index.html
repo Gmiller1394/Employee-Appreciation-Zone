@@ -979,7 +979,99 @@
   .card-ph small { font-size: 9px; opacity: .9; background: rgba(0,0,0,.4); padding: 1px 4px; border-radius: 4px; }
   .card-ph.big { max-width: 220px; } .card-ph.big b { font-size: 15px; }
   .pulled a { position: relative; display: block; }
-  .pulled .price { z-index: 3; } /* in front of the card (the card's link is positioned for the 1st Edition stamp) */
+  .pulled .price, .pulled .vtag { z-index: 3; }
+  .pulled .vtag { position: absolute; top: 6px; right: -6px; background: #5b3a8c; color: #fff; font-weight: bold; padding: 2px 8px; border-radius: 10px;
+    font-size: 11px; letter-spacing: .3px; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+  /* 📦 Digital booster packs: rip, flip, keep the best one */
+  .rip-modal { background: radial-gradient(circle at 50% 35%, rgba(60,40,90,.8), rgba(15,10,25,.93)); align-items: center; z-index: 95; }
+  .rip-box { position: relative; width: min(720px, 100%); text-align: center; color: #fff; padding: 6px 6px 18px; }
+  .rip-box h2 { color: #fff; margin: 4px 40px 2px; text-shadow: 0 2px 8px rgba(0,0,0,.5); }
+  .rip-box .close { color: #fff; font-size: 18px; z-index: 5; }
+  .rip-sub { margin: 0 0 10px; color: #e6dcff; font-size: 14px; min-height: 1.2em; }
+  .rip-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+  .rip-btns .btn.ghost { color: #e6dcff; }
+  .rip-wait { padding: 70px 0; font-size: 18px; }
+  .rip-wait .spin { display: inline-block; font-size: 40px; animation: ripSpin 1.2s linear infinite; }
+  @keyframes ripSpin { to { transform: rotate(360deg); } }
+  /* the pack itself */
+  .rip-pack { display: block; position: relative; width: 210px; height: 320px; margin: 10px auto 6px; cursor: pointer; border: 0; padding: 0; background: none;
+    filter: drop-shadow(0 16px 22px rgba(0,0,0,.5)); animation: ripBob 2.6s ease-in-out infinite; font: inherit; color: #fff; }
+  .rip-pack:focus-visible { outline: 3px solid var(--gold); outline-offset: 6px; }
+  @keyframes ripBob { 50% { transform: translateY(-8px) rotate(-1.5deg); } }
+  .rip-pack .pk-body, .rip-pack .pk-top { position: absolute; left: 0; right: 0; overflow: hidden;
+    background: linear-gradient(135deg, var(--pa), var(--pb) 48%, var(--pa) 72%, var(--pc)); }
+  .rip-pack .pk-body { top: 36px; bottom: 0; border-radius: 0 0 6px 6px;
+    -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 10px) no-repeat, conic-gradient(from 135deg at 50% 0, #000 90deg, #0000 0) bottom / 14px 10px repeat-x;
+    mask: linear-gradient(#000 0 0) top / 100% calc(100% - 10px) no-repeat, conic-gradient(from 135deg at 50% 0, #000 90deg, #0000 0) bottom / 14px 10px repeat-x; }
+  .rip-pack .pk-top { top: 0; height: 37px; border-radius: 6px 6px 0 0; transition: transform .55s cubic-bezier(.3,1.4,.5,1), opacity .55s;
+    -webkit-mask: linear-gradient(#000 0 0) bottom / 100% calc(100% - 10px) no-repeat, conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) top / 14px 10px repeat-x;
+    mask: linear-gradient(#000 0 0) bottom / 100% calc(100% - 10px) no-repeat, conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) top / 14px 10px repeat-x; }
+  .rip-pack .pk-top::after { content: ""; position: absolute; left: 0; right: 0; bottom: 3px; border-bottom: 2px dashed rgba(255,255,255,.55); }
+  .rip-pack .pk-body::before, .rip-pack .pk-top::before { content: ""; position: absolute; inset: -40%; pointer-events: none;
+    background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.55) 50%, transparent 60%); animation: ripShine 3.2s ease-in-out infinite; }
+  @keyframes ripShine { from { transform: translateX(-60%); } to { transform: translateX(60%); } }
+  .rip-pack .pk-label { position: absolute; inset: 40px 14px 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    border: 2px solid rgba(255,255,255,.6); border-radius: 10px; background: rgba(0,0,0,.18); text-shadow: 0 2px 4px rgba(0,0,0,.45); }
+  .rip-pack .pk-icon { font-size: 64px; line-height: 1; filter: drop-shadow(0 4px 6px rgba(0,0,0,.4)); }
+  .rip-pack .pk-name { font: 900 22px/1 Impact, "Arial Black", sans-serif; letter-spacing: 1px; text-transform: uppercase; }
+  .rip-pack .pk-ed { font-size: 12px; font-weight: bold; text-transform: uppercase; letter-spacing: 1.5px; opacity: .95; }
+  .rip-pack .pk-set { font-size: 12px; background: rgba(0,0,0,.35); padding: 3px 8px; border-radius: 10px; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rip-pack .pk-count { position: absolute; bottom: 14px; left: 0; right: 0; font-size: 11px; opacity: .85; }
+  .rip-pack.pokemon { --pa: #ffcb05; --pb: #e3350d; --pc: #3b4cca; }
+  .rip-pack.mtg { --pa: #3a2766; --pb: #7a4bb8; --pc: #c49a3a; }
+  .rip-pack.torn { animation: ripShake .35s; }
+  .rip-pack.torn .pk-top { transform: translate(90px, -150px) rotate(32deg); opacity: 0; }
+  @keyframes ripShake { 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
+  /* one big card at a time */
+  .rip-show { display: block; perspective: 1200px; width: 250px; height: 349px; margin: 4px auto; position: relative; cursor: pointer; border: 0; padding: 0; background: none; }
+  .rip-show:focus-visible { outline: 3px solid var(--gold); outline-offset: 6px; border-radius: 12px; }
+  .rip-show .rc { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .6s cubic-bezier(.3,1.3,.5,1); }
+  .rip-show.flipped .rc { transform: rotateY(180deg); }
+  .rip-show.enter .rc { animation: ripEnter .35s ease-out; }
+  @keyframes ripEnter { from { transform: translateY(40px) scale(.9); opacity: 0; } }
+  .rc .face { position: absolute; inset: 0; border-radius: 12px; overflow: hidden; -webkit-backface-visibility: hidden; backface-visibility: hidden;
+    box-shadow: 0 12px 28px rgba(0,0,0,.55); }
+  .rc .front { transform: rotateY(180deg); background: #222; }
+  .rc .front img, .rip-mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .rc .back, .rip-mini.back { background: radial-gradient(circle at 50% 50%, #ffd76a 0 14%, transparent 15%), repeating-conic-gradient(from 0deg, #2a3f8f 0 10deg, #1f2f6e 0 20deg);
+    border: 8px solid #f5ecd6; display: grid; place-items: center; }
+  .rc .back.mtg, .rip-mini.back.mtg { background: radial-gradient(circle at 50% 50%, #e9c46a 0 14%, transparent 15%), repeating-conic-gradient(from 0deg, #5a3b26 0 10deg, #43291a 0 20deg); }
+  .rc .back b { font: 900 16px/1.1 Impact, "Arial Black", sans-serif; color: #fff; text-transform: uppercase; letter-spacing: 1px; text-shadow: 0 2px 4px #000;
+    background: rgba(0,0,0,.35); padding: 6px 10px; border-radius: 8px; margin-top: 110px; }
+  .rc .front.foil::after, .rip-mini.foil::after { content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: color-dodge; opacity: .55;
+    background: linear-gradient(115deg, #ff008855, #ffee0055 25%, #00ff8855 45%, #00c8ff55 65%, #aa00ff55 85%); background-size: 200% 200%; animation: ripFoil 3s linear infinite; }
+  @keyframes ripFoil { to { background-position: 200% 200%; } }
+  .rc .card-ph { height: 100%; display: flex; flex-direction: column; justify-content: center; color: #fff; padding: 14px; }
+  .rip-show.hit .rc .front { box-shadow: 0 0 0 3px #ffd76a, 0 0 40px 10px rgba(255,215,106,.75), 0 12px 28px rgba(0,0,0,.55); }
+  .rip-show.hit.big .rc .front { box-shadow: 0 0 0 4px #fff, 0 0 60px 22px rgba(255,120,240,.8), 0 0 120px 40px rgba(120,200,255,.5); }
+  .rip-show.rare-next .rc .back { box-shadow: 0 0 30px 6px rgba(255,215,106,.6), 0 12px 28px rgba(0,0,0,.55); animation: ripPulse 1.2s ease-in-out infinite; }
+  @keyframes ripPulse { 50% { box-shadow: 0 0 50px 14px rgba(255,215,106,.85), 0 12px 28px rgba(0,0,0,.55); } }
+  .rip-box.shake { animation: ripQuake .5s; }
+  @keyframes ripQuake { 20% { transform: translate(-6px, 3px); } 40% { transform: translate(6px, -3px); } 60% { transform: translate(-4px, -2px); } 80% { transform: translate(4px, 2px); } }
+  .rip-name { margin-top: 12px; min-height: 2.6em; }
+  .rip-name b { display: block; font-size: 17px; }
+  .rip-name small { color: #e6dcff; }
+  .rip-name .tier { display: inline-block; margin-top: 3px; padding: 1px 8px; border-radius: 9px; font-size: 12px; font-weight: bold; background: rgba(255,255,255,.15); }
+  .rip-name .tier.t2 { background: #2f6fb0; } .rip-name .tier.t3 { background: #8a3fc0; } .rip-name .tier.t4 { background: #c0682a; } .rip-name .tier.t5 { background: linear-gradient(90deg, #e0457b, #8a3fc0, #2f9fd0); }
+  .rip-strip { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+  .rip-strip i { width: 22px; height: 31px; border-radius: 3px; background: rgba(255,255,255,.15); position: relative; overflow: hidden; }
+  .rip-strip i.on { background: #fff center / cover no-repeat; }
+  .rip-strip i.now { outline: 2px solid var(--gold); }
+  /* everything at the end */
+  .rip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; margin-top: 6px; text-align: center; }
+  .rip-grid .rip-fig { margin: 0; padding: 0; border: 0; background: none; font: inherit; font-size: 11px; color: #e6dcff; cursor: pointer; min-width: 0; text-align: center; }
+  .rip-grid .rip-fig:disabled { cursor: default; }
+  .rip-grid .rip-fig:not(:disabled):hover .rip-mini { transform: translateY(-3px); }
+  .rip-grid .rip-fig:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 6px; }
+  .rip-mini { display: block; transition: transform .15s; }
+  .rip-grid .cap-n { display: block; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rip-mini { position: relative; aspect-ratio: 63 / 88; border-radius: 6px; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,.5); background: #222; }
+  .rip-grid .rip-fig.best .rip-mini { box-shadow: 0 0 0 3px #ffd76a, 0 0 24px 6px rgba(255,215,106,.7); }
+  .rip-keep { margin: 4px auto 10px; padding: 10px 14px; border-radius: 10px; background: rgba(255,215,106,.15); border: 1px solid rgba(255,215,106,.5); max-width: 520px; }
+  .rip-err { padding: 40px 10px; }
+  @media (prefers-reduced-motion: reduce) { .rip-pack, .rip-pack .pk-body::before, .rip-pack .pk-top::before, .rc .front.foil::after, .rip-show.rare-next .rc .back { animation: none; } }
+  @media (max-width: 520px) { .rip-grid { grid-template-columns: repeat(4, 1fr); gap: 6px; } .rip-show { width: 210px; height: 293px; } .rip-pack { width: 180px; height: 276px; } .rip-pack .pk-icon { font-size: 50px; } }
+ /* in front of the card (the card's link is positioned for the 1st Edition stamp) */
   .ed1 { position: absolute; left: 6%; top: 52%; width: 34px; height: 34px; border-radius: 50%; background: #111; color: #fff; border: 2px solid #fff;
     font: 900 7px/1.05 system-ui, sans-serif; display: grid; place-items: center; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,.45); transform: rotate(-8deg); }
   .ed-seg { margin: 0; display: inline-flex; flex-direction: row; flex-wrap: nowrap; } .ed-seg button { padding: 5px 10px; font-size: 13px; }
@@ -2075,6 +2167,15 @@
     <div class="away-btns"><button class="btn ghost" type="button" id="awayFeed">📜 See the full feed</button><button class="btn green" type="button" id="awayOk">Got it</button></div>
   </div>
 </div>
+<!-- 📦 ripping a digital booster pack -->
+<div class="modal rip-modal" id="ripPanel" hidden>
+  <div class="rip-box" role="dialog" aria-labelledby="ripTitle">
+    <button class="btn ghost close" id="ripClose" title="Close (your pack stays saved)" type="button">✕</button>
+    <h2 id="ripTitle">📦 Booster pack</h2>
+    <p class="rip-sub" id="ripSub"></p>
+    <div id="ripArea"></div>
+  </div>
+</div>
 <!-- 🔄 a newer version of the page is out -->
 <div class="update-bar" id="updateBar" hidden>✨ A new version of the site is ready. <button class="btn mini" type="button" id="updateNow">Refresh</button></div>
 <div class="modal" id="promoPanel" hidden>
@@ -2609,10 +2710,10 @@
 
   const KEY = "employee-appreciation-zone-v1";
   // Must match SCRIPT_VERSION in google-apps-script/Code.gs. If it doesn't, admins see a warning to redeploy.
-  const SCRIPT_VERSION = "2026-12-16-mtgfix";
+  const SCRIPT_VERSION = "2026-12-17-packs";
   // every game the admin can turn on and off (defined up here: the saved board is read before the rest of the page runs)
   var ALL_GAMES = ["catcher", "word", "dive", "typing", "mines", "snake", "whack", "dodger", "chess", "bs", "race", "ttt", "c4", "rps"];
-  const PAGE_BUILD = "20261217-032320"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
+  const PAGE_BUILD = "20261217-112445"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
 
   // ===== Shared update logic (identical copy in index.html and google-apps-script/Code.gs) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -2728,6 +2829,7 @@
         cardId: str(p.cardId, 80), name: str(p.name, 80), setName: str(p.setName, 80), rarity: str(p.rarity, 40),
         image: https(p.image), imageLarge: https(p.imageLarge), url: https(p.url), edition: p.edition === "1st" ? "1st" : "",
         price: Math.min(1e6, Math.max(0, Math.round((Number(p.price) || 0) * 100) / 100)) };
+      if (p.virtual === true || p.virtual === 1 || p.virtual === "1") { c.virtual = true; c.price = 0; } // 📦 from a digital pack: no dollar value
       return c.id && c.name && find(c.emp) ? c : null; // no picture is fine: the page shows a card back
     };
     // 🖊️ Who has to sign off on a fix: every player in a ping pong match, or everyone from the board in a Magic game (not guests).
@@ -2787,6 +2889,7 @@
         break;
       case "removeEmployee":
         s.employees = s.employees.filter(function (x) { return x.id !== op.id; });
+        if (s.settings.rips) s.settings.rips = s.settings.rips.filter(function (r) { return r.emp !== op.id; });
         s.matches = s.matches.filter(function (m) { return m.w.concat(m.l).indexOf(op.id) < 0; });
         s.pulls = s.pulls.filter(function (p) { return p.emp !== op.id; });
         s.mtgGames = s.mtgGames.filter(function (g) { return g.players.every(function (p) { return p.id !== op.id; }); });
@@ -2805,8 +2908,25 @@
       case "redeemPack":
         e = find(op.id);
         if (op.kind === "mtg" && !R.plat[1]) break; // second prize is turned off
-        if (e && e.plat > 0) { e.plat--; if (op.kind === "mtg") e.mtgPacksClaimed++; else e.packsClaimed++; }
+        if (e && e.plat > 0) {
+          e.plat--; if (op.kind === "mtg") e.mtgPacksClaimed++; else e.packsClaimed++;
+          // 📦 A Pokémon or Magic pack prize also comes as a digital pack to rip open on the site.
+          // The server rolls the pack (op.rip); the page only shows what's inside.
+          var pz = R.plat[op.kind === "mtg" ? 1 : 0], rp = op.rip;
+          if (rp && pz && (op.kind === "mtg" ? /magic|mtg|gathering/i : /pok[eé]mon/i).test(pz.name))
+            s.settings.rips = [{ id: str(rp.id, 16), emp: e.id, kind: op.kind === "mtg" ? "mtg" : "pokemon", seed: Math.floor(Number(rp.seed) || 0) % 4294967296,
+              t: Number(rp.t) || Date.now() }].concat(s.settings.rips || []).slice(0, 40);
+        }
         break;
+      case "ripPack": { // 📦 the pack is open: its best card goes on the Pull Wall, tagged as virtual
+        var rip = (s.settings.rips || []).filter(function (x) { return x.id === String(op.id); })[0];
+        if (!rip) break;
+        s.settings.rips = s.settings.rips.filter(function (x) { return x !== rip; });
+        var vp = cleanPull(Object.assign({}, op.card || {}, { id: rip.id, emp: rip.emp, game: rip.kind, virtual: true, t: Number(op.t) || Date.now() }));
+        if (vp && !s.pulls.some(function (x) { return x.id === vp.id; })) s.pulls.push(vp);
+        if (s.pulls.length > 1000) s.pulls = s.pulls.slice(-1000);
+        break;
+      }
       case "addMatch": {
         var m = op.match || {};
         var w = (m.w || []).map(String), l = (m.l || []).map(String), all = w.concat(l);
@@ -3059,6 +3179,7 @@
           if (has("stars")) { e.gold = 0; e.plat = 0; }
           if (has("rewards")) { e.beersClaimed = 0; e.packsClaimed = 0; e.mtgPacksClaimed = 0; }
         });
+        if (has("rewards")) s.settings.rips = [];
         if (has("pong")) s.matches = [];
         if (has("mtg")) s.mtgGames = [];
         if (has("pulls")) s.pulls = [];
@@ -3098,6 +3219,7 @@
           if (n.settings && n.settings.betsOff === true) s.settings.betsOff = true;
           if (n.settings && Array.isArray(n.settings.bets)) s.settings.bets = n.settings.bets;
           if (n.settings && Array.isArray(n.settings.fixes)) s.settings.fixes = n.settings.fixes;
+          if (n.settings && Array.isArray(n.settings.rips)) s.settings.rips = n.settings.rips.slice(0, 40);
           if (n.settings && n.settings.adminStars === true) s.settings.adminStars = true;
         }
         break;
@@ -4059,6 +4181,7 @@
             <div class="pack-btns">
               ${!canRedeem(e.id) ? "" : RW().plat.map((p, k) => p ? `<button class="btn ${k ? "mtg" : "plat"}" data-act="${k ? "mtgpack" : "pack"}" ${e.plat ? "" : "disabled"}
                 title="Redeem 1 platinum star for ${esc(aOrAn(p.name))}">${esc(p.icon)} ${esc(p.name)}</button>` : "").join("")}
+              ${canRedeem(e.id) && ripsOf(e.id).length ? `<button class="btn green" data-act="rip" title="Rip open the digital pack you already redeemed">📦 Open ${ripsOf(e.id).length > 1 ? ripsOf(e.id).length + " packs" : "your pack"}</button>` : ""}
             </div>
           </div>
         </div>
@@ -4171,7 +4294,7 @@
     const id = e.id;
 
     if (/^(gold|plat)[+-]$/.test(act) && starLock(id)) { toast(starLock(id)); return; }
-    if (["beer", "pack", "mtgpack"].includes(act) && !canRedeem(id)) { toast("Only they can claim their own rewards."); return; }
+    if (["beer", "pack", "mtgpack", "rip"].includes(act) && !canRedeem(id)) { toast("Only they can claim their own rewards."); return; }
     if (act === "edit" && !canEditPerson(id)) { toast("You can only edit your own name and title."); return; }
     if (act === "gold+") {
       log(`⭐ ${e.name} earned a gold star ${pick(goldQuips)}.`);
@@ -4202,33 +4325,33 @@
     } else if (act === "pack") {
       if (e.plat > 0) {
         const p = RW().plat[0];
-        if (/pok[eé]mon/i.test(p.name)) {
-          const pull = pick(["a holo rare!", "17 energy cards.", "a shiny! (allegedly)", "the same common again.", "a full-art! Chaos in the office.", "absolutely nothing good."]);
-          log(`🃏 ${e.name} ripped a booster pack and pulled ${pull}`);
-          toast(`🃏 ${e.name} pulled ${pull}`);
+        if (ripPrize("pokemon")) {
+          log(`📦 ${e.name} cashed in a platinum star for ${aOrAn(p.name)}. Ripping it open…`);
+          toast("📦 Grabbing a fresh pack…"); ripWanted = Date.now();
         } else {
           log(`${p.icon} ${e.name} cashed in a platinum star for ${aOrAn(p.name)}!`);
           toast(`${p.icon} Enjoy, ${e.name}!`);
         }
         confetti([p.icon, "💠", "✨"]);
-        commit({ op: "redeemPack", id, kind: "pokemon" });
+        commit({ op: "redeemPack", id, kind: "pokemon", rip: API_URL ? undefined : localRip() });
       }
     } else if (act === "mtgpack") {
       if (e.plat > 0) {
         const p = RW().plat[1];
         if (!p) return;
-        if (/magic|mtg/i.test(p.name)) {
-          const pull = pick(["a mythic rare!", "a foil basic land. Majestic.", "a pile of Limited chaff.", "the bulk rare everyone already has.",
-            "a borderless showcase! Chaos in the office.", "a token. Just a token."]);
-          log(`🧙 ${e.name} cracked a Magic pack and found ${pull}`);
-          toast(`🧙 ${e.name} found ${pull}`);
+        if (ripPrize("mtg")) {
+          log(`📦 ${e.name} cashed in a platinum star for ${aOrAn(p.name)}. Cracking it open…`);
+          toast("📦 Grabbing a fresh pack…"); ripWanted = Date.now();
         } else {
           log(`${p.icon} ${e.name} cashed in a platinum star for ${aOrAn(p.name)}!`);
           toast(`${p.icon} Enjoy, ${e.name}!`);
         }
         confetti([p.icon, "💠", "✨"]);
-        commit({ op: "redeemPack", id, kind: "mtg" });
+        commit({ op: "redeemPack", id, kind: "mtg", rip: API_URL ? undefined : localRip() });
       }
+    } else if (act === "rip") {
+      const r = ripsOf(id)[0];
+      if (r) openRip(r);
     } else if (act === "edit") {
       editingId = id;
       renderAll();
@@ -5488,7 +5611,7 @@
     const who = byId(p.emp);
     return `<div class="pulled">
       <a href="${esc(p.url || p.imageLarge)}" target="_blank" rel="noopener" title="${esc(`${p.name}${p.edition === "1st" ? " (1st Edition)" : ""}\n${p.setName}${p.rarity ? " · " + p.rarity : ""}`)}">
-        ${p.price ? `<span class="price">${usd(p.price)}</span>` : ""}
+        ${p.virtual ? '<span class="vtag" title="Pulled from a digital pack on this site">🎮 Virtual</span>' : p.price ? `<span class="price">${usd(p.price)}</span>` : ""}
         ${cardPic(p.imageLarge || p.image, p.name)}${p.edition === "1st" ? '<span class="ed1" title="1st Edition">1st<br>EDITION</span>' : ""}</a>
       <div class="cap"><b>${esc(p.name)}</b>${opts.hideWho ? "" : `${esc(who ? who.name : "?")} · `}${fmt(p.t).split(" ").slice(0, 2).join(" ")}${canManagePull(p) ? `<button class="del" data-delpull="${p.id}" title="Remove this pull" aria-label="Remove this pull">✕</button>` : ""}</div>
     </div>`;
@@ -5594,6 +5717,249 @@
     toast(`🎴 Added ${c.name} to ${emp.name}'s pulls`);
     confetti(c.game === "mtg" ? ["🧙", "✨", "🎴"] : ["⚡", "✨", "🎴"]);
     pullSel = null; renderPullResults(); renderPick();
+  });
+
+  // ---------- 📦 Digital booster packs ----------
+  // Redeeming a Pokémon or Magic platinum prize also hands you a digital pack. The server picks a random number for it
+  // (the "seed"); the page builds the same pack from that number every time, from a real set's cards on TCGdex / Scryfall,
+  // so closing the window halfway doesn't change what's inside. The best card goes on the Pull Wall with a "Virtual" tag.
+  let ripWanted = 0, ripOpen = null;
+  const ripFinished = new Set(); // packs already flipped all the way through (reopening one goes straight to picking)
+  const ripsOf = (id) => ((state.settings && state.settings.rips) || []).filter(r => r.emp === id);
+  const ripPrize = (kind) => { const p = RW().plat[kind === "mtg" ? 1 : 0]; return !!p && (kind === "mtg" ? /magic|mtg|gathering/i : /pok[eé]mon/i).test(p.name); };
+  const localRip = () => ({ id: "rp" + Math.random().toString(36).slice(2, 12), seed: Math.floor(Math.random() * 4294967296), t: Date.now() }); // no server: this browser rolls it
+  function checkRips() {
+    if (ripOpen || !ripWanted) return;
+    if (Date.now() - ripWanted > 30000) { ripWanted = 0; return; } // the server never sent one back (an older server, or the prize isn't a card pack)
+    const mine = (state.settings.rips || []).filter(r => !API_URL || (me && r.emp === me.id));
+    if (mine.length) { ripWanted = 0; openRip(mine[0]); }
+  }
+
+  // A tiny random-number maker that gives the same numbers for the same seed
+  const packRng = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const oneOf = (rng, list) => list[Math.floor(rng() * list.length)];
+  const roll = (rng, odds) => { const x = rng(); let acc = 0; for (const [k, p] of odds) { acc += p; if (x < acc) return k; } return odds[odds.length - 1][0]; };
+
+  const ripCache = {};
+  const ripJson = async (url, scry) => {
+    if (ripCache[url]) return ripCache[url];
+    const r = await fetch(url, scry ? { headers: { Accept: "application/json" } } : undefined);
+    if (r.status === 404) return (ripCache[url] = null);
+    if (!r.ok) throw new Error(r.status);
+    return (ripCache[url] = await r.json());
+  };
+
+  // Pokémon: Scarlet & Violet and Mega Evolution sets. A modern pack: 4 commons, 3 uncommons, 2 reverse holos, 1 rare slot.
+  const PK_TIERS = { c: ["Common"], u: ["Uncommon"], r: ["Rare"], ace: ["ACE SPEC Rare"], dr: ["Double rare"], ur: ["Ultra Rare"],
+    ir: ["Illustration rare"], sir: ["Special illustration rare"], hr: ["Hyper rare", "Mega Hyper Rare", "Black White Rare"] };
+  const PK_RANK = { c: 0, u: 1, r: 2, ace: 3, dr: 3, ir: 4, ur: 4.5, sir: 6, hr: 7 };
+  async function pkPool() {
+    const sets = await ripJson("https://api.tcgdex.net/v2/en/sets");
+    return (Array.isArray(sets) ? sets : []).filter(s => s && /^(sv|me)\d/.test(s.id)).map(s => ({ id: s.id, name: String(s.name || s.id) }));
+  }
+  async function pkSet(set) {
+    const out = { set };
+    await Promise.all(Object.keys(PK_TIERS).map(async k => {
+      const lists = await Promise.all(PK_TIERS[k].map(r => ripJson(`https://api.tcgdex.net/v2/en/cards?set.id=eq:${encodeURIComponent(set.id)}&rarity=eq:${encodeURIComponent(r)}`)
+        .then(l => (Array.isArray(l) ? l : []).filter(c => c && c.id && c.image).map(c => ({ ...c, rarity: r })))));
+      out[k] = [].concat(...lists).sort((a, b) => a.id.localeCompare(b.id));
+    }));
+    return out.c.length >= 20 && out.u.length >= 12 && out.r.length + out.dr.length >= 5 ? out : null;
+  }
+  function pkCard(S, k, rng, foil) {
+    const tier = S[k] && S[k].length ? k : (k === "ace" ? "u" : k === "c" || k === "u" ? k : "r");
+    const c = oneOf(rng, S[tier].length ? S[tier] : S.c);
+    return { game: "pokemon", cardId: c.id, name: c.name, setName: `${S.set.name} #${c.localId}`, rarity: c.rarity + (foil ? " · Reverse Holo" : ""),
+      image: c.image + "/low.webp", imageLarge: c.image + "/high.webp", url: "https://www.tcgplayer.com/search/pokemon/product?q=" + encodeURIComponent(c.name),
+      tier: PK_RANK[tier] >= 6 ? 5 : PK_RANK[tier] >= 4 ? 4 : PK_RANK[tier] >= 3 ? 3 : PK_RANK[tier] >= 2 ? 2 : 1,
+      rank: PK_RANK[tier] + (foil ? 0.2 : 0), foil: !!foil };
+  }
+  function pkPack(S, rng) {
+    const cards = [];
+    for (let i = 0; i < 4; i++) cards.push(pkCard(S, "c", rng));
+    for (let i = 0; i < 3; i++) cards.push(pkCard(S, rng() < 0.05 ? "ace" : "u", rng));
+    cards.push(pkCard(S, roll(rng, [["c", 0.6], ["u", 0.3], ["r", 0.1]]), rng, true));
+    cards.push(pkCard(S, roll(rng, [["sir", 1 / 85], ["ir", 1 / 12], ["c", 0.5], ["u", 0.3], ["r", 1]]), rng, true));
+    cards.push(pkCard(S, roll(rng, [["hr", 1 / 150], ["sir", 1 / 90], ["ur", 0.07], ["dr", 0.17], ["r", 1]]), rng));
+    return cards;
+  }
+
+  // Magic: recent expansion sets, only cards that really come in its packs. 6 commons, 3 uncommons, a land, a wildcard,
+  // a foil, and a rare or mythic last.
+  const MTG_RANK = { c: 0, u: 1, r: 2, m: 3 };
+  async function mtgPool() {
+    const j = await ripJson("https://api.scryfall.com/sets", true), today = new Date().toISOString().slice(0, 10);
+    return ((j && j.data) || []).filter(s => ["expansion", "core"].includes(s.set_type) && !s.digital && s.released_at >= "2022-01-01" &&
+      s.released_at <= today && s.card_count >= 150).map(s => ({ id: s.code, name: s.name }));
+  }
+  async function scryAll(q) {
+    let url = "https://api.scryfall.com/cards/search?unique=cards&order=set&q=" + encodeURIComponent(q), all = [];
+    for (let page = 0; url && page < 4; page++) {
+      const j = await ripJson(url, true);
+      if (!j) break;
+      all = all.concat(j.data || []);
+      url = j.has_more ? j.next_page : "";
+    }
+    return all.filter(c => c && c.id).sort((a, b) => a.id.localeCompare(b.id));
+  }
+  async function mtgSet(set) {
+    const out = { set };
+    for (const r of ["c", "u", "r", "m"]) out[r] = await scryAll(`set:${set.id} is:booster r:${r} -t:basic`); // one at a time: Scryfall asks for that
+    out.land = await scryAll(`set:${set.id} t:basic`);
+    return out.c.length >= 40 && out.u.length >= 30 && out.r.length >= 15 ? out : null;
+  }
+  function mtgCard(S, k, rng, foil) {
+    const tier = S[k] && S[k].length ? k : "r", c = oneOf(rng, S[tier]);
+    const imgs = c.image_uris || (c.card_faces && c.card_faces[0] && c.card_faces[0].image_uris) || {};
+    return { game: "mtg", cardId: c.id, name: c.name, setName: `${c.set_name} #${c.collector_number}`, rarity: cap(c.rarity) + (foil ? " · Foil" : ""),
+      image: imgs.small || imgs.normal || "", imageLarge: imgs.normal || imgs.large || imgs.small || "", url: c.scryfall_uri || "",
+      tier: tier === "m" ? 4 : tier === "r" ? 3 : tier === "u" ? 2 : 1, rank: MTG_RANK[tier] + (foil ? 0.3 : 0), foil: !!foil };
+  }
+  function mtgPack(S, rng) {
+    const cards = [];
+    for (let i = 0; i < 6; i++) cards.push(mtgCard(S, "c", rng));
+    for (let i = 0; i < 3; i++) cards.push(mtgCard(S, "u", rng));
+    if (S.land.length) { const l = mtgCard(S, "land", rng); l.rank = -1; l.tier = 1; l.rarity = "Basic Land"; cards.push(l); }
+    cards.push(mtgCard(S, roll(rng, [["m", 0.03], ["r", 0.12], ["u", 0.35], ["c", 1]]), rng));
+    cards.push(mtgCard(S, roll(rng, [["m", 0.02], ["r", 0.08], ["u", 0.3], ["c", 1]]), rng, true));
+    cards.push(mtgCard(S, rng() < 1 / 7 ? "m" : "r", rng));
+    return cards;
+  }
+
+  // Same seed, same set, same cards.
+  async function buildPack(rip) {
+    const rng = packRng(rip.seed >>> 0), mtg = rip.kind === "mtg";
+    const pool = await (mtg ? mtgPool() : pkPool());
+    if (!pool.length) throw new Error("no sets");
+    const start = Math.floor(rng() * pool.length);
+    for (let k = 0; k < 5; k++) { // brand-new sets may not have their pack lists yet: try the next one
+      const S = await (mtg ? mtgSet : pkSet)(pool[(start + k * 3) % pool.length]);
+      if (S) return { set: S.set, cards: (mtg ? mtgPack : pkPack)(S, rng) };
+    }
+    throw new Error("no usable set");
+  }
+  const bestOf = (cards) => cards.reduce((b, c) => (c.rank >= b.rank ? c : b), cards[0]);
+
+  // ---------- the window ----------
+  const ripPics = (cards) => Promise.all(cards.map(c => new Promise(ok => {
+    const i = new Image(); i.onload = i.onerror = ok; i.src = c.imageLarge || c.image; setTimeout(ok, 6000);
+  })));
+  const ripFront = (c) => (c.imageLarge || c.image)
+    ? `<img src="${esc(c.imageLarge || c.image)}" alt="${esc(c.name)}" onerror="cardImgFail(this)">` : `<span class="card-ph"><b>${esc(c.name)}</b><small>Picture unavailable</small></span>`;
+  const tierName = (c) => esc(c.rarity || "");
+
+  async function openRip(rip) {
+    const who = byId(rip.emp);
+    ripOpen = { rip, step: "wait", at: 0, pack: null, saved: false };
+    $("#ripPanel").hidden = false;
+    $("#ripTitle").textContent = rip.kind === "mtg" ? "🧙 Magic booster" : "⚡ Pokémon booster";
+    $("#ripSub").textContent = who && (!me || who.id !== me.id) ? `${who.name}'s pack` : "Your pack is here. Fresh from the supply closet.";
+    $("#ripArea").innerHTML = `<div class="rip-wait"><div class="spin">🎴</div><p>Shuffling the pack…</p></div>`;
+    try {
+      const pack = await buildPack(rip);
+      if (!ripOpen || ripOpen.rip !== rip) return;
+      ripOpen.pack = pack;
+      await ripPics(pack.cards);
+      if (!ripOpen || ripOpen.rip !== rip) return;
+      ripOpen.step = ripFinished.has(rip.id) ? "end" : "pack"; drawRip();
+    } catch (e) {
+      if (!ripOpen || ripOpen.rip !== rip) return;
+      $("#ripArea").innerHTML = `<div class="rip-err"><p>📦 The card shop (${rip.kind === "mtg" ? "Scryfall" : "TCGdex"}) isn't answering right now.</p>
+        <p class="rip-sub">Your pack is saved. Nothing's lost. Try again in a minute.</p>
+        <div class="rip-btns"><button class="btn green" type="button" data-rip="retry">Try again</button></div></div>`;
+    }
+  }
+  function drawRip() {
+    const o = ripOpen; if (!o || !o.pack) return;
+    const { cards, set } = o.pack, mtg = o.rip.kind === "mtg", area = $("#ripArea");
+    if (o.step === "pack") {
+      area.innerHTML = `<button class="rip-pack ${mtg ? "mtg" : "pokemon"}" type="button" data-rip="tear" aria-label="Rip the pack open">
+          <span class="pk-top"></span><span class="pk-body"></span>
+          <span class="pk-label"><span class="pk-icon">${mtg ? "🧙" : "⚡"}</span><span class="pk-name">Office<br>Booster</span>
+            <span class="pk-ed">${mtg ? "Magic edition" : "Pokémon edition"}</span><span class="pk-set">${esc(set.name)}</span></span>
+          <span class="pk-count">${cards.length} cards · not for resale</span></button>
+        <p class="rip-sub">Tap the pack to rip it open.</p>`;
+      return;
+    }
+    if (o.step === "flip") {
+      const c = cards[o.at], last = o.at === cards.length - 1;
+      area.innerHTML = `<button class="rip-show enter ${o.face ? "flipped" : ""} ${o.face && c.tier >= 3 ? "hit" : ""} ${o.face && c.tier >= 5 ? "big" : ""} ${!o.face && last ? "rare-next" : ""}"
+          type="button" data-rip="next" aria-label="${o.face ? "Next card" : "Flip the card"}">
+          <span class="rc"><span class="face back ${mtg ? "mtg" : ""}"><b>${last ? "The rare…" : "Office Booster"}</b></span>
+          <span class="face front ${c.foil ? "foil" : ""}">${ripFront(c)}</span></span></button>
+        <div class="rip-name">${o.face ? `<b>${esc(c.name)}</b><span class="tier t${c.tier}">${tierName(c)}</span>` : `<small>Card ${o.at + 1} of ${cards.length}${last ? " · the big one" : ""}. Tap to flip.</small>`}</div>
+        <div class="rip-strip">${cards.map((x, i) => `<i class="${i < o.at || (i === o.at && o.face) ? "on" : ""} ${i === o.at ? "now" : ""}" ${i < o.at || (i === o.at && o.face) ? `style="background-image:url('${esc(x.image || x.imageLarge)}')"` : ""}></i>`).join("")}</div>
+        <div class="rip-btns"><button class="btn ghost" type="button" data-rip="skip">Skip to the end ⏭</button></div>`;
+      return;
+    }
+    // the end: every card. You pick the one that goes on the wall (the rarest is picked to start with).
+    ripFinished.add(o.rip.id);
+    if (o.pick == null) o.pick = cards.indexOf(bestOf(cards));
+    const sel = cards[o.pick];
+    area.innerHTML = (o.saved
+      ? `<div class="rip-keep">✅ <b>${esc(sel.name)}</b> is on the Pull Wall.</div>`
+      : `<div class="rip-keep">📌 Tap the card you want on the Pull Wall. Picked: <b>${esc(sel.name)}</b> <small>(${tierName(sel)})</small></div>`)
+      + `<div class="rip-grid">${cards.map((c, i) => `<button type="button" class="rip-fig ${i === o.pick ? "best" : ""}" data-rip="pick" data-i="${i}" ${o.saved ? "disabled" : ""}
+          aria-pressed="${i === o.pick}" title="${esc(c.name + " · " + c.rarity)}"><span class="rip-mini ${c.foil ? "foil" : ""}">${ripFront(c)}</span>
+          <span class="cap-n">${esc(c.name)}</span></button>`).join("")}</div>
+      <div class="rip-btns">${o.saved ? `<button class="btn green" type="button" data-rip="done">Done 🎉</button>`
+        : `<button class="btn green" type="button" data-rip="save">📌 Put it on the Pull Wall</button>`}</div>`;
+  }
+  // Put the chosen card on the wall (once), and tell the office
+  function saveRip() {
+    const o = ripOpen; if (!o || o.saved) return;
+    o.saved = true;
+    const best = o.pack.cards[o.pick != null ? o.pick : o.pack.cards.indexOf(bestOf(o.pack.cards))], who = byId(o.rip.emp);
+    if (!(state.settings.rips || []).some(r => r.id === o.rip.id)) return; // already opened on another device
+    const brag = best.tier >= 5 ? pick(["ABSOLUTE HEATER. Somebody alert management.", "Frame it. Frame it right now.", "The office will be talking about this one."])
+      : best.tier >= 4 ? pick(["Huge pull!", "That's a keeper.", "Sleeve that immediately."])
+      : best.tier >= 3 ? pick(["Not bad at all.", "Respectable.", "A solid little hit."])
+      : pick(["It's the thought that counts.", "Into the bulk box it goes.", "Still better than a meeting."]);
+    log(`📦 ${who ? who.name : "Someone"} ripped ${aOrAn(o.pack.set.name)} pack and pulled ${best.name} (${best.rarity}). ${brag}`);
+    commit({ op: "ripPack", id: o.rip.id, t: Date.now(), card: { cardId: best.cardId, name: best.name, setName: best.setName, rarity: best.rarity,
+      image: best.image, imageLarge: best.imageLarge, url: best.url } });
+  }
+  function closeRip() {
+    ripOpen = null;
+    $("#ripPanel").hidden = true;
+    $("#ripArea").innerHTML = "";
+  }
+  $("#ripClose").addEventListener("click", closeRip);
+  $("#ripPanel").addEventListener("click", (ev) => {
+    const o = ripOpen, b = ev.target.closest("[data-rip]");
+    if (!o) return;
+    if (!b) { if (ev.target.id === "ripPanel" && (o.saved || !o.pack)) closeRip(); return; }
+    const what = b.dataset.rip;
+    if (what === "retry") { const r = o.rip; ripOpen = null; openRip(r); return; }
+    if (what === "done") { closeRip(); return; }
+    if (what === "pick") { o.pick = +b.dataset.i; drawRip(); return; }
+    if (what === "save") { saveRip(); drawRip(); confetti(["📌", "✨", "🎴"]); return; }
+    if (what === "tear") {
+      b.classList.add("torn"); b.disabled = true;
+      confetti(o.rip.kind === "mtg" ? ["🧙", "✨", "🎴"] : ["⚡", "✨", "🎴"]);
+      setTimeout(() => { if (ripOpen === o) { o.step = "flip"; o.at = 0; o.face = false; drawRip(); } }, 650);
+      return;
+    }
+    if (what === "skip") { o.step = "end"; drawRip(); return; }
+    if (what === "next") {
+      if (!o.face) { // flip it over
+        o.face = true;
+        const c = o.pack.cards[o.at];
+        b.classList.remove("enter", "rare-next"); b.classList.add("flipped");
+        b.setAttribute("aria-label", "Next card");
+        setTimeout(() => {
+          if (ripOpen !== o) return;
+          if (c.tier >= 3) b.classList.add("hit");
+          if (c.tier >= 5) { b.classList.add("big"); $("#ripPanel .rip-box").classList.add("shake"); setTimeout(() => $("#ripPanel .rip-box").classList.remove("shake"), 600); }
+          if (c.tier >= 4) confetti(["✨", "💎", "🌟", "🎉"]); else if (c.tier >= 3) confetti(["✨", "⭐"]);
+          $("#ripPanel .rip-name").innerHTML = `<b>${esc(c.name)}</b><span class="tier t${c.tier}">${tierName(c)}</span>`;
+          const dots = $("#ripPanel .rip-strip").children; if (dots[o.at]) { dots[o.at].classList.add("on"); dots[o.at].style.backgroundImage = `url('${c.image || c.imageLarge}')`; }
+        }, 350);
+        return;
+      }
+      if (o.at >= o.pack.cards.length - 1) { o.step = "end"; drawRip(); return; }
+      o.at++; o.face = false; drawRip();
+    }
   });
 
   function deletePullFrom(ev) {
@@ -9732,7 +10098,7 @@
   // logged out: show the login screen in the site's theme right away
   if (API_URL && !token) setTimeout(warmUp, 300);
 
-  function renderAll() { if (me || !API_URL) applyTheme(effectiveTheme()); renderRates(); renderPromo(); renderStarRule(); renderSpotlight(); renderEmployees(); renderShouts(); renderPong(); renderMtg(); renderPulls(); renderStats(); renderFeed(); if (gamesTabOpen()) renderArcade(); renderProfile(); renderEggs(); renderGameCap(); }
+  function renderAll() { if (me || !API_URL) applyTheme(effectiveTheme()); renderRates(); renderPromo(); renderStarRule(); renderSpotlight(); renderEmployees(); renderShouts(); renderPong(); renderMtg(); renderPulls(); renderStats(); renderFeed(); if (gamesTabOpen()) renderArcade(); renderProfile(); renderEggs(); renderGameCap(); checkRips(); }
   renderMtgRows();
   renderAll();
   if (API_URL) {

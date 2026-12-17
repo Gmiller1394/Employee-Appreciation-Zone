@@ -22,3 +22,11 @@ new_sqlite_classes = ["Zone"]
 ALLOWED_ORIGINS = "https://gmiller1394.github.io"
 # The office's time zone, for dates in the feed, chat and traffic report.
 TIMEZONE = "America/New_York"
+
+# Troubleshooting in the Cloudflare dashboard: logs of errors and requests, plus grouped error alerts (Issues).
+[observability.logs]
+enabled = true
+invocation_logs = true
+
+[observability.issues]
+enabled = true

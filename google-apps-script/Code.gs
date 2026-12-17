@@ -16,7 +16,7 @@ var SHEETS = {
   Employees: ["id", "name", "title", "gold", "plat", "beersClaimed", "packsClaimed", "mtgPacksClaimed", "avatar", "birthday", "started", "manager"],
   Matches: ["id", "t", "date", "type", "winners", "losers", "winnerScore", "loserScore", "winnerNames", "loserNames"],
   Feed: ["t", "date", "message", "by"],
-  Pulls: ["id", "t", "date", "emp", "pulledBy", "game", "name", "setName", "rarity", "price", "cardId", "image", "imageLarge", "url", "edition"],
+  Pulls: ["id", "t", "date", "emp", "pulledBy", "game", "name", "setName", "rarity", "price", "cardId", "image", "imageLarge", "url", "edition", "virtual"],
   MtgGames: ["id", "t", "date", "format", "winner", "winnerName", "how", "playerNames", "players"],
   Games: ["id", "type", "status", "created", "updated", "date", "playerA", "playerB", "names", "winner", "stake", "paid", "state"],
   Settings: ["key", "value"],
@@ -41,7 +41,7 @@ var TEXT_COLS = {
 };
 
 // Bump this together with SCRIPT_VERSION in index.html. The page warns admins when they don't match.
-var SCRIPT_VERSION = "2026-12-16-mtgfix";
+var SCRIPT_VERSION = "2026-12-17-packs";
 
 var SESSION_DAYS = 30;
 var CACHE_SECONDS = 21600; // the fast copy of the board lasts 6 hours; typing in the Sheet clears it right away (see onEdit)     // how long "stay logged in" lasts
@@ -134,6 +134,8 @@ function op_(me, action) {
     if (action.op === "betOpen") action.by = me.who;
     if (action.op === "fixAsk") action.by = me.who;                              // 🖊️ score-fix requests:
     if (action.op === "fixOk" || action.op === "fixNo") action.who = me.who;     //    signed by whoever is logged in
+    // 📦 The server rolls every digital pack, so nobody can pick their own cards from the browser.
+    if (action.op === "redeemPack") action.rip = { id: "rp" + Utilities.getUuid().replace(/-/g, "").slice(0, 10), seed: Math.floor(Math.random() * 4294967296), t: Date.now() };
     var denied = permissionProblem_(me, action, state);
     if (denied) return { error: "forbidden", message: denied };
     if (action.op === "addEmployee" || action.op === "editEmployee") {
@@ -228,6 +230,10 @@ function permissionProblem_(me, action, state) {
       return me.admin || action.id === self ? "" : "You can only claim your own rewards.";
     case "addPull":
       return me.admin || (action.pull && action.pull.emp === self) ? "" : "You can only log your own pulls.";
+    case "ripPack": {
+      var rip = ((state.settings && state.settings.rips) || []).filter(function (x) { return x.id === String(action.id); })[0];
+      return !rip || me.admin || rip.emp === self ? "" : "You can only open your own packs.";
+    }
     case "deletePull": {
       var p = (state.pulls || []).filter(function (x) { return x.id === action.id; })[0];
       return !p || me.admin || p.emp === self ? "" : "You can only remove your own pulls.";
@@ -1534,7 +1540,8 @@ function readState_() {
   var pulls = readSheet_("Pulls").map(function (r) {
     return { id: String(r.id), t: Number(r.t) || 0, emp: String(r.emp), game: String(r.game), cardId: String(r.cardId),
       name: String(r.name), setName: String(r.setName), rarity: String(r.rarity), price: Number(r.price) || 0,
-      image: String(r.image || ""), imageLarge: String(r.imageLarge || ""), url: String(r.url || ""), edition: String(r.edition || "") };
+      image: String(r.image || ""), imageLarge: String(r.imageLarge || ""), url: String(r.url || ""), edition: String(r.edition || ""),
+      virtual: String(r.virtual) === "1" || r.virtual === true || r.virtual === 1 || undefined };
   });
   var mtgGames = readSheet_("MtgGames").map(function (r) {
     var players = [];
@@ -1555,7 +1562,7 @@ function readState_() {
     if (String(r.key) === "promo") { try { settings.promo = cleanPromo(JSON.parse(String(r.value))); } catch (e) {} }
     if (String(r.key) === "gamesOff") { try { var go = JSON.parse(String(r.value)); if (Array.isArray(go)) settings.gamesOff = go; } catch (e) {} }
     if (String(r.key) === "gameCap") { try { settings.gameCap = cleanCap(JSON.parse(String(r.value))); } catch (e) {} }
-    ["months", "champs", "shouts", "eggs", "gameStars", "streaks", "bets", "fixes"].forEach(function (k) {
+    ["months", "champs", "shouts", "eggs", "gameStars", "streaks", "bets", "fixes", "rips"].forEach(function (k) {
       if (String(r.key) === k) { try { var v = JSON.parse(String(r.value)); if (v && typeof v === "object") settings[k] = v; } catch (e) {} }
     });
   });
@@ -1579,7 +1586,7 @@ function saveState_(s) {
   writeSheet_("Feed", s.feed.map(function (f) { return { t: f.t, date: fmt(f.t), message: f.msg, by: f.by || "" }; }));
   writeSheet_("Pulls", (s.pulls || []).map(function (p) {
     return { id: p.id, t: p.t, date: fmt(p.t), emp: p.emp, pulledBy: names([p.emp]), game: p.game, name: p.name, setName: p.setName,
-      rarity: p.rarity, price: p.price, cardId: p.cardId, image: p.image, imageLarge: p.imageLarge, url: p.url, edition: p.edition || "" };
+      rarity: p.rarity, price: p.price, cardId: p.cardId, image: p.image, imageLarge: p.imageLarge, url: p.url, edition: p.edition || "", virtual: p.virtual ? "1" : "" };
   }));
   writeSheet_("MtgGames", (s.mtgGames || []).map(function (g) {
     var ids = g.players.map(function (p) { return p.id; });
@@ -1602,7 +1609,7 @@ function saveState_(s) {
   if (s.settings && s.settings.awards) settingRows.push({ key: "awards", value: JSON.stringify(s.settings.awards) });
   if (s.settings && Array.isArray(s.settings.gamesOff)) settingRows.push({ key: "gamesOff", value: JSON.stringify(s.settings.gamesOff) });
   if (s.settings && s.settings.gameCap) settingRows.push({ key: "gameCap", value: JSON.stringify(cleanCap(s.settings.gameCap)) });
-  ["months", "champs", "shouts", "eggs", "gameStars", "streaks", "bets", "fixes"].forEach(function (k) {
+  ["months", "champs", "shouts", "eggs", "gameStars", "streaks", "bets", "fixes", "rips"].forEach(function (k) {
     if (s.settings && s.settings[k]) settingRows.push({ key: k, value: JSON.stringify(s.settings[k]) });
   });
   writeSheet_("Settings", settingRows);
@@ -1727,6 +1734,7 @@ function applyOp(s, op) {
       cardId: str(p.cardId, 80), name: str(p.name, 80), setName: str(p.setName, 80), rarity: str(p.rarity, 40),
       image: https(p.image), imageLarge: https(p.imageLarge), url: https(p.url), edition: p.edition === "1st" ? "1st" : "",
       price: Math.min(1e6, Math.max(0, Math.round((Number(p.price) || 0) * 100) / 100)) };
+    if (p.virtual === true || p.virtual === 1 || p.virtual === "1") { c.virtual = true; c.price = 0; } // 📦 from a digital pack: no dollar value
     return c.id && c.name && find(c.emp) ? c : null; // no picture is fine: the page shows a card back
   };
   // 🖊️ Who has to sign off on a fix: every player in a ping pong match, or everyone from the board in a Magic game (not guests).
@@ -1786,6 +1794,7 @@ function applyOp(s, op) {
       break;
     case "removeEmployee":
       s.employees = s.employees.filter(function (x) { return x.id !== op.id; });
+      if (s.settings.rips) s.settings.rips = s.settings.rips.filter(function (r) { return r.emp !== op.id; });
       s.matches = s.matches.filter(function (m) { return m.w.concat(m.l).indexOf(op.id) < 0; });
       s.pulls = s.pulls.filter(function (p) { return p.emp !== op.id; });
       s.mtgGames = s.mtgGames.filter(function (g) { return g.players.every(function (p) { return p.id !== op.id; }); });
@@ -1804,8 +1813,25 @@ function applyOp(s, op) {
     case "redeemPack":
       e = find(op.id);
       if (op.kind === "mtg" && !R.plat[1]) break; // second prize is turned off
-      if (e && e.plat > 0) { e.plat--; if (op.kind === "mtg") e.mtgPacksClaimed++; else e.packsClaimed++; }
+      if (e && e.plat > 0) {
+        e.plat--; if (op.kind === "mtg") e.mtgPacksClaimed++; else e.packsClaimed++;
+        // 📦 A Pokémon or Magic pack prize also comes as a digital pack to rip open on the site.
+        // The server rolls the pack (op.rip); the page only shows what's inside.
+        var pz = R.plat[op.kind === "mtg" ? 1 : 0], rp = op.rip;
+        if (rp && pz && (op.kind === "mtg" ? /magic|mtg|gathering/i : /pok[eé]mon/i).test(pz.name))
+          s.settings.rips = [{ id: str(rp.id, 16), emp: e.id, kind: op.kind === "mtg" ? "mtg" : "pokemon", seed: Math.floor(Number(rp.seed) || 0) % 4294967296,
+            t: Number(rp.t) || Date.now() }].concat(s.settings.rips || []).slice(0, 40);
+      }
       break;
+    case "ripPack": { // 📦 the pack is open: its best card goes on the Pull Wall, tagged as virtual
+      var rip = (s.settings.rips || []).filter(function (x) { return x.id === String(op.id); })[0];
+      if (!rip) break;
+      s.settings.rips = s.settings.rips.filter(function (x) { return x !== rip; });
+      var vp = cleanPull(Object.assign({}, op.card || {}, { id: rip.id, emp: rip.emp, game: rip.kind, virtual: true, t: Number(op.t) || Date.now() }));
+      if (vp && !s.pulls.some(function (x) { return x.id === vp.id; })) s.pulls.push(vp);
+      if (s.pulls.length > 1000) s.pulls = s.pulls.slice(-1000);
+      break;
+    }
     case "addMatch": {
       var m = op.match || {};
       var w = (m.w || []).map(String), l = (m.l || []).map(String), all = w.concat(l);
@@ -2058,6 +2084,7 @@ function applyOp(s, op) {
         if (has("stars")) { e.gold = 0; e.plat = 0; }
         if (has("rewards")) { e.beersClaimed = 0; e.packsClaimed = 0; e.mtgPacksClaimed = 0; }
       });
+      if (has("rewards")) s.settings.rips = [];
       if (has("pong")) s.matches = [];
       if (has("mtg")) s.mtgGames = [];
       if (has("pulls")) s.pulls = [];
@@ -2097,6 +2124,7 @@ function applyOp(s, op) {
         if (n.settings && n.settings.betsOff === true) s.settings.betsOff = true;
         if (n.settings && Array.isArray(n.settings.bets)) s.settings.bets = n.settings.bets;
         if (n.settings && Array.isArray(n.settings.fixes)) s.settings.fixes = n.settings.fixes;
+        if (n.settings && Array.isArray(n.settings.rips)) s.settings.rips = n.settings.rips.slice(0, 40);
         if (n.settings && n.settings.adminStars === true) s.settings.adminStars = true;
       }
       break;
