@@ -1,0 +1,24 @@
+# Cloudflare settings for the Appreciation Zone server. No secrets in here: those are set with
+#   npx wrangler secret put ADMIN_PASSCODE
+name = "appreciation-zone"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Wraps ../google-apps-script/Code.gs before every deploy, so both servers run the same rules.
+[build]
+command = "node build.js"
+
+[[durable_objects.bindings]]
+name = "ZONE"
+class_name = "Zone"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Zone"]
+
+[vars]
+# Only browsers on these sites may use this server (comma-separated). Your GitHub Pages address:
+ALLOWED_ORIGINS = "https://gmiller1394.github.io"
+# The office's time zone, for dates in the feed, chat and traffic report.
+TIMEZONE = "America/New_York"
