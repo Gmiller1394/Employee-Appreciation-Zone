@@ -390,6 +390,105 @@
   .reward .pack-btns { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; }
   .reward .pack-btns .btn { margin-top: 6px; padding: 6px 8px; }
   .btn.mtg { background: #5b3a8c; }
+  /* 🏆 Trophy shelf: the prizes on each star card */
+  .ts-shelf { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 2px dotted #e2d4b4; }
+  .ts-tile { position: relative; border-radius: 12px; padding: 10px 8px 9px; text-align: center; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+  .ts-gold { background: linear-gradient(160deg, #fff6d6, #fde9b0); box-shadow: inset 0 0 0 1px #f1d68c; }
+  .ts-plat { background: linear-gradient(160deg, #eef4fb, #dbe7f6); box-shadow: inset 0 0 0 1px #c7d8ee; }
+  .ts-owed { position: absolute; top: -8px; right: -6px; z-index: 2; background: #2b2118; color: #fff; font-size: 11px; font-weight: bold; border-radius: 10px;
+    padding: 2px 8px; box-shadow: 0 0 0 2px var(--paper); white-space: nowrap; }
+  .ts-owed .pstar { font-size: 10px; }
+  .ts-ring { --p: 0%; width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; font-size: 28px; position: relative; flex: none;
+    background: conic-gradient(#e0a91a 0 var(--p), rgba(224,169,26,.18) var(--p) 100%); transition: background .4s; }
+  .ts-ring::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: #fff7dc; }
+  .ts-ring span { position: relative; line-height: 1; }
+  .ts-tile small { display: block; font-size: 11px; color: var(--muted); margin: 4px 0 7px; line-height: 1.25; }
+  .ts-btn { width: 100%; height: 30px; border: 0; border-radius: 9px; font: inherit; font-size: 13px; font-weight: bold; cursor: pointer; margin-top: auto;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: filter .15s, transform .1s, box-shadow .1s; }
+  .ts-btn:hover:not(:disabled) { filter: brightness(1.07); }
+  .ts-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+  .ts-btn:disabled { filter: grayscale(.6); opacity: .5; cursor: default; }
+  .ts-claim { color: #3d2c05; background: linear-gradient(#f6d465, #e2a91f); box-shadow: 0 2px 0 #b88512, inset 0 1px 0 rgba(255,255,255,.6); }
+  .ts-open { color: #fff; background: linear-gradient(#5b8fd0, #3a6db0); box-shadow: 0 2px 0 #2a5288, inset 0 1px 0 rgba(255,255,255,.35); }
+  .ts-open.slim { height: 26px; font-size: 12px; margin-top: 4px; }
+  .ts-stack { position: relative; height: 60px; width: 100%; flex: none; }
+  .ts-pack { position: absolute; top: 2px; width: 38px; height: 54px; border-radius: 4px; overflow: hidden; box-shadow: 0 4px 8px rgba(0,0,0,.25); transition: transform .25s; }
+  .ts-pack::before, .ts-pack::after { content: ""; position: absolute; left: 0; right: 0; height: 5px; z-index: 1; background: repeating-linear-gradient(90deg, rgba(255,255,255,.6) 0 3px, transparent 3px 6px); }
+  .ts-pack::before { top: 0; } .ts-pack::after { bottom: 0; }
+  .ts-pack i { position: absolute; inset: -30%; background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.7) 50%, transparent 60%); animation: tsSheen 3s infinite; }
+  .ts-pack b { position: relative; display: grid; place-items: center; height: 100%; font-size: 19px; }
+  .ts-pack.pk { background: linear-gradient(140deg, #ffcb05, #e3350d 55%, #3b4cca); }
+  .ts-pack.mtg { background: linear-gradient(140deg, #3a2766, #7a4bb8 55%, #c49a3a); }
+  .ts-stack.n2 .ts-pack:nth-child(1) { left: calc(50% - 33px); transform: rotate(-10deg); }
+  .ts-stack.n2 .ts-pack:nth-child(2) { left: calc(50% - 5px); transform: rotate(9deg); }
+  .ts-stack.n1 .ts-pack { left: calc(50% - 19px); transform: rotate(-4deg); }
+  .ts-plat:hover .ts-stack.n2 .ts-pack:nth-child(1) { transform: rotate(-16deg) translateY(-3px); }
+  .ts-plat:hover .ts-stack.n2 .ts-pack:nth-child(2) { transform: rotate(15deg) translateY(-3px); }
+  .ts-plat:hover .ts-stack.n1 .ts-pack { transform: rotate(-8deg) translateY(-3px); }
+  .ts-stack.icons { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 30px; }
+  @keyframes tsSheen { from { transform: translateX(-60%); } to { transform: translateX(60%); } }
+  /* 🔁 The Platinum Punch Card */
+  .ppc { position: relative; margin-top: 8px; padding: 7px 10px; border-radius: 8px; background: #fffdf4; border: 1.5px dashed #d9c79c; }
+  .pc-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .pc-top b { font: bold 12.5px Georgia, serif; }
+  .pc-top span { font: bold 10px "Courier New", monospace; color: #8a2a17; letter-spacing: .5px; white-space: nowrap; }
+  .pc-holes { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 4px; }
+  .pc-holes i { width: 15px; height: 15px; border-radius: 50%; background: #efe6cf; box-shadow: inset 0 1px 2px rgba(0,0,0,.28); position: relative; }
+  .pc-holes i.on { background: #e2a91f; box-shadow: inset 0 1px 2px rgba(0,0,0,.35); }
+  .pc-holes i.new { animation: pcPop .4s ease-out; }
+  .pc-holes i.on::after { content: "★"; position: absolute; inset: 0; color: #fff; font: 9px/15px sans-serif; text-align: center; }
+  @keyframes pcPop { 0% { transform: scale(.4); } 70% { transform: scale(1.2); } }
+  .pc-meter { margin: 7px 0 5px; }
+  .ppc small { font-size: 11px; color: var(--muted); }
+  .pc-bot { display: flex; justify-content: space-between; align-items: center; }
+  .ppc.ready .pc-holes { opacity: .6; }
+  .pc-go { border: 0; background: none; padding: 0; font: inherit; font-size: 12.5px; font-weight: bold; color: #3a6db0; text-decoration: underline; cursor: pointer; }
+  .pc-go:hover { color: #24508a; }
+  .pc-stamp { position: absolute; left: 44%; top: 50%; transform: translate(-50%, -50%) rotate(-10deg); pointer-events: none; font: 900 14px Impact, "Arial Black", sans-serif;
+    color: #2e7d4a; border: 2px solid #2e7d4a; border-radius: 3px; padding: 0 6px; letter-spacing: 1px; background: rgba(255,253,244,.75); }
+  .pc-stamp.thump { animation: pcThump .45s cubic-bezier(.3,1.6,.5,1) both; }
+  @keyframes pcThump { 0% { transform: translate(-50%, -50%) rotate(-10deg) scale(2.4); opacity: 0; } 100% { transform: translate(-50%, -50%) rotate(-10deg) scale(1); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .pc-holes i.new, .pc-stamp.thump { animation: none; } }
+  /* someone else's card: a slim row of what they're owed */
+  .ts-mini { display: flex; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 2px dotted #e2d4b4; }
+  .ts-chip { flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; height: 32px; border-radius: 9px; font-size: 13px; min-width: 0; white-space: nowrap; }
+  .ts-chip.gold { background: linear-gradient(160deg, #fff6d6, #fde9b0); box-shadow: inset 0 0 0 1px #f1d68c; }
+  .ts-chip.plat { background: linear-gradient(160deg, #eef4fb, #dbe7f6); box-shadow: inset 0 0 0 1px #c7d8ee; }
+  .ts-chip .ic { font-size: 17px; line-height: 1; }
+  .ts-chip b { font-size: 16px; }
+  .ts-chip small { color: var(--muted); font-size: 11px; }
+  .ts-chip em { font-style: normal; font-size: 11px; font-weight: bold; color: #3a6db0; margin-left: 2px; }
+  /* 📦 Pick a pack to rip */
+  .pp-modal { background: radial-gradient(circle at 50% 40%, rgba(60,40,90,.85), rgba(15,10,25,.95)); align-items: center; z-index: 94; }
+  .pp-box { text-align: center; color: #fff; padding: 10px; }
+  .pp-box h2 { color: #fff; margin: 0 0 4px; text-shadow: 0 2px 8px rgba(0,0,0,.5); }
+  .pp-sub { margin: 0 0 22px; color: #e6dcff; }
+  .pp-choices { display: flex; gap: 32px; justify-content: center; flex-wrap: wrap; }
+  .pp-choice { border: 0; background: none; color: #fff; padding: 0; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 10px;
+    transition: opacity .3s, transform .3s; }
+  .pp-choice:focus-visible { outline: 3px solid var(--gold); outline-offset: 6px; border-radius: 8px; }
+  .pp-pack { position: relative; width: 150px; height: 228px; border-radius: 6px; overflow: hidden; box-shadow: 0 16px 30px rgba(0,0,0,.5);
+    transition: transform .25s, box-shadow .25s; animation: ripBob 2.6s ease-in-out infinite; }
+  .pp-choice:nth-child(2) .pp-pack { animation-delay: -1.3s; }
+  .pp-choice:hover .pp-pack, .pp-choice:focus-visible .pp-pack { transform: translateY(-10px) scale(1.04); animation-play-state: paused;
+    box-shadow: 0 0 0 3px #ffd76a, 0 0 34px 8px rgba(255,215,106,.55), 0 16px 30px rgba(0,0,0,.5); }
+  .pp-pack.pk { background: linear-gradient(135deg, #ffcb05, #e3350d 50%, #ffcb05 74%, #3b4cca); }
+  .pp-pack.mtg { background: linear-gradient(135deg, #3a2766, #7a4bb8 50%, #3a2766 74%, #c49a3a); }
+  .pp-pack::before, .pp-pack::after { content: ""; position: absolute; left: 0; right: 0; height: 10px; z-index: 2; background: repeating-linear-gradient(90deg, rgba(255,255,255,.6) 0 5px, transparent 5px 10px); }
+  .pp-pack::before { top: 0; } .pp-pack::after { bottom: 0; }
+  .pp-pack .sh { position: absolute; inset: -40%; background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.55) 50%, transparent 60%); animation: ripShine 3.2s ease-in-out infinite; }
+  .pp-pack .lab { position: absolute; inset: 26px 12px 20px; border: 2px solid rgba(255,255,255,.6); border-radius: 9px; background: rgba(0,0,0,.18);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-shadow: 0 2px 4px rgba(0,0,0,.45); }
+  .pp-pack .ic { font-size: 50px; line-height: 1; }
+  .pp-pack .nm { font: 900 17px/1 Impact, "Arial Black", sans-serif; text-transform: uppercase; letter-spacing: 1px; }
+  .pp-pack .ed { font-size: 10px; font-weight: bold; text-transform: uppercase; letter-spacing: 1.5px; }
+  .pp-choice .cl { font-weight: bold; }
+  .pp-choice .cl small { display: block; font-weight: normal; color: #d6ccef; font-size: 12px; margin-top: 2px; }
+  .pp-choices.picked .pp-choice:not(.chosen) { opacity: 0; transform: scale(.85); pointer-events: none; }
+  .pp-choice.chosen .pp-pack { animation: ripShake .35s; }
+  .pp-cancel { margin-top: 22px; border: 1px solid rgba(255,255,255,.45); border-radius: 9px; padding: 8px 16px; background: none; color: #fff; font: inherit; cursor: pointer; }
+  @media (max-width: 520px) { .pp-choices { gap: 18px; } .pp-pack { width: 128px; height: 196px; } .pp-pack .ic { font-size: 40px; } }
+  @media (prefers-reduced-motion: reduce) { .ts-pack i, .pp-pack, .pp-pack .sh { animation: none; } }
   .results { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-top: 12px; max-height: 520px; overflow: auto; }
   .result { border: none; background: none; padding: 0; cursor: pointer; text-align: center; font: inherit; font-size: 11px; color: var(--ink); }
   .result img { width: 100%; border-radius: 5px; display: block; box-shadow: 0 2px 4px rgba(0,0,0,.2); transition: transform .12s; aspect-ratio: 63 / 88; object-fit: cover; background: #eee3c9; }
@@ -982,6 +1081,30 @@
   .pulled .price, .pulled .vtag { z-index: 3; }
   .pulled .vtag { position: absolute; top: 6px; right: -6px; background: #5b3a8c; color: #fff; font-weight: bold; padding: 2px 8px; border-radius: 10px;
     font-size: 11px; letter-spacing: .3px; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+  /* 🔥 Hot Take of the Day */
+  .hot-q { font: 800 19px/1.25 Georgia, serif; margin: 4px 0 2px; }
+  .hot-by { font-size: 12px; color: var(--muted); }
+  .hot-opts { display: grid; gap: 7px; margin-top: 12px; }
+  .hot-opt { text-align: left; padding: 9px 12px; border-radius: 9px; border: 2px solid #e0cfa8; background: #fffdf6; font: inherit; font-weight: bold; cursor: pointer; color: var(--ink); }
+  .hot-opt:hover:not(:disabled) { border-color: #e07b39; background: #fff5ea; }
+  .hot-opt.mine { border-color: #e07b39; background: #ffe9d6; }
+  .hot-opt:disabled { cursor: default; opacity: .7; }
+  .hot-bar { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-radius: 9px; background: #f3ecdc; overflow: hidden; font-size: 14px; }
+  .hot-bar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: #f2c99a; transition: width .8s ease-out; }
+  .hot-bar.win .fill { background: #f0a45c; }
+  .hot-bar .lab, .hot-bar b { position: relative; }
+  .hot-bar small { color: var(--muted); font-weight: normal; }
+  .hot-foot { margin-top: 10px; font-size: 13px; color: var(--muted); }
+  .hot-ask-btn { margin-top: 10px; padding: 0; border: 0; background: none; color: #a0522d; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
+  .hot-ask { display: grid; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px dashed #e0cfa8; }
+  .hot-ask input, .hot-ask select { font: inherit; font-size: 14px; padding: 6px 8px; border: 1px solid #d8c9a8; border-radius: 6px; }
+  .hot-ask-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .hot-ask-row select { flex: 1; min-width: 160px; }
+  /* 🐭 Mouse Catchers: the office total */
+  .mice-big { display: flex; align-items: baseline; justify-content: center; gap: 10px; flex-wrap: wrap; }
+  .mice-big b { font: 900 48px/1 Impact, "Arial Black", sans-serif; }
+  .mice-big span { font-weight: bold; color: var(--muted); }
+  .mice-quip { margin: 6px 0 0; text-align: center; color: var(--muted); }
   /* 🔔 Your Achievements (profile, private) */
   .achv-log { list-style: none; margin: 0; padding: 0; max-height: 440px; overflow-y: auto; }
   .achv-log li { display: flex; align-items: center; gap: 12px; padding: 8px 4px; border-bottom: 1px dashed rgba(120,90,40,.2); }
@@ -1783,6 +1906,26 @@
   @keyframes mouseRun { 0% { left: -50px; } 40% { left: 38vw; } 48% { left: 40vw; } 100% { left: calc(100vw + 20px); } }
   @keyframes mouseRunR { 0% { right: -50px; } 40% { right: 38vw; } 48% { right: 40vw; } 100% { right: calc(100vw + 20px); } }
   #officeMouse.caught { animation-play-state: paused; }
+  /* 🏆 the rare mice: faster, no sniffing stop, sparkles behind */
+  #officeMouse.rare .m-nose { animation: none; }
+  #officeMouse.rare .m-leg.m-a, #officeMouse.rare .m-leg.m-b, #officeMouse.rare .m-body { animation-duration: .09s; }
+  #officeMouse.gold.ltr { animation: mouseDash 3.2s cubic-bezier(.3,.1,.7,.9) forwards; }
+  #officeMouse.gold.rtl { animation: mouseDashR 3.2s cubic-bezier(.3,.1,.7,.9) forwards; }
+  #officeMouse.plat.ltr { animation: mouseDash 2.4s cubic-bezier(.4,0,.6,1) forwards; }
+  #officeMouse.plat.rtl { animation: mouseDashR 2.4s cubic-bezier(.4,0,.6,1) forwards; }
+  #officeMouse.caught.rare { animation-play-state: paused; }
+  @keyframes mouseDash { 0% { left: -50px; } 100% { left: calc(100vw + 20px); } }
+  @keyframes mouseDashR { 0% { right: -50px; } 100% { right: calc(100vw + 20px); } }
+  #officeMouse.gold .m-svg { filter: drop-shadow(0 0 6px rgba(255,210,80,.9)) drop-shadow(0 3px 2px rgba(0,0,0,.25)); }
+  #officeMouse.plat .m-svg { filter: drop-shadow(0 0 7px rgba(150,205,255,.95)) drop-shadow(0 0 2px #fff) drop-shadow(0 3px 2px rgba(0,0,0,.25)); }
+  #officeMouse.gold .m-snap { color: #d99a12; font-size: 22px; }
+  #officeMouse.plat .m-snap { color: #3f8fcc; font-size: 22px; }
+  #officeMouse.caught.rare .m-svg { animation: mHop .55s ease-out both; }
+  .m-spark { position: fixed; bottom: 14px; z-index: 123; pointer-events: none; font-size: 14px; animation: mSpark .9s ease-out forwards; }
+  @keyframes mSpark { from { opacity: 1; transform: translateY(0) scale(1); } to { opacity: 0; transform: translateY(-26px) scale(.4) rotate(90deg); } }
+  .m-burst { position: fixed; z-index: 125; pointer-events: none; font-size: 22px; animation: mBurst .9s ease-out forwards; }
+  @keyframes mBurst { from { opacity: 1; transform: translate(0,0) scale(1); } to { opacity: 0; transform: translate(var(--x),var(--y)) scale(.6); } }
+  @media (prefers-reduced-motion: reduce) { .m-spark, .m-burst { display: none; } }
   /* do not click */
   .dnc { background: none; border: 0; color: inherit; opacity: .25; font: 11px system-ui, sans-serif; cursor: pointer; margin-left: 4px; }
   .dnc:hover { opacity: .55; }
@@ -2008,7 +2151,9 @@
   .ib-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; font-size: 14px; }
   .ib-row label[hidden] { display: none; }
   .ib-tabs { margin: 0 0 12px; }
-  .ib-list { display: grid; gap: 10px; }
+  .ib-list { display: grid; gap: 10px; position: relative; }
+  .ib-list.ib-scroll { overflow-y: auto; padding-right: 6px; overscroll-behavior: contain; }
+  .ib-more { text-align: center; font-size: 12px; color: var(--muted); margin-top: 6px; }
   .ib-item { border: 1px solid #eadfca; border-left: 5px solid #e0b94a; border-radius: 8px; padding: 10px 12px; background: #fffdf6; }
   .ib-item.done { opacity: .55; border-left-color: #7bb88f; }
   .ib-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
@@ -2227,6 +2372,22 @@
     <ul class="away-list" id="awayList"></ul>
     <p class="note" id="awayMore"></p>
     <div class="away-btns"><button class="btn ghost" type="button" id="awayFeed">📜 See the full feed</button><button class="btn green" type="button" id="awayOk">Got it</button></div>
+  </div>
+</div>
+<!-- 📦 pick a pack to rip -->
+<div class="modal pp-modal" id="packPick" hidden>
+  <div class="pp-box" role="dialog" aria-labelledby="ppTitle">
+    <h2 id="ppTitle">📦 Pick a pack to rip</h2>
+    <p class="pp-sub" id="ppSub"></p>
+    <div class="pp-choices" id="ppChoices">
+      <button type="button" class="pp-choice" data-kind="pokemon"><span class="pp-pack pk"><span class="sh"></span>
+        <span class="lab"><span class="ic">⚡</span><span class="nm">Office<br>Booster</span><span class="ed">Pokémon edition</span></span></span>
+        <span class="cl">Pokémon<small>10 cards</small></span></button>
+      <button type="button" class="pp-choice" data-kind="mtg"><span class="pp-pack mtg"><span class="sh"></span>
+        <span class="lab"><span class="ic">🧙</span><span class="nm">Office<br>Booster</span><span class="ed">Magic edition</span></span></span>
+        <span class="cl">Magic<small>13 cards</small></span></button>
+    </div>
+    <button type="button" class="pp-cancel" id="ppCancel">Not now</button>
   </div>
 </div>
 <!-- 🍻 the Beer Roulette -->
@@ -2612,13 +2773,16 @@
         <div class="h2h-out" id="h2hOut"></div>
       </div>
     </div>
+    <div class="card" style="margin-top:22px">
+      <h2>🐭 Mouse Catchers</h2>
+      <div id="miceBoard"></div>
+    </div>
 
     <h3 class="section-title">🎪 Fun Corner</h3>
     <div class="fun">
-      <div class="card">
-        <h2>☕ Who's Buying Coffee?</h2>
-        <div class="big-result" id="coffeeOut">?</div>
-        <button class="btn red" id="coffeeBtn">Spin the wheel of fate</button>
+      <div class="card hot-card">
+        <h2>🔥 Hot Take of the Day</h2>
+        <div id="hotBox"><div class="empty-state">Loading…</div></div>
       </div>
       <div class="card">
         <h2>🙅 Excuse Generator</h2>
@@ -2782,10 +2946,10 @@
 
   const KEY = "employee-appreciation-zone-v1";
   // Must match SCRIPT_VERSION in google-apps-script/Code.gs. If it doesn't, admins see a warning to redeploy.
-  const SCRIPT_VERSION = "2026-12-17-achv";
+  const SCRIPT_VERSION = "2026-12-17-mousestars";
   // every game the admin can turn on and off (defined up here: the saved board is read before the rest of the page runs)
   var ALL_GAMES = ["catcher", "word", "dive", "typing", "mines", "snake", "whack", "dodger", "chess", "bs", "race", "ttt", "c4", "rps"];
-  const PAGE_BUILD = "20261217-123754"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
+  const PAGE_BUILD = "20261218-032845"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
 
   // ===== Shared update logic (identical copy in index.html and google-apps-script/Code.gs) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -2881,7 +3045,9 @@
     for (i = 0; i < BEERS.length; i++) { x -= BEER_ODDS[BEERS[i][2]]; if (x < 0) return BEERS[i][0]; }
     return BEERS[0][0];
   }
-  function beerPrize(r) { return /\b(beers?|ales?|lagers?|brews?|ipas?|stouts?|pilsners?|porters?)\b/i.test(String(r && r.gold && r.gold.name || "")); }
+  // 🎰 / 📦 The admin turns these on or off under ⚙️ Site Features (both start on), whatever the prizes are called.
+  function rouletteOn(s) { return !(s && s.settings && s.settings.beerOff); }
+  function packsOn(s) { return !(s && s.settings && s.settings.packsOff); }
   // ---------- Sticky note (admin-configurable; starts as the Archie's Armor fundraiser) ----------
   var PROMO_COLORS = ["theme", "pink", "yellow", "blue", "green", "orange", "purple", "white"]; // "theme" follows the site theme
   function defaultPromo() {
@@ -2904,7 +3070,7 @@
   // Points earned per calendar month (gold = 1, platinum = the trade price), for Employee of the Month. Keeps the last 3 months.
   // 🥚 Easter eggs people can find (the admin's profile lists them and who found each)
   var EGG_KEYS = ["konami", "stapler", "banner", "raise", "coin", "pin", "peel", "mouse", "dnc", "late", "friday", "monday", "april",
-    "owl", "procrastinator", "typo", "slap", "coffee", "pizza", "hi5", "lights"];
+    "owl", "procrastinator", "typo", "slap", "coffee", "pizza", "hi5", "lights", "goldmouse", "platmouse"];
   function monthKey(t) { var d = new Date(t || Date.now()); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2); }
   function tallyMonth(s, id, pts) {
     var M = s.settings.months && typeof s.settings.months === "object" ? s.settings.months : {}, k = monthKey();
@@ -3050,6 +3216,7 @@
         s.employees = s.employees.filter(function (x) { return x.id !== op.id; });
         if (s.settings.beerWall) delete s.settings.beerWall[op.id];
         if (s.settings.beerLast) delete s.settings.beerLast[op.id];
+        if (s.settings.mice) delete s.settings.mice[op.id];
         if (s.settings.rips) s.settings.rips = s.settings.rips.filter(function (r) { return r.emp !== op.id; });
         s.matches = s.matches.filter(function (m) { return m.w.concat(m.l).indexOf(op.id) < 0; });
         s.pulls = s.pulls.filter(function (p) { return p.emp !== op.id; });
@@ -3067,7 +3234,7 @@
         if (e && e.gold >= R.gold.cost) {
           e.gold -= R.gold.cost; e.beersClaimed++;
           // 🍻 The server spins the Beer Roulette (op.spin); the page only plays the spin and shows where it landed.
-          if (op.spin && beerPrize(R)) {
+          if (op.spin && rouletteOn(s)) {
             var bk = beerFor(op.spin.seed), bw = s.settings.beerWall = s.settings.beerWall || {}, mineB = bw[e.id] = bw[e.id] || {};
             mineB[bk] = (mineB[bk] || 0) + 1;
             (s.settings.beerLast = s.settings.beerLast || {})[e.id] = { id: str(op.spin.id, 16), k: bk, t: Number(op.spin.t) || Date.now(), n: mineB[bk] };
@@ -3085,7 +3252,7 @@
           // 📦 A Pokémon or Magic pack prize also comes as a digital pack to rip open on the site.
           // The server rolls the pack (op.rip); the page only shows what's inside.
           var pz = R.plat[op.kind === "mtg" ? 1 : 0], rp = op.rip;
-          if (rp && pz && (op.kind === "mtg" ? /magic|mtg|gathering/i : /pok[eé]mon/i).test(pz.name))
+          if (rp && pz && packsOn(s))
             s.settings.rips = [{ id: str(rp.id, 16), emp: e.id, kind: op.kind === "mtg" ? "mtg" : "pokemon", seed: Math.floor(Number(rp.seed) || 0) % 4294967296,
               t: Number(rp.t) || Date.now() }].concat(s.settings.rips || []).slice(0, 40);
         }
@@ -3128,6 +3295,28 @@
         s.settings.shouts = list.slice(0, 80);
         break;
       }
+      case "mouse": { // 🐭 one more mouse caught (the server stamps the time; one per 45 seconds at most, like the real ones)
+        e = find(String(op.id));
+        if (!e) break;
+        var MC = s.settings.mice && typeof s.settings.mice === "object" ? s.settings.mice : {}, mm = MC[e.id] || { n: 0, t: 0 }, mt = Number(op.t) || Date.now();
+        if (mt - (Number(mm.t) || 0) < 45000) break;
+        var nm = { n: (Number(mm.n) || 0) + 1, t: mt, g: Number(mm.g) || 0, gt: Number(mm.gt) || 0, p: Number(mm.p) || 0, pt: Number(mm.pt) || 0 };
+        // 🏆 rare ones pay out: a golden mouse is a gold star (once every other day), a platinum one a platinum star (once a week)
+        var rare = op.kind === "plat" && mt - nm.pt >= 6.5 * 864e5 ? "plat" : op.kind === "gold" && mt - nm.gt >= 44 * 36e5 ? "gold" : "";
+        if (rare) {
+          if (rare === "plat") { nm.p++; nm.pt = mt; e.plat++; } else { nm.g++; nm.gt = mt; e.gold++; tallyMonth(s, e.id, 1); }
+          var ever = 1;
+          for (var mk in MC) if (mk !== e.id && MC[mk]) ever += Number(MC[mk][rare === "plat" ? "p" : "g"]) || 0;
+          ever += rare === "plat" ? nm.p - 1 : nm.g - 1;
+          var ord = ever + (ever % 100 > 10 && ever % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][ever % 10] || "th");
+          s.feed.unshift({ t: mt, by: e.name, msg: rare === "plat"
+            ? "💎 " + e.name + " caught the PLATINUM MOUSE and earned a platinum star! " + (ever === 1 ? "The first one ever. Nobody believed it was real." : "Only the " + ord + " one ever.")
+            : "🏆 " + e.name + " caught the Golden Mouse and earned a gold star! " + (ever === 1 ? "The first one ever." : "That's the " + ord + " one around the office.") });
+        }
+        MC[e.id] = nm;
+        s.settings.mice = MC;
+        break;
+      }
       case "foundEgg": { // 🥚 who found which secret, and when (the server fills in who)
         var ek = String(op.key || ""), EG = s.settings.eggs && typeof s.settings.eggs === "object" ? s.settings.eggs : {};
         if (EGG_KEYS.indexOf(ek) >= 0 && find(String(op.who))) {
@@ -3165,6 +3354,12 @@
         break;
       case "setPromo":
         s.settings.promo = cleanPromo(op.promo);
+        break;
+      case "setPacksOn": // 📦 digital packs with the platinum prizes
+        s.settings.packsOff = op.on === false;
+        break;
+      case "setRouletteOn": // 🎰 the Beer Roulette and Beer Walls with the gold prize
+        s.settings.beerOff = op.on === false;
         break;
       case "setBeerNames": // 🍺 the admin picks made-up office beers or real ones for the Beer Roulette
         s.settings.beerNames = op.real === true ? "real" : "office";
@@ -3393,11 +3588,14 @@
           if (n.settings && n.settings.awayOff === true) s.settings.awayOff = true;
           if (n.settings && n.settings.betsOff === true) s.settings.betsOff = true;
           if (n.settings && n.settings.beerNames === "real") s.settings.beerNames = "real";
+          if (n.settings && n.settings.packsOff === true) s.settings.packsOff = true;
+          if (n.settings && n.settings.beerOff === true) s.settings.beerOff = true;
           if (n.settings && Array.isArray(n.settings.bets)) s.settings.bets = n.settings.bets;
           if (n.settings && Array.isArray(n.settings.fixes)) s.settings.fixes = n.settings.fixes;
           if (n.settings && Array.isArray(n.settings.rips)) s.settings.rips = n.settings.rips.slice(0, 40);
           if (n.settings && n.settings.beerWall && typeof n.settings.beerWall === "object") s.settings.beerWall = n.settings.beerWall;
           if (n.settings && n.settings.beerLast && typeof n.settings.beerLast === "object") s.settings.beerLast = n.settings.beerLast;
+          if (n.settings && n.settings.mice && typeof n.settings.mice === "object") s.settings.mice = n.settings.mice;
           if (n.settings && n.settings.adminStars === true) s.settings.adminStars = true;
         }
         break;
@@ -4334,8 +4532,7 @@
         <div class="stars">${starRow(e.gold, "g", "★")}</div>
         <div class="row" style="margin-bottom:2px"><small>${toward}/${RW().gold.cost} toward next ${esc(RW().gold.name)}</small></div>
         <div class="meter"><div style="width:${(toward / RW().gold.cost) * 100}%"></div></div>
-        <button class="btn plat trade" data-act="trade" ${e.gold >= RW().trade ? "" : "disabled"}
-          title="Trade ${RW().trade} gold stars for 1 platinum star">🔁 Trade ${RW().trade} ⭐ for 1 ${PSTAR}${e.gold >= RW().trade ? "" : ` (${RW().trade - e.gold} more)`}</button>
+        ${canRedeem(e.id) ? tradeBar(e) : ""}
 
         <div class="row" style="margin-top:14px">
           <span class="label">Platinum Stars</span>
@@ -4347,22 +4544,7 @@
         </div>
         <div class="stars">${starRow(e.plat, "p", "★")}</div>
 
-        <div class="rewards">
-          <div class="reward">
-            <div class="big">${esc(RW().gold.icon)} ${beers}</div>
-            <small>${esc(many(beers, RW().gold.name))} owed</small>
-            ${canRedeem(e.id) ? `<button class="btn gold" data-act="beer" ${beers ? "" : "disabled"}>${boozy() ? "Pour one" : "Claim one"}</button>` : ""}
-          </div>
-          <div class="reward packs">
-            <div class="big">${PSTAR} ${e.plat}</div>
-            <small>platinum prize${e.plat === 1 ? "" : "s"} owed</small>
-            <div class="pack-btns">
-              ${!canRedeem(e.id) ? "" : RW().plat.map((p, k) => p ? `<button class="btn ${k ? "mtg" : "plat"}" data-act="${k ? "mtgpack" : "pack"}" ${e.plat ? "" : "disabled"}
-                title="Redeem 1 platinum star for ${esc(aOrAn(p.name))}">${esc(p.icon)} ${esc(p.name)}</button>` : "").join("")}
-              ${canRedeem(e.id) && ripsOf(e.id).length ? `<button class="btn green" data-act="rip" title="Rip open the digital pack you already redeemed">📦 Open ${ripsOf(e.id).length > 1 ? ripsOf(e.id).length + " packs" : "your pack"}</button>` : ""}
-            </div>
-          </div>
-        </div>
+        ${trophyShelf(e, beers)}
         <div class="claimed">Lifetime: ${e.beersClaimed} ${esc(many(e.beersClaimed, RW().gold.name))} · ${RW().plat.map((p, k) => p ? `${k ? e.mtgPacksClaimed : e.packsClaimed} ${esc(p.icon)}` : "").filter(Boolean).join(" + ")} platinum prizes</div>
       </div>`;
     }).join("");
@@ -4472,7 +4654,7 @@
     const id = e.id;
 
     if (/^(gold|plat)[+-]$/.test(act) && starLock(id)) { toast(starLock(id)); return; }
-    if (["beer", "pack", "mtgpack", "rip"].includes(act) && !canRedeem(id)) { toast("Only they can claim their own rewards."); return; }
+    if (["beer", "pack", "mtgpack", "rip", "packpick", "trade"].includes(act) && !canRedeem(id)) { toast("Only they can claim their own rewards."); return; }
     if (act === "edit" && !canEditPerson(id)) { toast("You can only edit your own name and title."); return; }
     if (act === "gold+") {
       log(`⭐ ${e.name} earned a gold star ${pick(goldQuips)}.`);
@@ -4495,7 +4677,7 @@
     } else if (act === "beer") {
       if (e.gold >= RW().gold.cost) {
         const g = RW().gold;
-        if (beerPrize(RW())) { // 🎰 the server spins; the page plays the spin when the answer comes back
+        if (rouletteOn(state)) { // 🎰 the server spins; the page plays the spin when the answer comes back
           beerWanted = { emp: id, prev: ((state.settings.beerLast || {})[id] || {}).id || "", at: Date.now() };
           toast("🎰 Spinning the Beer Roulette…");
           commit({ op: "redeemBeer", id, spin: API_URL ? undefined : { id: "bs" + Math.random().toString(36).slice(2, 12), seed: Math.floor(Math.random() * 4294967296), t: Date.now() } });
@@ -4506,33 +4688,10 @@
         confetti([g.icon, "🎉"]);
         commit({ op: "redeemBeer", id });
       }
-    } else if (act === "pack") {
-      if (e.plat > 0) {
-        const p = RW().plat[0];
-        if (ripPrize("pokemon")) {
-          log(`📦 ${e.name} cashed in a platinum star for ${aOrAn(p.name)}. Ripping it open…`);
-          toast("📦 Grabbing a fresh pack…"); ripWanted = Date.now();
-        } else {
-          log(`${p.icon} ${e.name} cashed in a platinum star for ${aOrAn(p.name)}!`);
-          toast(`${p.icon} Enjoy, ${e.name}!`);
-        }
-        confetti([p.icon, "💠", "✨"]);
-        commit({ op: "redeemPack", id, kind: "pokemon", rip: API_URL ? undefined : localRip() });
-      }
-    } else if (act === "mtgpack") {
-      if (e.plat > 0) {
-        const p = RW().plat[1];
-        if (!p) return;
-        if (ripPrize("mtg")) {
-          log(`📦 ${e.name} cashed in a platinum star for ${aOrAn(p.name)}. Cracking it open…`);
-          toast("📦 Grabbing a fresh pack…"); ripWanted = Date.now();
-        } else {
-          log(`${p.icon} ${e.name} cashed in a platinum star for ${aOrAn(p.name)}!`);
-          toast(`${p.icon} Enjoy, ${e.name}!`);
-        }
-        confetti([p.icon, "💠", "✨"]);
-        commit({ op: "redeemPack", id, kind: "mtg", rip: API_URL ? undefined : localRip() });
-      }
+    } else if (act === "pack" || act === "mtgpack") {
+      redeemPackFor(id, act === "mtgpack" ? "mtg" : "pokemon");
+    } else if (act === "packpick") {
+      openPackPick(id);
     } else if (act === "rip") {
       const r = ripsOf(id)[0];
       if (r) openRip(r);
@@ -4842,6 +5001,7 @@
     document.querySelectorAll("#drawerNav [data-tab]").forEach(x => x.classList.toggle("active", x.dataset.tab === tab));
     document.querySelectorAll("section.panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + tab));
     renderGameCap(); // the * game-star footnote shows on the Games tab only
+    if (tab === "stats" && (!hot || Date.now() - hotLoaded > 60000)) loadHot();
     $("#appbarTitle").textContent = tab === "profile" ? "⚙️ Your profile" : (TAB_LABELS.find(t => t[0] === tab) || [, ""])[1];
     if (tab === "games") { renderArcade(); arcadeCall({ cmd: "list" }); if (me && me.id !== "admin") soloCall({ cmd: "boards" }); }
     if (tab === "profile") { renderProfile(); if (API_URL && me && me.id !== "admin") arcadeCall({ cmd: "list" }); }
@@ -5198,7 +5358,8 @@
           <div class="pf-line">${e.gold % R.gold.cost}/${R.gold.cost} toward ${yourL} next ${esc(R.gold.icon)} ${esc(R.gold.name)}</div>
           <div class="pf-line pf-life"><b>Lifetime</b>
             <span>${esc(R.gold.icon)} ${e.beersClaimed} ${esc(many(e.beersClaimed, R.gold.name))} claimed</span>
-            <span>${PSTAR} ${plural(e.packsClaimed + e.mtgPacksClaimed, "platinum prize")} claimed</span></div>
+            <span>${PSTAR} ${plural(e.packsClaimed + e.mtgPacksClaimed, "platinum prize")} claimed</span>
+            <span>🐭 ${miceCount(e.id)} ${miceCount(e.id) === 1 ? "mouse" : "mice"} caught${me && me.id === e.id ? miceTypes(e.id) : ""}</span></div>
         </div>
         <div class="card pf-card"><h3>🏓 Ping Pong</h3>
           <div class="pf-stats"><div><b>${pong.singles[0]}–${pong.singles[1]}</b><small>singles</small></div><div><b>${pong.doubles[0]}–${pong.doubles[1]}</b><small>doubles</small></div>
@@ -5612,25 +5773,97 @@
   $("#h2hB").addEventListener("change", renderH2H);
 
   // Fun corner
-  $("#coffeeBtn").addEventListener("click", () => {
-    const E = state.employees;
-    if (!E.length) { toast("Nobody works here yet. Coffee is on the house."); return; }
-    const out = $("#coffeeOut"), btn = $("#coffeeBtn");
-    btn.disabled = true; out.classList.add("spinning");
-    let i = 0, delay = 50;
-    const winner = pick(E);
-    (function tick() {
-      out.textContent = E[i++ % E.length].name;
-      delay *= 1.12;
-      if (delay < 380) setTimeout(tick, delay);
-      else {
-        out.textContent = `☕ ${winner.name}!`;
-        out.classList.remove("spinning"); btn.disabled = false;
-        confetti(["☕", "💸"]);
-        toast(`${winner.name} is buying. The wheel has spoken.`);
-      }
-    })();
+  // ---------- 🔥 Hot Take of the Day ----------
+  // The question and your own vote come from the server; everyone's results stay secret there until 5:00 PM.
+  let hot = null, hotBusy = false, hotTimer = 0, hotAsk = false, hotLoaded = 0;
+  async function loadHot(extra) {
+    if (!API_URL || !token || hotBusy) return;
+    hotBusy = true;
+    try {
+      const res = await api({ type: "hot", cmd: "get", ...(extra || {}) });
+      if (res.error === "bad request" || (!res.q && !res.error)) hotMsg("The Hot Take needs the latest server. Deploy it, then refresh.");
+      else if (res.error) { if (hot) { renderHot(); toast(res.error); } else hotMsg(res.error); }
+      else { hot = res; hotLoaded = Date.now(); renderHot(); }
+    } catch (e) { if (!hot) hotMsg("Can't reach the server right now."); }
+    finally { hotBusy = false; }
+    clearTimeout(hotTimer);
+    if (hot && !hot.closed && hot.msLeft > 0) hotTimer = setTimeout(() => loadHot(), Math.min(hot.msLeft, 2147483000) + 3000 + Math.random() * 5000); // results at 5
+  }
+  const hotMsg = (m) => { const b = $("#hotBox"); if (b) b.innerHTML = `<div class="empty-state">${esc(m)}</div>`; };
+  function renderHot() {
+    const box = $("#hotBox"); if (!box || !hot) return;
+    const h = hot, total = h.counts ? h.counts.reduce((a, b) => a + b, 0) : h.n;
+    let body = `<div class="hot-q">${esc(h.q)}</div>${h.custom && h.by ? `<div class="hot-by">📝 Asked by ${esc(h.by)}</div>` : ""}`;
+    if (!h.closed) {
+      body += `<div class="hot-opts">${h.o.map((o, i) => `<button type="button" class="hot-opt ${h.mine === i ? "mine" : ""}" data-hot="${i}" ${me && me.id === "admin" ? "disabled" : ""}>${h.mine === i ? "✓ " : ""}${esc(o)}</button>`).join("")}</div>
+        <div class="hot-foot">👥 ${plural(h.n, "vote")} so far · results at 5:00 PM${h.mine != null ? " · you can change your vote until then" : ""}</div>`;
+    } else if (!total) {
+      body += `<div class="hot-foot" style="margin-top:12px">Nobody voted. The office has no opinions, apparently.${h.weekend ? " New hot take Monday." : ""}</div>`;
+    } else {
+      const best = Math.max(...h.counts);
+      body += `<div class="hot-opts">${h.o.map((o, i) => { const pct = Math.round(h.counts[i] * 100 / total);
+        return `<div class="hot-bar ${h.counts[i] === best ? "win" : ""}"><span class="fill" style="width:${pct}%"></span><span class="lab">${h.counts[i] === best ? "🏆 " : ""}${esc(o)}${h.mine === i ? " <small>(you)</small>" : ""}</span><b>${pct}%</b></div>`; }).join("")}</div>
+        <div class="hot-foot">🔥 Results are in · ${plural(total, "vote")} · ${h.weekend ? "new hot take Monday" : "new hot take tomorrow"}</div>`;
+    }
+    if (h.canAsk) {
+      body += hotAsk ? `<form class="hot-ask" id="hotAskForm" autocomplete="off">
+          <input id="hotAskQ" maxlength="140" placeholder="Your question, e.g. Best lunch spot near the office?" required>
+          ${[0, 1, 2, 3].map(i => `<input class="hot-ask-o" maxlength="60" placeholder="Answer ${i + 1}${i > 1 ? " (optional)" : ""}" ${i < 2 ? "required" : ""}>`).join("")}
+          <div class="hot-ask-row"><select id="hotAskWhen">${!h.closed ? `<option value="today">Today (starts the votes over)</option>` : ""}<option value="next">Next workday (${esc(fmtDayShort(h.next ? h.next.day : ""))})</option></select>
+            <button type="button" class="btn ghost mini" data-hot="cancel">Cancel</button><button type="submit" class="btn green mini">Ask the office</button></div></form>`
+        : `<button type="button" class="hot-ask-btn" data-hot="ask">📝 Ask the office your own question${h.next && h.next.set ? " · next workday's is set ✓" : ""}</button>`;
+    }
+    if (box.innerHTML !== body) box.innerHTML = body;
+  }
+  const fmtDayShort = (d) => { const p = String(d).split("-"); return p.length === 3 ? new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) : ""; };
+  $("#hotBox").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-hot]"); if (!b || !hot) return;
+    const k = b.dataset.hot;
+    if (k === "ask") { hotAsk = true; renderHot(); const q = $("#hotAskQ"); if (q) q.focus(); return; }
+    if (k === "cancel") { hotAsk = false; renderHot(); return; }
+    const c = Number(k);
+    if (!(c >= 0) || hot.closed || hot.mine === c) return;
+    const was = hot.mine; hot.mine = c; if (was == null) hot.n++; renderHot(); // show it right away
+    api({ type: "hot", cmd: "vote", choice: c }).then(res => {
+      if (res && res.error) { toast(res.error); loadHot(); return; }
+      if (res && res.q) { hot = res; renderHot(); }
+      if (was == null) toast(pick(["🔥 Vote's in. Results at 5:00 PM.", "🔥 Bold. Results at 5:00 PM.", "🔥 Noted. The office will judge you at 5:00 PM."]));
+    }).catch(() => { toast("Can't reach the server. Try again."); loadHot(); });
   });
+  $("#hotBox").addEventListener("submit", (ev) => {
+    if (ev.target.id !== "hotAskForm") return;
+    ev.preventDefault();
+    const q = $("#hotAskQ").value, o = [...document.querySelectorAll(".hot-ask-o")].map(x => x.value.trim()).filter(Boolean), when = $("#hotAskWhen").value;
+    if (o.length < 2) { toast("Give at least two answers."); return; }
+    api({ type: "hot", cmd: "ask", q, o, when }).then(res => {
+      if (res.error) { toast(res.error); return; }
+      hot = res; hotAsk = false; renderHot();
+      toast(res.asked === res.day ? "📝 Your question is up. Results at 5:00 PM." : `📝 Your question goes up ${fmtDayShort(res.asked)}.`);
+    }).catch(() => toast("Can't reach the server. Try again."));
+  });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && hot && $("#panel-stats").classList.contains("active") && Date.now() - hotLoaded > 60000) loadHot(); });
+
+  // ---------- 🐭 Mouse Catchers (Stats tab) ----------
+  function miceCount(id) {
+    const m = ((state.settings.mice || {})[id] || {}).n || 0, egg = state.settings.eggs && state.settings.eggs.mouse && state.settings.eggs.mouse[id];
+    return Math.max(m, egg ? 1 : 0); // anyone who caught one before counting started has at least 1
+  }
+  const rareMice = (id) => { const m = (state.settings.mice || {})[id] || {}; return { g: Number(m.g) || 0, p: Number(m.p) || 0 }; };
+  function miceTypes(id) { // only on your own profile: what kinds they were (the golden and platinum ones are part of the total)
+    const r = rareMice(id), reg = Math.max(0, miceCount(id) - r.g - r.p);
+    if (!r.g && !r.p) return "";
+    return ` (${[reg ? `🐭 ${reg} regular` : "", r.g ? `🏆 ${r.g} golden` : "", r.p ? `💎 ${r.p} platinum` : ""].filter(Boolean).join(" · ")})`;
+  }
+  function renderMice() { // the office total (each person's own count is on their profile)
+    const box = $("#miceBoard"); if (!box) return;
+    const total = state.employees.reduce((a, e) => a + miceCount(e.id), 0);
+    const html = total
+      ? `<div class="mice-big"><b>${total}</b><span>${total === 1 ? "mouse" : "mice"} caught around the office</span></div>
+        <p class="mice-quip">${total >= 100 ? "🪤 At this point the mice have unionized." : total >= 50 ? "🪤 Facilities is now openly concerned." : total >= 10 ? "🪤 Facilities has been notified." : "🪤 Keep an eye on the floor."}</p>`
+      : `<div class="empty-state">No mice caught yet. They're out there. 🐭</div>`;
+    if (box.innerHTML !== html) box.innerHTML = html;
+  }
+
 
   // 🙅 Excuse Generator: a "sorry I can't make it" opener + a reason, mixed and matched
   const excuseStart = [
@@ -5905,6 +6138,97 @@
     pullSel = null; renderPullResults(); renderPick();
   });
 
+  // ---------- 🏆 The trophy shelf (prizes on each star card) ----------
+  // Left: the gold prize, with a ring that fills toward the next one. Right: platinum, with one "Open a pack" button
+  // that lets you pick Pokémon or Magic (when 📦 Digital packs is on), or the plain prize buttons when it's off.
+  const packKinds = () => [RW().plat[0] ? "pokemon" : "", RW().plat[1] ? "mtg" : ""].filter(Boolean);
+  function trophyShelf(e, beers) {
+    const G = RW().gold, cost = G.cost || 1, prog = e.gold % cost, mine = canRedeem(e.id);
+    const kinds = packKinds(), packs = packsOn(state) && kinds.length, waiting = ripsOf(e.id).length;
+    const miniPack = (k) => `<span class="ts-pack ${k === "mtg" ? "mtg" : "pk"}"><i></i><b>${k === "mtg" ? "🧙" : "⚡"}</b></span>`;
+    const platNote = packs
+      ? (waiting ? `${plural(waiting, "pack")} waiting to open` : e.plat ? `${plural(e.plat, "pack")} to open` : "No platinum stars yet")
+      : `${plural(e.plat, "platinum prize")} owed`;
+    let platBtn = "";
+    if (mine) {
+      if (waiting) platBtn = `<button class="ts-btn ts-open${packs ? "" : " slim"}" data-act="rip" title="Rip open the pack you already redeemed">📦 Open your pack${waiting > 1 ? ` (${waiting})` : ""}</button>`;
+      if (packs) { if (!waiting) platBtn = `<button class="ts-btn ts-open" data-act="packpick" ${e.plat ? "" : "disabled"} title="Use 1 platinum star to open a pack">Open a pack</button>`; }
+      else platBtn += RW().plat.map((p, k) => p ? `<button class="ts-btn ts-open slim" data-act="${k ? "mtgpack" : "pack"}" ${e.plat ? "" : "disabled"}
+        title="Redeem 1 platinum star for ${esc(aOrAn(p.name))}">${esc(p.icon)} ${esc(p.name)}</button>` : "").join("");
+    }
+    if (!mine) { // someone else's card: just what they're owed, small
+      const pk = packs ? kinds.map(k => k === "mtg" ? "🧙" : "⚡").join("") : RW().plat.filter(Boolean).map(p => esc(p.icon)).join("");
+      return `<div class="ts-mini">
+          <span class="ts-chip gold" title="${beers} ${esc(many(beers, G.name))} owed · ${prog} of ${cost} gold stars toward the next"><span class="ic">${esc(G.icon)}</span><b>${beers}</b><small>owed</small></span>
+          <span class="ts-chip plat" title="${plural(e.plat, "platinum prize")} owed${waiting ? ` · ${plural(waiting, "pack")} waiting to open` : ""}"><span class="ic">${pk || PSTAR}</span><b>${e.plat}</b><small>owed</small>${waiting ? `<em>📦 ${waiting}</em>` : ""}</span>
+        </div>`;
+    }
+    return `<div class="ts-shelf">
+        <div class="ts-tile ts-gold">${beers ? `<span class="ts-owed">${beers} owed</span>` : ""}
+          <div class="ts-ring" style="--p:${beers && !prog ? 100 : Math.round(prog / cost * 100)}%" title="${prog} of ${cost} gold stars toward the next ${esc(G.name)}"><span>${esc(G.icon)}</span></div>
+          <small>${beers && !prog ? `${beers} ready to claim` : `${prog} of ${cost} to the next`}</small>
+          ${mine ? `<button class="ts-btn ts-claim" data-act="beer" ${beers ? "" : "disabled"} title="Redeem ${cost} gold stars for ${esc(aOrAn(G.name))}">Claim one</button>` : ""}
+        </div>
+        <div class="ts-tile ts-plat">${e.plat ? `<span class="ts-owed">${e.plat} ${PSTAR}</span>` : ""}
+          <div class="ts-stack ${packs ? "" : "icons"} n${packs ? kinds.length : RW().plat.filter(Boolean).length}">${packs ? kinds.map(miniPack).join("")
+            : RW().plat.map(p => p ? `<span class="ts-icon">${esc(p.icon)}</span>` : "").join("")}</div>
+          <small>${platNote}</small>
+          ${platBtn}
+        </div>
+      </div>`;
+  }
+  // 🔁 The Platinum Punch Card: one hole per gold star toward a trade; when it's full, it gets stamped APPROVED
+  const punchStamped = new Set(), punchHad = new Map(); // the stamp thumps once per page load; only a newly earned hole pops
+  function tradeBar(e) {
+    const need = Math.max(1, RW().trade), have = Math.min(e.gold, need), ready = e.gold >= need;
+    const had = punchHad.get(e.id), fresh = had != null && have > had ? have - 1 : -1; punchHad.set(e.id, have);
+    const holes = need <= 20 ? `<div class="pc-holes">${Array.from({ length: need }, (_, i) => `<i class="${i < have ? "on" : ""}${i === fresh ? " new" : ""}"></i>`).join("")}</div>`
+      : `<div class="meter pc-meter"><div style="width:${Math.round(have / need * 100)}%"></div></div>`;
+    const thump = ready && !punchStamped.has(e.id); if (ready) punchStamped.add(e.id);
+    return `<div class="ppc ${ready ? "ready" : ""}">
+        <div class="pc-top"><b>Platinum Punch Card</b><span>FORM ${need}-P</span></div>
+        ${holes}
+        ${ready ? `<div class="pc-bot"><small>${need} of ${need} · ready</small><button class="pc-go" data-act="trade" title="Trade ${need} gold stars for 1 platinum star">Cash it in ➜</button></div>
+          <span class="pc-stamp ${thump ? "thump" : ""}">APPROVED</span>`
+        : `<small>${have} of ${need} · ${need - have} more for a platinum ⭐</small>`}
+      </div>`;
+  }
+  // One place that redeems a platinum prize (from the chooser, or a plain prize button)
+  function redeemPackFor(id, kind) {
+    const e = byId(id), mtg = kind === "mtg", p = RW().plat[mtg ? 1 : 0];
+    if (!e || e.plat <= 0 || !p) return;
+    if (ripPrize(mtg ? "mtg" : "pokemon")) {
+      log(`📦 ${e.name} cashed in a platinum star for ${aOrAn(p.name)}. ${mtg ? "Cracking" : "Ripping"} it open…`);
+      toast("📦 Grabbing a fresh pack…"); ripWanted = Date.now();
+    } else {
+      log(`${p.icon} ${e.name} cashed in a platinum star for ${aOrAn(p.name)}!`);
+      toast(`${p.icon} Enjoy, ${e.name}!`);
+    }
+    confetti([p.icon, "💠", "✨"]);
+    commit({ op: "redeemPack", id, kind: mtg ? "mtg" : "pokemon", rip: API_URL ? undefined : localRip() });
+  }
+  // 📦 "Pick a pack to rip": both packs side by side. Picking one is the "are you sure?": it spends the star.
+  let packPickFor = null;
+  function openPackPick(id) {
+    const e = byId(id), kinds = packKinds();
+    if (!e || e.plat <= 0) return;
+    if (kinds.length === 1) { redeemPackFor(id, kinds[0]); return; } // only one kind set up: straight to it
+    packPickFor = id;
+    $("#ppSub").textContent = `Uses 1 of ${me && me.id === id ? "your" : e.name.split(" ")[0] + "'s"} ${plural(e.plat, "platinum star")}`;
+    $("#ppChoices").classList.remove("picked");
+    document.querySelectorAll("#ppChoices .pp-choice").forEach(c => c.classList.remove("chosen"));
+    $("#packPick").hidden = false;
+  }
+  const closePackPick = () => { packPickFor = null; $("#packPick").hidden = true; };
+  $("#ppCancel").addEventListener("click", closePackPick);
+  $("#packPick").addEventListener("click", (ev) => {
+    if (ev.target.id === "packPick" && !$("#ppChoices").classList.contains("picked")) { closePackPick(); return; }
+    const c = ev.target.closest(".pp-choice"); if (!c || !packPickFor || $("#ppChoices").classList.contains("picked")) return;
+    const id = packPickFor, kind = c.dataset.kind;
+    $("#ppChoices").classList.add("picked"); c.classList.add("chosen");
+    setTimeout(() => { closePackPick(); redeemPackFor(id, kind); }, 450);
+  });
+
   // ---------- 🍻 Beer Roulette & Beer Wall ----------
   // Redeeming a beer spins the roulette. The server picks the beer (BEERS, shared with Code.gs); the page plays the spin,
   // lands on it, and the beer joins that person's Beer Wall on their profile.
@@ -5963,7 +6287,7 @@
   function beerWallHTML(e, your, other, first) {
     const wall = (state.settings.beerWall || {})[e.id] || {};
     const all = beerList().sort((x, y) => x[2] - y[2]), got = all.filter(b => wall[b[0]]), poured = all.reduce((a, b) => a + (Number(wall[b[0]]) || 0), 0);
-    if (!poured && !beerPrize(RW())) return "";
+    if (!poured && !rouletteOn(state)) return "";
     return `<h3 class="section-title">🍺 ${esc(your)} Beer Wall <small style="font-size:13px; font-weight:normal">${got.length}/${all.length} collected · ${plural(poured, "beer")} poured</small></h3>
       <div class="card">${got.length ? `<div class="beer-wall">${got.slice().sort((x, y) => y[2] - x[2]).map(b => // only what's been poured, rarest first
         `<div class="bw-slot" tabindex="0" title="${esc(`${b[1]} · ${BEER_TIER[b[2]]}\n${b[5]}`)}">${canHTML(b)}<b>${esc(b[1])}</b><small>${BEER_TIER[b[2]]}${wall[b[0]] > 1 ? ` · ×${wall[b[0]]}` : ""}</small></div>`).join("")}</div>` : ""}
@@ -5977,7 +6301,7 @@
   let ripWanted = 0, ripOpen = null;
   const ripFinished = new Set(); // packs already flipped all the way through (reopening one goes straight to picking)
   const ripsOf = (id) => ((state.settings && state.settings.rips) || []).filter(r => r.emp === id);
-  const ripPrize = (kind) => { const p = RW().plat[kind === "mtg" ? 1 : 0]; return !!p && (kind === "mtg" ? /magic|mtg|gathering/i : /pok[eé]mon/i).test(p.name); };
+  const ripPrize = (kind) => !!RW().plat[kind === "mtg" ? 1 : 0] && packsOn(state); // the admin's 📦 Digital packs switch
   const localRip = () => ({ id: "rp" + Math.random().toString(36).slice(2, 12), seed: Math.floor(Math.random() * 4294967296), t: Date.now() }); // no server: this browser rolls it
   function checkRips() {
     if (ripOpen || !ripWanted) return;
@@ -9067,7 +9391,9 @@
     coffee: ["☕", "Coffee Delivery", "Type /coffee in a chat. A coffee flies across both screens."],
     pizza: ["🍕", "Pizza Party", "Post a shout-out with the word “pizza”. A pizza party breaks out on everyone's screen."],
     hi5: ["🙌", "High Five", "Two people tap 🙌 next to each other's names in the 🟢 online list within 15 seconds."],
-    lights: ["🔦", "Lights Out", "After 6 PM, pull the chain hanging from the desk lamp across the top of the screen."]
+    lights: ["🔦", "Lights Out", "After 6 PM, pull the chain hanging from the desk lamp across the top of the screen."],
+    goldmouse: ["🏆", "Golden Mousetrap", "Once in a while the mouse is golden, and twice as fast. Catch it for a gold star.", true],
+    platmouse: ["💎", "Platinum Mousetrap", "Rarer still: a platinum mouse that's gone in a blink. Catch it for a platinum star.", true]
   };
   const SECRET_BADGES = Object.keys(EGGS).filter(k => EGGS[k][3]);
   const eggsOf = () => (state.settings && state.settings.eggs) || {};
@@ -9420,6 +9746,38 @@
     <g class="m-leg m-b" style="transform-origin:42px 54px"><ellipse cx="42" cy="61" rx="5" ry="3.5" fill="#e09aa6"/><rect x="39" y="52" width="6" height="9" rx="3" fill="#979da4"/></g>
     <g class="m-leg m-a" style="transform-origin:84px 54px"><ellipse cx="86" cy="61" rx="4.5" ry="3" fill="#e09aa6"/><rect x="82" y="52" width="5" height="9" rx="2.5" fill="#979da4"/></g>
   </svg>`;
+  const MOUSE_GOLD_SVG = `<svg class="m-svg" viewBox="0 0 124 70" aria-hidden="true">
+    <g class="m-tail"><path d="M26 46 C12 44 6 56 -2 58" stroke="#d48a96" stroke-width="3.5" fill="none" stroke-linecap="round"/></g>
+    <g class="m-leg m-a" style="transform-origin:36px 54px"><ellipse cx="36" cy="60" rx="5" ry="3.5" fill="#d48a96"/><rect x="33" y="52" width="6" height="9" rx="3" fill="#c99a1a"/></g>
+    <g class="m-leg m-b" style="transform-origin:76px 54px"><ellipse cx="78" cy="60" rx="4.5" ry="3" fill="#d48a96"/><rect x="74" y="52" width="5" height="9" rx="2.5" fill="#c99a1a"/></g>
+    <g class="m-body">
+      <ellipse cx="54" cy="42" rx="31" ry="19" fill="#e8b730"/>
+      <ellipse cx="58" cy="50" rx="22" ry="9" fill="#f7df8c"/>
+      <path d="M74 28 Q94 22 108 41 Q98 53 78 53 Z" fill="#e8b730"/>
+      <circle cx="80" cy="24" r="10.5" fill="#e8b730"/><circle cx="80" cy="24" r="6.5" fill="#f0b6c0"/>
+      <circle cx="94" cy="35" r="3.2" fill="#1d1d1d"/><circle cx="93" cy="34" r="1.1" fill="#fff"/>
+      <path d="M72 13 l3 -9 l5 6 l5 -7 l3 9 z" fill="#ffd34d" stroke="#7a6a3a" stroke-width="1.1"/><circle cx="80" cy="6" r="1.7" fill="#e0453a"/><g class="m-nose"><circle cx="108" cy="41" r="3.6" fill="#e88a9b"/>
+        <path d="M104 41 L121 35 M104 42 L122 43 M104 43 L120 50" stroke="#555" stroke-width=".9" stroke-linecap="round"/></g>
+    </g>
+    <g class="m-leg m-b" style="transform-origin:42px 54px"><ellipse cx="42" cy="61" rx="5" ry="3.5" fill="#e09aa6"/><rect x="39" y="52" width="6" height="9" rx="3" fill="#c99a1a"/></g>
+    <g class="m-leg m-a" style="transform-origin:84px 54px"><ellipse cx="86" cy="61" rx="4.5" ry="3" fill="#e09aa6"/><rect x="82" y="52" width="5" height="9" rx="2.5" fill="#c99a1a"/></g>
+  </svg>`;
+  const MOUSE_PLAT_SVG = `<svg class="m-svg" viewBox="0 0 124 70" aria-hidden="true">
+    <g class="m-tail"><path d="M26 46 C12 44 6 56 -2 58" stroke="#d48a96" stroke-width="3.5" fill="none" stroke-linecap="round"/></g>
+    <g class="m-leg m-a" style="transform-origin:36px 54px"><ellipse cx="36" cy="60" rx="5" ry="3.5" fill="#d48a96"/><rect x="33" y="52" width="6" height="9" rx="3" fill="#9fb0c2"/></g>
+    <g class="m-leg m-b" style="transform-origin:76px 54px"><ellipse cx="78" cy="60" rx="4.5" ry="3" fill="#d48a96"/><rect x="74" y="52" width="5" height="9" rx="2.5" fill="#9fb0c2"/></g>
+    <g class="m-body">
+      <ellipse cx="54" cy="42" rx="31" ry="19" fill="#cfd8e3"/>
+      <ellipse cx="58" cy="50" rx="22" ry="9" fill="#f4f8fc"/>
+      <path d="M74 28 Q94 22 108 41 Q98 53 78 53 Z" fill="#cfd8e3"/>
+      <circle cx="80" cy="24" r="10.5" fill="#cfd8e3"/><circle cx="80" cy="24" r="6.5" fill="#f0b6c0"/>
+      <circle cx="94" cy="35" r="3.2" fill="#1d1d1d"/><circle cx="93" cy="34" r="1.1" fill="#fff"/>
+      <path d="M72 13 l3 -9 l5 6 l5 -7 l3 9 z" fill="#e9f1fa" stroke="#7a6a3a" stroke-width="1.1"/><circle cx="80" cy="6" r="1.7" fill="#4aa3df"/><g class="m-nose"><circle cx="108" cy="41" r="3.6" fill="#e88a9b"/>
+        <path d="M104 41 L121 35 M104 42 L122 43 M104 43 L120 50" stroke="#555" stroke-width=".9" stroke-linecap="round"/></g>
+    </g>
+    <g class="m-leg m-b" style="transform-origin:42px 54px"><ellipse cx="42" cy="61" rx="5" ry="3.5" fill="#e09aa6"/><rect x="39" y="52" width="6" height="9" rx="3" fill="#9fb0c2"/></g>
+    <g class="m-leg m-a" style="transform-origin:84px 54px"><ellipse cx="86" cy="61" rx="4.5" ry="3" fill="#e09aa6"/><rect x="82" y="52" width="5" height="9" rx="2.5" fill="#9fb0c2"/></g>
+  </svg>`;
   const TRAP_SVG = `<svg class="m-trap" viewBox="0 0 120 44" aria-hidden="true">
     <rect x="4" y="26" width="112" height="16" rx="3" fill="#c8924f" stroke="#8a5a2b" stroke-width="2"/>
     <rect x="8" y="29" width="104" height="3" fill="#dcae74"/>
@@ -9427,20 +9785,46 @@
     <circle cx="52" cy="26" r="5" fill="none" stroke="#9aa0a6" stroke-width="2.5"/>
     <path class="m-bar" d="M52 26 H14 V20 H52" fill="none" stroke="#b9bec4" stroke-width="3" stroke-linejoin="round" style="transform-origin:52px 26px"/>
   </svg>`;
-  function runMouse() {
+  // 🏆 1 in 50 mice is golden (+1 gold star, once every other day), 1 in 500 is platinum (+1 platinum star, once a week); the server enforces the limits
+  const MOUSE_ODDS = { plat: 1 / 500, gold: 1 / 50 };
+  function runMouse(force) {
     if (document.hidden || $("#officeMouse") || !me) return;
+    const roll = Math.random(), kind = force || (roll < MOUSE_ODDS.plat ? "plat" : roll < MOUSE_ODDS.plat + MOUSE_ODDS.gold ? "gold" : "");
     const m = document.createElement("button");
-    m.id = "officeMouse"; m.type = "button"; m.innerHTML = MOUSE_SVG; m.setAttribute("aria-label", "A mouse!");
+    m.id = "officeMouse"; m.type = "button"; m.innerHTML = kind === "plat" ? MOUSE_PLAT_SVG : kind === "gold" ? MOUSE_GOLD_SVG : MOUSE_SVG;
+    m.setAttribute("aria-label", kind === "plat" ? "A platinum mouse!" : kind === "gold" ? "A golden mouse!" : "A mouse!");
     const ltr = Math.random() < .5;
-    m.classList.add(ltr ? "ltr" : "rtl");
+    m.classList.add(ltr ? "ltr" : "rtl"); if (kind) m.classList.add("rare", kind);
     document.body.appendChild(m);
+    const sparks = kind === "plat" ? ["💎", "✨", "🤍"] : ["✨", "⭐"];
+    const trail = kind ? setInterval(() => {
+      if (!m.isConnected || m.classList.contains("caught")) return clearInterval(trail);
+      const r = m.getBoundingClientRect(), sp = document.createElement("span");
+      sp.className = "m-spark"; sp.textContent = sparks[Math.floor(Math.random() * sparks.length)];
+      sp.style.left = (ltr ? r.left : r.right - 14) + "px"; document.body.appendChild(sp); setTimeout(() => sp.remove(), 900);
+    }, 90) : 0;
     m.addEventListener("click", () => {
-      m.classList.add("caught"); m.insertAdjacentHTML("afterbegin", TRAP_SVG + '<span class="m-snap">SNAP!</span>');
-      toast("🐭 Gotcha! Facilities has been notified.");
-      foundEgg("mouse");
+      clearInterval(trail);
+      m.classList.add("caught"); m.insertAdjacentHTML("afterbegin", TRAP_SVG + '<span class="m-snap">' + (kind === "plat" ? "PLATINUM SNAP!" : kind === "gold" ? "GOLDEN SNAP!" : "SNAP!") + "</span>");
+      if (kind) { const r = m.getBoundingClientRect();
+        for (let i = 0; i < (kind === "plat" ? 22 : 14); i++) {
+          const b = document.createElement("span"); b.className = "m-burst"; b.textContent = sparks[i % sparks.length];
+          const ang = Math.random() * Math.PI * 2, d = 60 + Math.random() * (kind === "plat" ? 110 : 70);
+          b.style.left = (r.left + r.width / 2) + "px"; b.style.top = r.top + "px";
+          b.style.setProperty("--x", Math.cos(ang) * d + "px"); b.style.setProperty("--y", (Math.sin(ang) * d - 40) + "px");
+          document.body.appendChild(b); setTimeout(() => b.remove(), 950);
+        } }
+      const counted = API_URL && me && byId(me.id), had = counted ? rareMice(me.id) : { g: 0, p: 0 };
+      if (counted) commit({ op: "mouse", id: me.id, t: Date.now(), kind: kind || undefined });
+      const n = counted ? miceCount(me.id) : 0, got = counted ? rareMice(me.id) : had; // did this one pay out a star?
+      toast(kind === "plat" ? (got.p > had.p ? `💎 You caught the PLATINUM MOUSE! +1 platinum star. Facilities wants to know how.` : "💎 You caught the PLATINUM MOUSE! (One platinum star a week from mice, and you've had yours.)") :
+        kind === "gold" ? (got.g > had.g ? "🏆 You caught the GOLDEN MOUSE! +1 gold star. Facilities is speechless." : "🏆 You caught the GOLDEN MOUSE! (Mice give one gold star every other day, and you've had yours.)") :
+        n > 1 ? `🐭 Gotcha! That's mouse #${n}. Facilities has been notified.` : "🐭 Gotcha! Facilities has been notified.");
+      foundEgg("mouse"); if (kind) foundEgg(kind === "plat" ? "platmouse" : "goldmouse");
       setTimeout(() => m.remove(), 1500);
     }, { once: true });
-    setTimeout(() => { if (!m.classList.contains("caught")) m.remove(); }, 7200);
+    setTimeout(() => { if (!m.classList.contains("caught")) { m.remove(); clearInterval(trail);
+      if (kind) toast(kind === "plat" ? "💨 The Platinum Mouse vanished. Did anyone else see that?" : "💨 The Golden Mouse got away…"); } }, kind === "plat" ? 2700 : kind === "gold" ? 3500 : 7200);
   }
   (function mouseLater() { setTimeout(() => { runMouse(); mouseLater(); }, (60 + Math.random() * 180) * 1000); })();
 
@@ -9856,7 +10240,8 @@
     const box = $("#inboxBody"); if (!box || !inboxItems) return;
     const count = (k) => inboxItems.filter(x => x.kind === k && x.status !== "done").length;
     $("#inboxCounts").textContent = `${count("idea")} new idea${count("idea") === 1 ? "" : "s"} · ${count("bug")} open bug${count("bug") === 1 ? "" : "s"}`;
-    const list = inboxItems.filter(x => x.kind === inboxTab);
+    const list = inboxItems.filter(x => x.kind === inboxTab)
+      .sort((a, b) => (a.status === "done") - (b.status === "done") || b.t - a.t); // open ones first (newest on top), finished ones at the bottom
     box.innerHTML = `<div class="seg ib-tabs"><button type="button" data-ibtab="idea" class="${inboxTab === "idea" ? "active" : ""}">💡 Suggestions (${count("idea")})</button>
       <button type="button" data-ibtab="bug" class="${inboxTab === "bug" ? "active" : ""}">🐞 Bugs (${count("bug")})</button></div>`
       + (list.length ? `<div class="ib-list">${list.map(x => `<div class="ib-item ${x.status === "done" ? "done" : ""}" data-ib="${esc(x.id)}">
@@ -9866,7 +10251,20 @@
             ${x.status === "done" ? "↩ Reopen" : x.kind === "bug" ? "✅ Fixed" : "✅ Done"}</button>
             <button type="button" class="btn ghost mini" data-ibact="delete" title="Delete">🗑️</button></div></div>`).join("")}</div>`
         : `<div class="empty-state">${inboxTab === "bug" ? "No bug reports. Either the site is perfect or nobody's looking. 🐞" : "The suggestion box is empty. 💡"}</div>`);
+    fitInbox();
   }
+  // Show 5 at a time: the list scrolls after the fifth one
+  function fitInbox() {
+    const l = $("#inboxBody .ib-list"); if (!l) return;
+    l.style.maxHeight = "";
+    const items = l.children;
+    const more = l.parentNode.querySelector(".ib-more"); if (more) more.remove();
+    if (items.length <= 5) { l.classList.remove("ib-scroll"); return; }
+    l.classList.add("ib-scroll");
+    l.insertAdjacentHTML("afterend", `<div class="ib-more">↕ Scroll for ${items.length - 5} more</div>`);
+    l.style.maxHeight = (items[4].offsetTop + items[4].offsetHeight - items[0].offsetTop + 4) + "px";
+  }
+  window.addEventListener("resize", () => { if ($("#inboxBody .ib-list")) fitInbox(); });
   $("#pfBody").addEventListener("click", (ev) => {
     if (ev.target.closest("#inboxRefresh")) { loadInbox(); return; }
     const t = ev.target.closest("[data-ibtab]"); if (t) { inboxTab = t.dataset.ibtab; renderInbox(); return; }
@@ -10031,12 +10429,24 @@
       <span class="ga-ic">✨</span><span><b>While you were away</b><small>The summary card people see when they come back after an hour or more (stars they got, shout-outs, messages, games waiting).</small></span></label>
       <label class="ga-item ${betsOnSetting() ? "on" : ""}"><input type="checkbox" id="betsSwitch" ${betsOnSetting() ? "checked" : ""}>
       <span class="ga-ic">🎰</span><span><b>Ping pong betting</b><small>People bet their own gold stars on ping pong matches. Turning it off calls off open bets and gives the stars back.</small></span></label>
+      <label class="ga-item ${packsOn(state) ? "on" : ""}"><input type="checkbox" id="packsSwitch" ${packsOn(state) ? "checked" : ""}>
+      <span class="ga-ic">📦</span><span><b>Digital packs</b><small>Redeeming a platinum prize also opens a Pokémon or Magic booster pack to rip on the site, and the card they pick goes on the Pull Wall. Packs already redeemed can still be opened when this is off.</small></span></label>
+      <label class="ga-item ${rouletteOn(state) ? "on" : ""}"><input type="checkbox" id="rouletteSwitch" ${rouletteOn(state) ? "checked" : ""}>
+      <span class="ga-ic">🍻</span><span><b>Beer Roulette</b><small>Redeeming the gold prize spins for a beer that goes on the person's Beer Wall. Turning it off keeps everyone's Beer Wall.</small></span></label>
       <label class="ga-item ${realBeers() ? "on" : ""}"><input type="checkbox" id="beerRealSwitch" ${realBeers() ? "checked" : ""}>
       <span class="ga-ic">🍺</span><span><b>Real beer names</b><small>The Beer Roulette and Beer Walls use real beers (Bud Light up to Westvleteren 12, plus Cincinnati favorites like Rhinegeist, MadTree and Taft's) instead of made-up office beers. Everyone's wall keeps its beers; they just get the other names.</small></span></label>`;
     if (box.innerHTML !== html && !box.contains(document.activeElement)) box.innerHTML = html;
   }
   const betsOnSetting = () => !(state.settings && state.settings.betsOff);
   const realBeers = () => !!(state.settings && state.settings.beerNames === "real");
+  document.addEventListener("change", (ev) => {
+    if (!me || !me.admin || (ev.target.id !== "packsSwitch" && ev.target.id !== "rouletteSwitch")) return;
+    const on = ev.target.checked, packs = ev.target.id === "packsSwitch";
+    commit({ op: packs ? "setPacksOn" : "setRouletteOn", on });
+    toast(packs ? (on ? "📦 Digital packs are on." : "📦 Digital packs are off. Platinum prizes are just the prize again.")
+      : (on ? "🎰 The Beer Roulette is on." : "🎰 The Beer Roulette is off. Beer Walls stay put."));
+    ev.target.blur(); renderFeaturesAdmin();
+  });
   document.addEventListener("change", (ev) => {
     if (ev.target.id !== "beerRealSwitch" || !me || !me.admin) return;
     const real = ev.target.checked;
@@ -10383,7 +10793,7 @@
   // logged out: show the login screen in the site's theme right away
   if (API_URL && !token) setTimeout(warmUp, 300);
 
-  function renderAll() { if (me || !API_URL) applyTheme(effectiveTheme()); renderRates(); renderPromo(); renderStarRule(); renderSpotlight(); renderEmployees(); renderShouts(); renderPong(); renderMtg(); renderPulls(); renderStats(); renderFeed(); if (gamesTabOpen()) renderArcade(); renderProfile(); renderEggs(); renderGameCap(); checkRips(); checkBeer(); }
+  function renderAll() { if (me || !API_URL) applyTheme(effectiveTheme()); renderRates(); renderPromo(); renderStarRule(); renderSpotlight(); renderEmployees(); renderShouts(); renderPong(); renderMtg(); renderPulls(); renderStats(); renderFeed(); if (gamesTabOpen()) renderArcade(); renderProfile(); renderEggs(); renderGameCap(); checkRips(); checkBeer(); renderMice(); }
   renderMtgRows();
   renderAll();
   if (API_URL) {
