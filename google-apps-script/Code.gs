@@ -41,7 +41,7 @@ var TEXT_COLS = {
 };
 
 // Bump this together with SCRIPT_VERSION in index.html. The page warns admins when they don't match.
-var SCRIPT_VERSION = "2026-12-17-mousestars";
+var SCRIPT_VERSION = "2026-12-18-micecount";
 
 var SESSION_DAYS = 30;
 var CACHE_SECONDS = 21600; // the fast copy of the board lasts 6 hours; typing in the Sheet clears it right away (see onEdit)     // how long "stay logged in" lasts
@@ -2164,7 +2164,8 @@ function applyOp(s, op) {
       if (!e) break;
       var MC = s.settings.mice && typeof s.settings.mice === "object" ? s.settings.mice : {}, mm = MC[e.id] || { n: 0, t: 0 }, mt = Number(op.t) || Date.now();
       if (mt - (Number(mm.t) || 0) < 45000) break;
-      var nm = { n: (Number(mm.n) || 0) + 1, t: mt, g: Number(mm.g) || 0, gt: Number(mm.gt) || 0, p: Number(mm.p) || 0, pt: Number(mm.pt) || 0 };
+      var nm = { n: (Number(mm.n) || 0) + 1, t: mt, g: Number(mm.g) || 0, gt: Number(mm.gt) || 0, p: Number(mm.p) || 0, pt: Number(mm.pt) || 0,
+        f: Number(mm.f) || (!Number(mm.n) ? mt : Number(mm.n) === 1 ? Number(mm.t) || 0 : 0) }; // f: when their first counted mouse was caught
       // 🏆 rare ones pay out: a golden mouse is a gold star (once every other day), a platinum one a platinum star (once a week)
       var rare = op.kind === "plat" && mt - nm.pt >= 6.5 * 864e5 ? "plat" : op.kind === "gold" && mt - nm.gt >= 44 * 36e5 ? "gold" : "";
       if (rare) {

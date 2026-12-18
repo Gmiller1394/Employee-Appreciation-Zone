@@ -2946,10 +2946,10 @@
 
   const KEY = "employee-appreciation-zone-v1";
   // Must match SCRIPT_VERSION in google-apps-script/Code.gs. If it doesn't, admins see a warning to redeploy.
-  const SCRIPT_VERSION = "2026-12-17-mousestars";
+  const SCRIPT_VERSION = "2026-12-18-micecount";
   // every game the admin can turn on and off (defined up here: the saved board is read before the rest of the page runs)
   var ALL_GAMES = ["catcher", "word", "dive", "typing", "mines", "snake", "whack", "dodger", "chess", "bs", "race", "ttt", "c4", "rps"];
-  const PAGE_BUILD = "20261218-042754"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
+  const PAGE_BUILD = "20261218-123403"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
 
   // ===== Shared update logic (identical copy in index.html and google-apps-script/Code.gs) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -3300,7 +3300,8 @@
         if (!e) break;
         var MC = s.settings.mice && typeof s.settings.mice === "object" ? s.settings.mice : {}, mm = MC[e.id] || { n: 0, t: 0 }, mt = Number(op.t) || Date.now();
         if (mt - (Number(mm.t) || 0) < 45000) break;
-        var nm = { n: (Number(mm.n) || 0) + 1, t: mt, g: Number(mm.g) || 0, gt: Number(mm.gt) || 0, p: Number(mm.p) || 0, pt: Number(mm.pt) || 0 };
+        var nm = { n: (Number(mm.n) || 0) + 1, t: mt, g: Number(mm.g) || 0, gt: Number(mm.gt) || 0, p: Number(mm.p) || 0, pt: Number(mm.pt) || 0,
+          f: Number(mm.f) || (!Number(mm.n) ? mt : Number(mm.n) === 1 ? Number(mm.t) || 0 : 0) }; // f: when their first counted mouse was caught
         // 🏆 rare ones pay out: a golden mouse is a gold star (once every other day), a platinum one a platinum star (once a week)
         var rare = op.kind === "plat" && mt - nm.pt >= 6.5 * 864e5 ? "plat" : op.kind === "gold" && mt - nm.gt >= 44 * 36e5 ? "gold" : "";
         if (rare) {
@@ -5845,9 +5846,15 @@
   document.addEventListener("visibilitychange", () => { if (!document.hidden && hot && $("#panel-stats").classList.contains("active") && Date.now() - hotLoaded > 60000) loadHot(); });
 
   // ---------- 🐭 Mouse Catchers (Stats tab) ----------
+  const MICE_COUNTING_BEGAN = Date.UTC(2026, 11, 17, 5); // Dec 17, 2026: mice weren't counted before this
   function miceCount(id) {
-    const m = ((state.settings.mice || {})[id] || {}).n || 0, egg = state.settings.eggs && state.settings.eggs.mouse && state.settings.eggs.mouse[id];
-    return Math.max(m, egg ? 1 : 0); // anyone who caught one before counting started has at least 1
+    const r = (state.settings.mice || {})[id] || {}, n = Number(r.n) || 0;
+    const egg = Number(state.settings.eggs && state.settings.eggs.mouse && state.settings.eggs.mouse[id]) || 0;
+    if (!egg) return n;
+    // Finding the mouse secret means they caught one. If that was before their first counted mouse, add it on top.
+    const first = Number(r.f) || (n === 1 ? Number(r.t) || 0 : 0);
+    const before = !n || (first ? egg < first - 60000 : egg < MICE_COUNTING_BEGAN);
+    return n + (before ? 1 : 0);
   }
   const rareMice = (id) => { const m = (state.settings.mice || {})[id] || {}; return { g: Number(m.g) || 0, p: Number(m.p) || 0 }; };
   function miceTypes(id) { // only on your own profile: what kinds they were (the golden and platinum ones are part of the total)
