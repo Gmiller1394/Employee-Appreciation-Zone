@@ -2949,7 +2949,7 @@
   const SCRIPT_VERSION = "2026-12-18-micecount";
   // every game the admin can turn on and off (defined up here: the saved board is read before the rest of the page runs)
   var ALL_GAMES = ["catcher", "word", "dive", "typing", "mines", "snake", "whack", "dodger", "chess", "bs", "race", "ttt", "c4", "rps"];
-  const PAGE_BUILD = "20261218-123403"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
+  const PAGE_BUILD = "20261218-125518"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
 
   // ===== Shared update logic (identical copy in index.html and google-apps-script/Code.gs) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -9193,6 +9193,35 @@
     const item = { title: String(a.title), em: String(a.em || ""), group: String(a.group || ""), kicker: String(a.kicker || "🏅 Badge unlocked!"), detail: String(a.detail || "") };
     api({ type: "achv", cmd: "add", item }).then(r => { if (r && Array.isArray(r.items)) { achvLog = r.items; renderAchvLog(); } }).catch(() => {});
   }
+  // 🔔 Achievements earned before the list existed: rebuilt from what the board already records
+  // (badges you hold and when you got them, eggs and secret badges you found, shout-outs to you).
+  // Anything already in your saved list isn't shown twice.
+  function pastAchv(e) {
+    const out = [], set = state.settings || {};
+    try {
+      const rec = set.awards || {};
+      (currentAwards || []).filter(a => a.res && a.res.who.some(w => w && w.id === e.id)).forEach(a => {
+        const r = rec[a.title], t = r && (r.who || []).includes(e.id) ? Number(r.t) || 0 : 0;
+        out.push({ t, title: a.title, em: a.em, group: "", kicker: "🏅 Badge unlocked!", detail: a.detail || "" });
+      });
+      const eggs = set.eggs || {}, total = Object.keys(EGGS).length;
+      Object.keys(EGGS).filter(k => eggs[k] && eggs[k][e.id]).map(k => ({ k, t: Number(eggs[k][e.id]) || 0 }))
+        .sort((x, y) => x.t - y.t).forEach((x, i) => {
+          const [em, name, , badge] = EGGS[x.k];
+          out.push({ t: x.t, title: name, em, group: badge ? "secret" : "egg", kicker: badge ? "🤫 Secret badge found!" : "🥚 Easter egg found!",
+            detail: `You've found ${i + 1} of ${total} hidden things. Keep looking…` });
+        });
+      (set.shouts || []).filter(s => s.to === e.id && s.from !== e.id)
+        .forEach(s => out.push({ t: Number(s.t) || 0, title: `From ${shoutFrom(s.from)}`, em: "📣", kicker: "📣 You got a shout-out!", detail: `“${s.text}”` }));
+    } catch (err) {} // the page is still starting up; the next render fills these in
+    return out;
+  }
+  function mergePastAchv(saved, e) {
+    if (!e) return saved;
+    const key = (a) => a.kicker === "📣 You got a shout-out!" ? a.kicker + "|" + a.title + "|" + a.detail : (a.kicker || "🏅 Badge unlocked!") + "|" + a.title;
+    const have = new Set(saved.map(key));
+    return saved.concat(pastAchv(e).filter(a => !have.has(key(a)))).sort((a, b) => (b.t || 0) - (a.t || 0));
+  }
   function renderAchvLog() {
     const wrap = $("#pfAchvWrap"); if (!wrap) return;
     const e = me && byId(me.id);
@@ -9202,11 +9231,11 @@
       api({ type: "achv", cmd: "list" }).then(r => { achvLog = r && Array.isArray(r.items) ? r.items : []; })
         .catch(() => {}).finally(() => { achvLoading = false; renderAchvLog(); });
     }
-    const list = achvLog || [];
+    const list = achvLog === null ? [] : mergePastAchv(achvLog, e);
     const html = `<h3 class="section-title">🔔 Your Achievements <small style="font-size:13px; font-weight:normal">🔒 Only you can see this${list.length ? ` · ${plural(list.length, "achievement")}` : ""}</small></h3>
       <div class="card">${list.length ? `<ul class="achv-log">${list.map(a => `<li><span class="al-patch">${patchSVG(a)}</span>
           <span class="al-text"><small>${esc(a.kicker || "🏅 Badge unlocked!")}</small><b>${esc(a.title)}</b>${a.detail ? `<span>${blueStars(esc(a.detail))}</span>` : ""}</span>
-          <time>${esc(fmt(a.t))}</time></li>`).join("")}</ul>`
+          <time>${a.t ? esc(fmt(a.t)) : "A while back"}</time></li>`).join("")}</ul>`
         : `<div class="note" style="margin:0">${achvLog === null ? "Loading…" : "Nothing yet. Badges, secret badges, Easter eggs, shout-outs and birthday surprises that pop up for you get saved here."}</div>`}</div>`;
     if (wrap.innerHTML !== html) wrap.innerHTML = html;
   }
