@@ -41,7 +41,7 @@ var TEXT_COLS = {
 };
 
 // Bump this together with SCRIPT_VERSION in index.html. The page warns admins when they don't match.
-var SCRIPT_VERSION = "2026-12-17-achv";
+var SCRIPT_VERSION = "2026-12-17-mousestars";
 
 var SESSION_DAYS = 30;
 var CACHE_SECONDS = 21600; // the fast copy of the board lasts 6 hours; typing in the Sheet clears it right away (see onEdit)     // how long "stay logged in" lasts
@@ -93,7 +93,7 @@ function doPost(e) {
         if (body.visit) logVisit_(me, body.device); // first refresh after the page opens = one visit
         weeklyChamps_();
         var away = body.away ? seenGet_(me.who) : null;
-        seenTouch_(me.who); checkIn_(me.who);
+        seenTouch_(me.who); checkIn_(me.who); hotAnnounce_(); // 🔥 after 5:00 PM the first refresh posts the Hot Take results
         var out = reply_(me, loadState_(true));
         if (body.away) out.away = away;
         return json_(out);
@@ -106,6 +106,7 @@ function doPost(e) {
       case "hi5": return json_(hi5_(me, body));
       case "inbox": return json_(inbox_(me, body));
       case "achv": return json_(achv_(me, body));
+      case "hot": return json_(hot_(me, body));
     }
     return json_({ error: "bad request" });
   } catch (err) {
@@ -136,6 +137,7 @@ function op_(me, action) {
     if (action.op === "fixAsk") action.by = me.who;                              // 🖊️ score-fix requests:
     if (action.op === "fixOk" || action.op === "fixNo") action.who = me.who;     //    signed by whoever is logged in
     // 📦 The server rolls every digital pack, so nobody can pick their own cards from the browser.
+    if (action.op === "mouse") action.t = Date.now();
     if (action.op === "redeemBeer") action.spin = { id: "bs" + Utilities.getUuid().replace(/-/g, "").slice(0, 10), seed: Math.floor(Math.random() * 4294967296), t: Date.now() };
     if (action.op === "redeemPack") action.rip = { id: "rp" + Utilities.getUuid().replace(/-/g, "").slice(0, 10), seed: Math.floor(Math.random() * 4294967296), t: Date.now() };
     var denied = permissionProblem_(me, action, state);
@@ -183,6 +185,10 @@ function permissionProblem_(me, action, state) {
       return me.admin ? "" : "Only an admin can show or hide the Employee of the Month plaque.";
     case "setBeerNames":
       return me.admin ? "" : "Only the admin can change the beer list.";
+    case "setPacksOn": case "setRouletteOn":
+      return me.admin ? "" : "Only the admin can change site features.";
+    case "mouse":
+      return action.id === self ? "" : "Catch your own mice.";
     case "setGameCap":
       return me.stars ? "" : "Only the admin or a manager can change the game star limit.";
     case "setGamesOff":
@@ -231,6 +237,7 @@ function permissionProblem_(me, action, state) {
       return action.id === self ? "You can't add or remove your own stars. Someone else has to do it." : "";
     case "redeemBeer":
     case "redeemPack":
+    case "tradeGold":
       return me.admin || action.id === self ? "" : "You can only claim your own rewards.";
     case "addPull":
       return me.admin || (action.pull && action.pull.emp === self) ? "" : "You can only log your own pulls.";
@@ -546,6 +553,163 @@ function inbox_(me, body) {
 }
 
 // 🙌 High fives: both people tap each other's 🙌 within 15 seconds. Lives only in Google's cache.
+// 🔥 Hot Take of the Day: one a workday, everyone votes until 5:00 PM, then the results are announced.
+// [question, [options…]]. The admin and managers can also ask their own question for a day.
+var HOT_TAKES = [
+  ["Is a hot dog a sandwich?", ["Yes, obviously", "No, it's a hot dog"]],
+  ["Is cereal a soup?", ["Technically, yes", "Absolutely not"]],
+  ["Pineapple on pizza?", ["Delicious", "A crime"]],
+  ["Skyline or Gold Star?", ["Skyline", "Gold Star", "Neither, I'm not from here"]],
+  ["Cincinnati chili: on spaghetti or on a coney?", ["3-way", "Coney", "Both, immediately"]],
+  ["The correct way to hang toilet paper?", ["Over", "Under"]],
+  ["Is a Pop-Tart a ravioli?", ["Yes", "No", "I need to lie down"]],
+  ["Best day of the work week?", ["Monday", "Wednesday", "Thursday", "Friday"]],
+  ["Reply-all to say thanks: okay or never?", ["Okay", "Never. Ever."]],
+  ["Cameras on in video meetings?", ["Always", "Only if I have to", "I'm a black square"]],
+  ["Microwaving fish at work?", ["Fine", "Fireable offense"]],
+  ["The office thermostat should be…", ["Colder", "Warmer", "Don't touch it"]],
+  ["Is water wet?", ["Yes", "No", "Water makes things wet"]],
+  ["Hot dog bun: hinged on top or on the side?", ["Top", "Side"]],
+  ["GIF is pronounced…", ["Hard G (gift)", "Soft G (jif)"]],
+  ["Best office snack?", ["Donuts", "Pizza", "Chips", "Free fruit (lies)"]],
+  ["Should meetings have a hard 25-minute limit?", ["Yes, please", "No, I love meetings"]],
+  ["Morning person or night owl?", ["Morning person", "Night owl", "Neither, I'm always tired"]],
+  ["Can you put ketchup on a hot dog?", ["Of course", "Only if you're five"]],
+  ["Is a burrito a sandwich?", ["Yes", "No", "It's a wrap, which is its own thing"]],
+  ["Best seat in a meeting room?", ["Near the door", "By the window", "Next to the snacks"]],
+  ["Elevator: hold the door or let it close?", ["Hold it", "Let it close, I'm busy"]],
+  ["Should the office have a nap pod?", ["Yes", "Absolutely yes"]],
+  ["Leftovers in the office fridge: how long is too long?", ["One day", "One week", "When it moves"]],
+  ["Stand-up meetings: do people actually stand?", ["Yes", "No, we all sit", "What's a stand-up?"]],
+  ["Best way to end an email?", ["Thanks!", "Best,", "Cheers,", "No sign-off. Chaos."]],
+  ["Is a taco a sandwich?", ["Yes", "No"]],
+  ["Dogs or cats?", ["Dogs", "Cats", "Fish. Low maintenance."]],
+  ["Should Friday be a half day?", ["Yes", "Yes, but I'd say it louder"]],
+  ["Coffee or tea?", ["Coffee", "Tea", "Energy drinks", "Pure willpower"]],
+  ["Is it okay to clip your nails at your desk?", ["Sure", "Never. Not once."]],
+  ["Best pizza topping?", ["Pepperoni", "Sausage", "Mushroom", "Just cheese"]],
+  ["Real Christmas tree or fake?", ["Real", "Fake"]],
+  ["Which is worse?", ["A meeting that should've been an email", "An email that should've been a meeting"]],
+  ["Should 'per my last email' be banned?", ["Yes", "No, it's my favorite weapon"]],
+  ["Best Cincinnati sports team?", ["Bengals", "Reds", "FC Cincinnati", "UC / Xavier"]],
+  ["Is a Hot Pocket a sandwich?", ["Yes", "No", "It's a calzone with a job"]],
+  ["Do you sleep with socks on?", ["Yes", "No, that's chaos"]],
+  ["Hot or cold pizza the next morning?", ["Reheated", "Cold, straight from the box"]],
+  ["Toilet seat: down or up?", ["Down", "Up", "Lid down too"]],
+  ["Best breakfast?", ["Goetta", "Bacon", "Pancakes", "Coffee counts as breakfast"]],
+  ["Is it 'soda' or 'pop'?", ["Soda", "Pop", "Coke, all of it"]],
+  ["Can you wear shorts to the office in winter?", ["Yes, if you're brave", "No"]],
+  ["Should you clap when the plane lands?", ["Yes", "No"]],
+  ["Best way to eat an Oreo?", ["Twist it", "Dunk it", "Just eat it"]],
+  ["Is a hot dog better with mustard or ketchup?", ["Mustard", "Ketchup", "Both"]],
+  ["Do you put milk or cereal in the bowl first?", ["Cereal first", "Milk first (seek help)"]],
+  ["Should the office go to a four-day week?", ["Yes", "Five days is fine", "Seven days please"]],
+  ["Is a pickle a cucumber?", ["Yes", "No, it's changed"]],
+  ["Best place to work from?", ["The office", "Home", "A coffee shop", "The car in the parking lot"]],
+  ["Ranch or blue cheese with wings?", ["Ranch", "Blue cheese", "No dip, I'm built different"]],
+  ["Should 'circle back' be retired?", ["Yes", "Let's circle back on that"]],
+  ["Is a Kit Kat a cookie or a candy bar?", ["Cookie", "Candy bar"]],
+  ["Ice in your water?", ["Lots", "A little", "Room temperature, like a monster"]],
+  ["Best holiday?", ["Thanksgiving", "Christmas", "Halloween", "Fourth of July"]],
+  ["Spaces or tabs?", ["Spaces", "Tabs", "I don't know what this means"]],
+  ["Should the office have a dress-like-your-boss day?", ["Yes", "Please no"]],
+  ["Is it rude to eat at a video meeting?", ["Yes", "No, I'm hungry", "Only if you're crunchy"]],
+  ["Best chip flavor?", ["Plain", "Sour cream and onion", "BBQ", "Salt and vinegar"]],
+  ["Is a s'more a sandwich?", ["Yes", "No", "It's a dessert sandwich, so yes"]],
+  ["Would you rather never have meetings or never answer email?", ["No meetings", "No email"]]
+];
+var HOT_HOUR = 17; // voting closes and results come out at 5:00 PM (the server's time zone)
+function hotNow_() { // which day's hot take is showing, and whether voting is over
+  var now = new Date(), tz = Session.getScriptTimeZone(), day = dayKey_(now.getTime());
+  var dow = Number(Utilities.formatDate(now, tz, "u")), hr = Number(Utilities.formatDate(now, tz, "H")), min = Number(Utilities.formatDate(now, tz, "m"));
+  if (dow >= 6) return { day: dayShift_(day, 5 - dow), closed: true, weekend: true, msLeft: 0 }; // weekends: Friday's results
+  var left = hr >= HOT_HOUR ? 0 : ((HOT_HOUR - hr) * 60 - min) * 60000 - now.getSeconds() * 1000;
+  return { day: day, closed: left <= 0, weekend: false, msLeft: Math.max(0, left) };
+}
+function hotNextDay_(day) { // the next workday
+  var d = dayShift_(day, 1), p = d.split("-"), dow = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay();
+  return dow === 6 ? dayShift_(d, 2) : dow === 0 ? dayShift_(d, 1) : d;
+}
+function hotQ_(day) { // that day's question: one someone asked, or the next one from HOT_TAKES
+  var props = PropertiesService.getScriptProperties(), c = props.getProperty("hotq_" + day);
+  if (c) { try { var j = JSON.parse(c); if (j && j.q && j.o && j.o.length >= 2) return { q: String(j.q), o: j.o.map(String), by: String(j.by || ""), custom: true }; } catch (e) {} }
+  var secret = props.getProperty("WORD_SECRET") || "", b = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, secret + ":hot", Utilities.Charset.UTF_8);
+  var h = ((b[0] & 255) << 8 | (b[1] & 255)), p = day.split("-"), n = Math.round(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5);
+  var t = HOT_TAKES[(n * 37 + h) % HOT_TAKES.length];
+  return { q: t[0], o: t[1], by: "", custom: false };
+}
+function hotVotes_(day) {
+  var raw = PropertiesService.getScriptProperties().getProperty("hotv_" + day), v = {};
+  try { v = JSON.parse(raw || "{}") || {}; } catch (e) {}
+  return v;
+}
+function hotCounts_(Q, votes) {
+  var counts = Q.o.map(function () { return 0; });
+  Object.keys(votes).forEach(function (k) { var i = Number(votes[k]); if (i >= 0 && i < counts.length) counts[i]++; });
+  return counts;
+}
+// 5:00 PM: the first request after voting closes posts the results to the feed (once a day)
+function hotAnnounce_(H) {
+  H = H || hotNow_();
+  if (!H.closed) return;
+  var props = PropertiesService.getScriptProperties(), key = "hota_" + H.day;
+  if (props.getProperty(key)) return;
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(4000)) return; // busy: the next request will do it
+  HOLDING_LOCK_ = true;
+  try {
+    if (props.getProperty(key)) return;
+    props.setProperty(key, "1");
+    var Q = hotQ_(H.day), counts = hotCounts_(Q, hotVotes_(H.day)), total = counts.reduce(function (a, b) { return a + b; }, 0);
+    if (!total) return; // nobody voted: nothing to announce
+    var order = counts.map(function (c, i) { return i; }).sort(function (a, b) { return counts[b] - counts[a]; });
+    var pct = function (i) { return Math.round(counts[i] * 100 / total); };
+    var top = order[0], tie = order.length > 1 && counts[order[1]] === counts[top];
+    var msg = "🔥 Hot Take results: \u201c" + Q.q + "\u201d " + (tie
+      ? "The office is split down the middle: " + order.filter(function (i) { return counts[i] === counts[top]; }).map(function (i) { return Q.o[i]; }).join(" vs. ") + ". Settle it in the break room."
+      : "\u201c" + Q.o[top] + "\u201d wins with " + pct(top) + "% of " + total + " vote" + (total === 1 ? "" : "s") + "." + (pct(top) >= 80 ? " Practically unanimous." : pct(top) <= 55 ? " Too close for comfort." : ""));
+    var s = loadState_();
+    s.feed.unshift({ t: Date.now(), by: "🔥 Hot Take", msg: msg });
+    saveState_(s);
+    // tidy up votes and questions older than two months
+    var old = dayShift_(H.day, -60);
+    props.getKeys().forEach(function (k) { var m = /^hot[vaq]_(\d{4}-\d{2}-\d{2})$/.exec(k); if (m && m[1] < old) props.deleteProperty(k); });
+  } finally { HOLDING_LOCK_ = false; lock.releaseLock(); }
+}
+function hot_(me, body) {
+  var cmd = String(body.cmd || "get"), H = hotNow_(), props = PropertiesService.getScriptProperties();
+  var canAsk = !!(me.admin || me.stars);
+  if (cmd === "vote") {
+    if (me.who === "admin") return { error: "Log in as yourself to vote." };
+    if (H.closed) return { error: H.weekend ? "Voting's closed for the weekend. New hot take Monday!" : "Voting closed at 5:00 PM. The results are in!" };
+    var Q = hotQ_(H.day), c = Math.floor(Number(body.choice));
+    if (!(c >= 0 && c < Q.o.length)) return { error: "bad request" };
+    var lockV = LockService.getScriptLock(); lockV.tryLock(4000);
+    try { var v = hotVotes_(H.day); v[me.who] = c; props.setProperty("hotv_" + H.day, JSON.stringify(v)); } finally { lockV.releaseLock(); }
+  } else if (cmd === "ask") {
+    if (!canAsk) return { error: "Only managers and the admin can ask the office a question." };
+    var q = String(body.q || "").replace(/\s+/g, " ").trim().slice(0, 140);
+    var o = (Array.isArray(body.o) ? body.o : []).map(function (x) { return String(x || "").replace(/\s+/g, " ").trim().slice(0, 60); }).filter(Boolean).slice(0, 4);
+    if (q.length < 5) return { error: "Write a question first." };
+    if (o.length < 2) return { error: "Give at least two answers to pick from." };
+    var day = body.when === "today" && !H.closed ? H.day : hotNextDay_(H.weekend ? dayShift_(H.day, 1) : H.day);
+    var name = me.admin ? "the admin" : ((loadState_(true).employees.filter(function (x) { return x.id === me.who; })[0] || {}).name || "a manager");
+    props.setProperty("hotq_" + day, JSON.stringify({ q: q, o: o, by: name }));
+    if (day === H.day) props.deleteProperty("hotv_" + H.day); // a new question today starts the votes over
+    var out0 = hotView_(me, H, canAsk); out0.asked = day; return out0;
+  } else if (cmd !== "get") return { error: "bad request" };
+  hotAnnounce_(H);
+  return hotView_(me, H, canAsk);
+}
+function hotView_(me, H, canAsk) {
+  var Q = hotQ_(H.day), v = hotVotes_(H.day), n = Object.keys(v).length;
+  var out = { version: SCRIPT_VERSION, day: H.day, q: Q.q, o: Q.o, by: Q.by, custom: Q.custom, closed: H.closed, weekend: H.weekend, msLeft: H.msLeft,
+    n: n, mine: v[me.who] != null ? Number(v[me.who]) : null, canAsk: canAsk };
+  if (H.closed) out.counts = hotCounts_(Q, v); // results stay secret until 5:00 PM, even from the admin
+  if (canAsk) { var nx = hotNextDay_(H.weekend ? dayShift_(H.day, 1) : H.day), qn = PropertiesService.getScriptProperties().getProperty("hotq_" + nx); out.next = { day: nx, set: !!qn }; }
+  return out;
+}
+
 // 🔔 Your achievements: every pop-up you've earned (badges, Easter eggs, shout-outs, birthdays), kept per person.
 // Only you can read your own list. Kept in Script Properties (no tab in the Sheet), newest first.
 var ACHV_KEEP = 30;
@@ -924,7 +1088,7 @@ function solo_(me, body) {
     if (game === "typing") run.p = Math.floor(Math.random() * TYPING_TEXTS.length);
     if (game === "mines") run.seed = Math.floor(Math.random() * 2147483647);
     var id = Utilities.getUuid().replace(/-/g, "");
-    cache.put("run_" + id, JSON.stringify(run), 3600);
+    cache.put("run_" + id, JSON.stringify(run), 21600); // 6 hours (the most the cache keeps anything), so a long Beer Catcher run still counts
     out.run = id;
     if (game === "typing") out.text = TYPING_TEXTS[run.p];
     if (game === "mines") out.seed = run.seed;
@@ -934,7 +1098,7 @@ function solo_(me, body) {
 
   // Each run can be scored once, by the person who started it.
   var key = "run_" + String(body.run || "").replace(/[^a-f0-9]/gi, ""), raw = cache.get(key);
-  if (!raw) return { error: "That round wasn't recorded (it took over an hour, or was already scored)." };
+  if (!raw) return { error: "That round wasn't recorded (it ran over 6 hours, or was already scored)." };
   var r = JSON.parse(raw);
   if (r.who !== me.who || r.game !== game) return { error: "That round wasn't recorded." };
   cache.remove(key);
@@ -1583,12 +1747,14 @@ function readState_() {
     if (String(r.key) === "eotmOff") settings.eotmOff = String(r.value) === "true";
     if (String(r.key) === "awayOff") settings.awayOff = String(r.value) === "true";
     if (String(r.key) === "betsOff") settings.betsOff = String(r.value) === "true";
+    if (String(r.key) === "packsOff") settings.packsOff = String(r.value) === "true";
+    if (String(r.key) === "beerOff") settings.beerOff = String(r.value) === "true";
     if (String(r.key) === "beerNames" && String(r.value) === "real") settings.beerNames = "real";
     if (String(r.key) === "adminStars") settings.adminStars = String(r.value) === "true";
     if (String(r.key) === "promo") { try { settings.promo = cleanPromo(JSON.parse(String(r.value))); } catch (e) {} }
     if (String(r.key) === "gamesOff") { try { var go = JSON.parse(String(r.value)); if (Array.isArray(go)) settings.gamesOff = go; } catch (e) {} }
     if (String(r.key) === "gameCap") { try { settings.gameCap = cleanCap(JSON.parse(String(r.value))); } catch (e) {} }
-    ["months", "champs", "shouts", "eggs", "gameStars", "streaks", "bets", "fixes", "rips", "beerWall", "beerLast"].forEach(function (k) {
+    ["months", "champs", "shouts", "eggs", "gameStars", "streaks", "bets", "fixes", "rips", "beerWall", "beerLast", "mice"].forEach(function (k) {
       if (String(r.key) === k) { try { var v = JSON.parse(String(r.value)); if (v && typeof v === "object") settings[k] = v; } catch (e) {} }
     });
   });
@@ -1630,13 +1796,15 @@ function saveState_(s) {
     { key: "eotmOff", value: s.settings && s.settings.eotmOff ? "true" : "false" },
     { key: "awayOff", value: s.settings && s.settings.awayOff ? "true" : "false" },
     { key: "betsOff", value: s.settings && s.settings.betsOff ? "true" : "false" },
+    { key: "packsOff", value: s.settings && s.settings.packsOff ? "true" : "false" },
+    { key: "beerOff", value: s.settings && s.settings.beerOff ? "true" : "false" },
     { key: "beerNames", value: s.settings && s.settings.beerNames === "real" ? "real" : "office" },
     { key: "adminStars", value: s.settings && s.settings.adminStars ? "true" : "false" }];
   // award history: only saved once it exists, so awards held before it began are labelled that way
   if (s.settings && s.settings.awards) settingRows.push({ key: "awards", value: JSON.stringify(s.settings.awards) });
   if (s.settings && Array.isArray(s.settings.gamesOff)) settingRows.push({ key: "gamesOff", value: JSON.stringify(s.settings.gamesOff) });
   if (s.settings && s.settings.gameCap) settingRows.push({ key: "gameCap", value: JSON.stringify(cleanCap(s.settings.gameCap)) });
-  ["months", "champs", "shouts", "eggs", "gameStars", "streaks", "bets", "fixes", "rips", "beerWall", "beerLast"].forEach(function (k) {
+  ["months", "champs", "shouts", "eggs", "gameStars", "streaks", "bets", "fixes", "rips", "beerWall", "beerLast", "mice"].forEach(function (k) {
     if (s.settings && s.settings[k]) settingRows.push({ key: k, value: JSON.stringify(s.settings[k]) });
   });
   writeSheet_("Settings", settingRows);
@@ -1741,7 +1909,9 @@ function beerFor(seed) { // the same number always pours the same beer
   for (i = 0; i < BEERS.length; i++) { x -= BEER_ODDS[BEERS[i][2]]; if (x < 0) return BEERS[i][0]; }
   return BEERS[0][0];
 }
-function beerPrize(r) { return /\b(beers?|ales?|lagers?|brews?|ipas?|stouts?|pilsners?|porters?)\b/i.test(String(r && r.gold && r.gold.name || "")); }
+// 🎰 / 📦 The admin turns these on or off under ⚙️ Site Features (both start on), whatever the prizes are called.
+function rouletteOn(s) { return !(s && s.settings && s.settings.beerOff); }
+function packsOn(s) { return !(s && s.settings && s.settings.packsOff); }
 // ---------- Sticky note (admin-configurable; starts as the Archie's Armor fundraiser) ----------
 var PROMO_COLORS = ["theme", "pink", "yellow", "blue", "green", "orange", "purple", "white"]; // "theme" follows the site theme
 function defaultPromo() {
@@ -1764,7 +1934,7 @@ function promo(s) { return (s && s.settings && s.settings.promo) || defaultPromo
 // Points earned per calendar month (gold = 1, platinum = the trade price), for Employee of the Month. Keeps the last 3 months.
 // 🥚 Easter eggs people can find (the admin's profile lists them and who found each)
 var EGG_KEYS = ["konami", "stapler", "banner", "raise", "coin", "pin", "peel", "mouse", "dnc", "late", "friday", "monday", "april",
-  "owl", "procrastinator", "typo", "slap", "coffee", "pizza", "hi5", "lights"];
+  "owl", "procrastinator", "typo", "slap", "coffee", "pizza", "hi5", "lights", "goldmouse", "platmouse"];
 function monthKey(t) { var d = new Date(t || Date.now()); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2); }
 function tallyMonth(s, id, pts) {
   var M = s.settings.months && typeof s.settings.months === "object" ? s.settings.months : {}, k = monthKey();
@@ -1910,6 +2080,7 @@ function applyOp(s, op) {
       s.employees = s.employees.filter(function (x) { return x.id !== op.id; });
       if (s.settings.beerWall) delete s.settings.beerWall[op.id];
       if (s.settings.beerLast) delete s.settings.beerLast[op.id];
+      if (s.settings.mice) delete s.settings.mice[op.id];
       if (s.settings.rips) s.settings.rips = s.settings.rips.filter(function (r) { return r.emp !== op.id; });
       s.matches = s.matches.filter(function (m) { return m.w.concat(m.l).indexOf(op.id) < 0; });
       s.pulls = s.pulls.filter(function (p) { return p.emp !== op.id; });
@@ -1927,7 +2098,7 @@ function applyOp(s, op) {
       if (e && e.gold >= R.gold.cost) {
         e.gold -= R.gold.cost; e.beersClaimed++;
         // 🍻 The server spins the Beer Roulette (op.spin); the page only plays the spin and shows where it landed.
-        if (op.spin && beerPrize(R)) {
+        if (op.spin && rouletteOn(s)) {
           var bk = beerFor(op.spin.seed), bw = s.settings.beerWall = s.settings.beerWall || {}, mineB = bw[e.id] = bw[e.id] || {};
           mineB[bk] = (mineB[bk] || 0) + 1;
           (s.settings.beerLast = s.settings.beerLast || {})[e.id] = { id: str(op.spin.id, 16), k: bk, t: Number(op.spin.t) || Date.now(), n: mineB[bk] };
@@ -1945,7 +2116,7 @@ function applyOp(s, op) {
         // 📦 A Pokémon or Magic pack prize also comes as a digital pack to rip open on the site.
         // The server rolls the pack (op.rip); the page only shows what's inside.
         var pz = R.plat[op.kind === "mtg" ? 1 : 0], rp = op.rip;
-        if (rp && pz && (op.kind === "mtg" ? /magic|mtg|gathering/i : /pok[eé]mon/i).test(pz.name))
+        if (rp && pz && packsOn(s))
           s.settings.rips = [{ id: str(rp.id, 16), emp: e.id, kind: op.kind === "mtg" ? "mtg" : "pokemon", seed: Math.floor(Number(rp.seed) || 0) % 4294967296,
             t: Number(rp.t) || Date.now() }].concat(s.settings.rips || []).slice(0, 40);
       }
@@ -1988,6 +2159,28 @@ function applyOp(s, op) {
       s.settings.shouts = list.slice(0, 80);
       break;
     }
+    case "mouse": { // 🐭 one more mouse caught (the server stamps the time; one per 45 seconds at most, like the real ones)
+      e = find(String(op.id));
+      if (!e) break;
+      var MC = s.settings.mice && typeof s.settings.mice === "object" ? s.settings.mice : {}, mm = MC[e.id] || { n: 0, t: 0 }, mt = Number(op.t) || Date.now();
+      if (mt - (Number(mm.t) || 0) < 45000) break;
+      var nm = { n: (Number(mm.n) || 0) + 1, t: mt, g: Number(mm.g) || 0, gt: Number(mm.gt) || 0, p: Number(mm.p) || 0, pt: Number(mm.pt) || 0 };
+      // 🏆 rare ones pay out: a golden mouse is a gold star (once every other day), a platinum one a platinum star (once a week)
+      var rare = op.kind === "plat" && mt - nm.pt >= 6.5 * 864e5 ? "plat" : op.kind === "gold" && mt - nm.gt >= 44 * 36e5 ? "gold" : "";
+      if (rare) {
+        if (rare === "plat") { nm.p++; nm.pt = mt; e.plat++; } else { nm.g++; nm.gt = mt; e.gold++; tallyMonth(s, e.id, 1); }
+        var ever = 1;
+        for (var mk in MC) if (mk !== e.id && MC[mk]) ever += Number(MC[mk][rare === "plat" ? "p" : "g"]) || 0;
+        ever += rare === "plat" ? nm.p - 1 : nm.g - 1;
+        var ord = ever + (ever % 100 > 10 && ever % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][ever % 10] || "th");
+        s.feed.unshift({ t: mt, by: e.name, msg: rare === "plat"
+          ? "💎 " + e.name + " caught the PLATINUM MOUSE and earned a platinum star! " + (ever === 1 ? "The first one ever. Nobody believed it was real." : "Only the " + ord + " one ever.")
+          : "🏆 " + e.name + " caught the Golden Mouse and earned a gold star! " + (ever === 1 ? "The first one ever." : "That's the " + ord + " one around the office.") });
+      }
+      MC[e.id] = nm;
+      s.settings.mice = MC;
+      break;
+    }
     case "foundEgg": { // 🥚 who found which secret, and when (the server fills in who)
       var ek = String(op.key || ""), EG = s.settings.eggs && typeof s.settings.eggs === "object" ? s.settings.eggs : {};
       if (EGG_KEYS.indexOf(ek) >= 0 && find(String(op.who))) {
@@ -2025,6 +2218,12 @@ function applyOp(s, op) {
       break;
     case "setPromo":
       s.settings.promo = cleanPromo(op.promo);
+      break;
+    case "setPacksOn": // 📦 digital packs with the platinum prizes
+      s.settings.packsOff = op.on === false;
+      break;
+    case "setRouletteOn": // 🎰 the Beer Roulette and Beer Walls with the gold prize
+      s.settings.beerOff = op.on === false;
       break;
     case "setBeerNames": // 🍺 the admin picks made-up office beers or real ones for the Beer Roulette
       s.settings.beerNames = op.real === true ? "real" : "office";
@@ -2253,11 +2452,14 @@ function applyOp(s, op) {
         if (n.settings && n.settings.awayOff === true) s.settings.awayOff = true;
         if (n.settings && n.settings.betsOff === true) s.settings.betsOff = true;
         if (n.settings && n.settings.beerNames === "real") s.settings.beerNames = "real";
+        if (n.settings && n.settings.packsOff === true) s.settings.packsOff = true;
+        if (n.settings && n.settings.beerOff === true) s.settings.beerOff = true;
         if (n.settings && Array.isArray(n.settings.bets)) s.settings.bets = n.settings.bets;
         if (n.settings && Array.isArray(n.settings.fixes)) s.settings.fixes = n.settings.fixes;
         if (n.settings && Array.isArray(n.settings.rips)) s.settings.rips = n.settings.rips.slice(0, 40);
         if (n.settings && n.settings.beerWall && typeof n.settings.beerWall === "object") s.settings.beerWall = n.settings.beerWall;
         if (n.settings && n.settings.beerLast && typeof n.settings.beerLast === "object") s.settings.beerLast = n.settings.beerLast;
+        if (n.settings && n.settings.mice && typeof n.settings.mice === "object") s.settings.mice = n.settings.mice;
         if (n.settings && n.settings.adminStars === true) s.settings.adminStars = true;
       }
       break;
