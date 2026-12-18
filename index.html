@@ -2949,7 +2949,7 @@
   const SCRIPT_VERSION = "2026-12-17-mousestars";
   // every game the admin can turn on and off (defined up here: the saved board is read before the rest of the page runs)
   var ALL_GAMES = ["catcher", "word", "dive", "typing", "mines", "snake", "whack", "dodger", "chess", "bs", "race", "ttt", "c4", "rps"];
-  const PAGE_BUILD = "20261218-032845"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
+  const PAGE_BUILD = "20261218-042754"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
 
   // ===== Shared update logic (identical copy in index.html and google-apps-script/Code.gs) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -5250,6 +5250,7 @@
     const other = !!pfView, e = byId(pfView || me.id);
     $("#panel-profile").classList.toggle("viewing", other);
     $("#panel-profile").classList.toggle("builtin-admin", !other && me.id === "admin");
+    $("#appbarTitle").textContent = other && e ? `👤 ${e.name.split(" ")[0]}'s profile` : "⚙️ Your profile"; // the phone header
     $("#pfMessage").hidden = !other;
     $("#pfAvatar").innerHTML = avatarHTML(e || { name: "Admin" }, 64);
     $("#pfAvatar").classList.toggle("can", !!e && !other);
