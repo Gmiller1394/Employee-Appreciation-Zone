@@ -2946,10 +2946,10 @@
 
   const KEY = "employee-appreciation-zone-v1";
   // Must match SCRIPT_VERSION in google-apps-script/Code.gs. If it doesn't, admins see a warning to redeploy.
-  const SCRIPT_VERSION = "2026-12-18-micecount";
+  const SCRIPT_VERSION = "2026-12-18-packpick";
   // every game the admin can turn on and off (defined up here: the saved board is read before the rest of the page runs)
   var ALL_GAMES = ["catcher", "word", "dive", "typing", "mines", "snake", "whack", "dodger", "chess", "bs", "race", "ttt", "c4", "rps"];
-  const PAGE_BUILD = "20261218-125518"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
+  const PAGE_BUILD = "20261218-130004"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
 
   // ===== Shared update logic (identical copy in index.html and google-apps-script/Code.gs) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -3254,9 +3254,20 @@
           var pz = R.plat[op.kind === "mtg" ? 1 : 0], rp = op.rip;
           if (rp && pz && packsOn(s))
             s.settings.rips = [{ id: str(rp.id, 16), emp: e.id, kind: op.kind === "mtg" ? "mtg" : "pokemon", seed: Math.floor(Number(rp.seed) || 0) % 4294967296,
-              t: Number(rp.t) || Date.now() }].concat(s.settings.rips || []).slice(0, 40);
+              t: Number(rp.t) || Date.now(), picked: !!op.picked }].concat(s.settings.rips || []).slice(0, 40);
         }
         break;
+      case "pickRip": { // 📦 pick Pokémon or Magic for a pack that hasn't been picked yet (once). Picking rolls a fresh pack.
+        var pr = (s.settings.rips || []).filter(function (x) { return x.id === String(op.id); })[0], pk = op.kind === "mtg" ? "mtg" : "pokemon";
+        if (!pr || pr.picked || op.seed == null || !R.plat[pk === "mtg" ? 1 : 0]) break;
+        e = find(pr.emp);
+        if (e && pk !== pr.kind) {
+          if (pk === "mtg") { e.mtgPacksClaimed++; e.packsClaimed = Math.max(0, e.packsClaimed - 1); }
+          else { e.packsClaimed++; e.mtgPacksClaimed = Math.max(0, e.mtgPacksClaimed - 1); }
+        }
+        pr.kind = pk; pr.seed = Math.floor(Number(op.seed) || 0) % 4294967296; pr.picked = true;
+        break;
+      }
       case "ripPack": { // 📦 the pack is open: its best card goes on the Pull Wall, tagged as virtual
         var rip = (s.settings.rips || []).filter(function (x) { return x.id === String(op.id); })[0];
         if (!rip) break;
@@ -4695,7 +4706,8 @@
       openPackPick(id);
     } else if (act === "rip") {
       const r = ripsOf(id)[0];
-      if (r) openRip(r);
+      if (r && !r.picked && !ripFinished.has(r.id) && packKinds().length > 1) openPackPick(id, r);
+      else if (r) openRip(r);
     } else if (act === "edit") {
       editingId = id;
       renderAll();
@@ -6202,7 +6214,7 @@
       </div>`;
   }
   // One place that redeems a platinum prize (from the chooser, or a plain prize button)
-  function redeemPackFor(id, kind) {
+  function redeemPackFor(id, kind, picked) {
     const e = byId(id), mtg = kind === "mtg", p = RW().plat[mtg ? 1 : 0];
     if (!e || e.plat <= 0 || !p) return;
     if (ripPrize(mtg ? "mtg" : "pokemon")) {
@@ -6213,28 +6225,29 @@
       toast(`${p.icon} Enjoy, ${e.name}!`);
     }
     confetti([p.icon, "💠", "✨"]);
-    commit({ op: "redeemPack", id, kind: mtg ? "mtg" : "pokemon", rip: API_URL ? undefined : localRip() });
+    commit({ op: "redeemPack", id, kind: mtg ? "mtg" : "pokemon", picked: !!picked, rip: API_URL ? undefined : localRip() });
   }
   // 📦 "Pick a pack to rip": both packs side by side. Picking one is the "are you sure?": it spends the star.
-  let packPickFor = null;
-  function openPackPick(id) {
+  let packPickFor = null, packPickRip = null; // packPickRip: a pack already redeemed, waiting for its kind
+  function openPackPick(id, rip) {
     const e = byId(id), kinds = packKinds();
-    if (!e || e.plat <= 0) return;
-    if (kinds.length === 1) { redeemPackFor(id, kinds[0]); return; } // only one kind set up: straight to it
-    packPickFor = id;
-    $("#ppSub").textContent = `Uses 1 of ${me && me.id === id ? "your" : e.name.split(" ")[0] + "'s"} ${plural(e.plat, "platinum star")}`;
+    if (!e || (!rip && e.plat <= 0)) return;
+    if (kinds.length === 1) { if (rip) openRip(rip); else redeemPackFor(id, kinds[0], true); return; } // only one kind set up: straight to it
+    packPickFor = id; packPickRip = rip || null;
+    $("#ppSub").textContent = rip ? "Your platinum star is already paid. Which pack do you want?"
+      : `Uses 1 of ${me && me.id === id ? "your" : e.name.split(" ")[0] + "'s"} ${plural(e.plat, "platinum star")}`;
     $("#ppChoices").classList.remove("picked");
     document.querySelectorAll("#ppChoices .pp-choice").forEach(c => c.classList.remove("chosen"));
     $("#packPick").hidden = false;
   }
-  const closePackPick = () => { packPickFor = null; $("#packPick").hidden = true; };
+  const closePackPick = () => { packPickFor = null; packPickRip = null; $("#packPick").hidden = true; };
   $("#ppCancel").addEventListener("click", closePackPick);
   $("#packPick").addEventListener("click", (ev) => {
     if (ev.target.id === "packPick" && !$("#ppChoices").classList.contains("picked")) { closePackPick(); return; }
     const c = ev.target.closest(".pp-choice"); if (!c || !packPickFor || $("#ppChoices").classList.contains("picked")) return;
-    const id = packPickFor, kind = c.dataset.kind;
+    const id = packPickFor, kind = c.dataset.kind, rip = packPickRip;
     $("#ppChoices").classList.add("picked"); c.classList.add("chosen");
-    setTimeout(() => { closePackPick(); redeemPackFor(id, kind); }, 450);
+    setTimeout(() => { closePackPick(); rip ? pickRipKind(rip, kind) : redeemPackFor(id, kind, true); }, 450);
   });
 
   // ---------- 🍻 Beer Roulette & Beer Wall ----------
@@ -6311,7 +6324,21 @@
   const ripsOf = (id) => ((state.settings && state.settings.rips) || []).filter(r => r.emp === id);
   const ripPrize = (kind) => !!RW().plat[kind === "mtg" ? 1 : 0] && packsOn(state); // the admin's 📦 Digital packs switch
   const localRip = () => ({ id: "rp" + Math.random().toString(36).slice(2, 12), seed: Math.floor(Math.random() * 4294967296), t: Date.now() }); // no server: this browser rolls it
+  // 📦 A pack redeemed before you got to choose: pick its kind now. The server rolls a fresh pack of that kind.
+  let ripPickWanted = null;
+  function pickRipKind(rip, kind) {
+    ripPickWanted = { id: rip.id, kind, at: Date.now() };
+    toast(kind === "mtg" ? "🧙 Grabbing a Magic pack…" : "⚡ Grabbing a Pokémon pack…");
+    commit({ op: "pickRip", id: rip.id, kind, seed: API_URL ? undefined : Math.floor(Math.random() * 4294967296) });
+    checkRips();
+  }
   function checkRips() {
+    if (!ripOpen && ripPickWanted) {
+      const w = ripPickWanted, r = (state.settings.rips || []).find(x => x.id === w.id);
+      if (!r || Date.now() - w.at > 30000) { ripPickWanted = null; if (r) toast("📦 The server didn't answer. Try opening the pack again."); }
+      else if (r.picked && r.kind === w.kind) { ripPickWanted = null; openRip(r); }
+      return;
+    }
     if (ripOpen || !ripWanted) return;
     if (Date.now() - ripWanted > 30000) { ripWanted = 0; return; } // the server never sent one back (an older server, or the prize isn't a card pack)
     const mine = (state.settings.rips || []).filter(r => !API_URL || (me && r.emp === me.id));

@@ -41,7 +41,7 @@ var TEXT_COLS = {
 };
 
 // Bump this together with SCRIPT_VERSION in index.html. The page warns admins when they don't match.
-var SCRIPT_VERSION = "2026-12-18-micecount";
+var SCRIPT_VERSION = "2026-12-18-packpick";
 
 var SESSION_DAYS = 30;
 var CACHE_SECONDS = 21600; // the fast copy of the board lasts 6 hours; typing in the Sheet clears it right away (see onEdit)     // how long "stay logged in" lasts
@@ -139,6 +139,7 @@ function op_(me, action) {
     // 📦 The server rolls every digital pack, so nobody can pick their own cards from the browser.
     if (action.op === "mouse") action.t = Date.now();
     if (action.op === "redeemBeer") action.spin = { id: "bs" + Utilities.getUuid().replace(/-/g, "").slice(0, 10), seed: Math.floor(Math.random() * 4294967296), t: Date.now() };
+    if (action.op === "pickRip") action.seed = Math.floor(Math.random() * 4294967296);
     if (action.op === "redeemPack") action.rip = { id: "rp" + Utilities.getUuid().replace(/-/g, "").slice(0, 10), seed: Math.floor(Math.random() * 4294967296), t: Date.now() };
     var denied = permissionProblem_(me, action, state);
     if (denied) return { error: "forbidden", message: denied };
@@ -241,6 +242,7 @@ function permissionProblem_(me, action, state) {
       return me.admin || action.id === self ? "" : "You can only claim your own rewards.";
     case "addPull":
       return me.admin || (action.pull && action.pull.emp === self) ? "" : "You can only log your own pulls.";
+    case "pickRip":
     case "ripPack": {
       var rip = ((state.settings && state.settings.rips) || []).filter(function (x) { return x.id === String(action.id); })[0];
       return !rip || me.admin || rip.emp === self ? "" : "You can only open your own packs.";
@@ -2118,9 +2120,20 @@ function applyOp(s, op) {
         var pz = R.plat[op.kind === "mtg" ? 1 : 0], rp = op.rip;
         if (rp && pz && packsOn(s))
           s.settings.rips = [{ id: str(rp.id, 16), emp: e.id, kind: op.kind === "mtg" ? "mtg" : "pokemon", seed: Math.floor(Number(rp.seed) || 0) % 4294967296,
-            t: Number(rp.t) || Date.now() }].concat(s.settings.rips || []).slice(0, 40);
+            t: Number(rp.t) || Date.now(), picked: !!op.picked }].concat(s.settings.rips || []).slice(0, 40);
       }
       break;
+    case "pickRip": { // 📦 pick Pokémon or Magic for a pack that hasn't been picked yet (once). Picking rolls a fresh pack.
+      var pr = (s.settings.rips || []).filter(function (x) { return x.id === String(op.id); })[0], pk = op.kind === "mtg" ? "mtg" : "pokemon";
+      if (!pr || pr.picked || op.seed == null || !R.plat[pk === "mtg" ? 1 : 0]) break;
+      e = find(pr.emp);
+      if (e && pk !== pr.kind) {
+        if (pk === "mtg") { e.mtgPacksClaimed++; e.packsClaimed = Math.max(0, e.packsClaimed - 1); }
+        else { e.packsClaimed++; e.mtgPacksClaimed = Math.max(0, e.mtgPacksClaimed - 1); }
+      }
+      pr.kind = pk; pr.seed = Math.floor(Number(op.seed) || 0) % 4294967296; pr.picked = true;
+      break;
+    }
     case "ripPack": { // 📦 the pack is open: its best card goes on the Pull Wall, tagged as virtual
       var rip = (s.settings.rips || []).filter(function (x) { return x.id === String(op.id); })[0];
       if (!rip) break;
