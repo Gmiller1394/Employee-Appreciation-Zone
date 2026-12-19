@@ -1844,12 +1844,6 @@
   .fx-splash { position: absolute; border-radius: 50%; background: #5e3416; z-index: 3; }
   .fx-oops { position: absolute; left: 50%; top: 62%; transform: translate(-50%,-50%); z-index: 4; font: 900 clamp(44px, 9vw, 110px)/1 Impact, "Arial Black", sans-serif;
     color: #fff3dc; -webkit-text-stroke: 3px #4a2810; text-shadow: 0 6px 0 rgba(0,0,0,.3); animation: fxSlap 1.6s ease-out both; }
-  /* ❄️ December: falling snow */
-  #snowSky { position: fixed; inset: 0; z-index: 45; pointer-events: none; overflow: hidden; }
-  #snowSky i { position: absolute; top: -30px; color: #fff; font-style: normal; text-shadow: 0 0 3px rgba(120,150,190,.7); opacity: .9;
-    animation: snowFall linear infinite, snowSway ease-in-out infinite alternate; }
-  @keyframes snowFall { to { top: 105vh; } }
-  @keyframes snowSway { from { margin-left: -14px; } to { margin-left: 14px; } }
   /* 👻 Friday the 13th: a darker office and ghost mice */
   body.f13::after { content: ""; position: fixed; inset: 0; z-index: 44; pointer-events: none; background: radial-gradient(ellipse at center, transparent 45%, rgba(20,0,30,.55)); }
   #officeMouse.ghost .m-svg { filter: grayscale(1) brightness(2.3) drop-shadow(0 0 8px #c9ecff); opacity: .72; animation: ghostBob .7s ease-in-out infinite alternate; }
@@ -1857,10 +1851,19 @@
   /* 🔴 the stapler heist */
   .stapler-tag { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 6px 0 2px; padding: 4px 8px; border-radius: 6px;
     background: #fdecea; border: 1px dashed #e7a39b; font-size: 12px; color: #7d231a; }
-  .stapler-tag svg { width: 34px; height: auto; flex: 0 0 auto; }
+  .stapler-tag svg { width: 34px; height: auto; flex: 0 0 auto; display: block; }
   .stapler-tag .btn { padding: 2px 9px; font-size: 12px; margin-left: auto; }
   .stapler-champ { display: inline-block; margin: 4px 0 0; padding: 1px 8px; border-radius: 10px; background: #fff4c2; font-size: 11px; font-weight: bold; color: #6b4f00; }
-  .st-hand { position: fixed; z-index: 9100; font-size: 64px; pointer-events: none; }
+  /* the heist: a gloved hand slides out from under the card's right edge (the clip is the card's own shape) */
+  .st-clip { position: absolute; overflow: hidden; pointer-events: none; z-index: 6; border-radius: 4px;
+    -webkit-mask-image: linear-gradient(to left, transparent 0, transparent 6px, #000 60px); mask-image: linear-gradient(to left, transparent 0, transparent 6px, #000 60px); }
+  .st-gap { position: absolute; pointer-events: none; z-index: 4; border-radius: 3px; opacity: 0;
+    background: linear-gradient(to left, rgba(20,14,8,.85), rgba(20,14,8,.55) 22px, rgba(20,14,8,0) 70px); }
+  .st-glove { position: absolute; width: 230px; height: auto; filter: drop-shadow(0 4px 4px rgba(0,0,0,.35)); overflow: visible; }
+  .st-glove .st-index { transform-origin: 90px 38px; transition: transform .14s ease-in; }
+  .st-glove .st-thumb { transform-origin: 92px 54px; transition: transform .14s ease-in; }
+  .st-glove.pinch .st-index { transform: rotate(-11deg); }
+  .st-glove.pinch .st-thumb { transform: rotate(11deg); }
   /* 🪴 the office plant */
   .plant-card { display: flex; align-items: center; gap: 20px; margin-bottom: 22px; }
   .plant-card .plant-pic { position: relative; flex: 0 0 120px; width: 120px; }
@@ -1878,6 +1881,58 @@
   .p-drop { position: absolute; font-size: 16px; pointer-events: none; }
   @media (max-width: 700px) { .plant-bar { transform: none; margin-bottom: 16px; } .plant-pic, .plant-pic svg { width: 76px; flex-basis: 76px; } }
   /* 🕺 chat emotes (/dance, /cry, /fart, /point, /hug, /chicken, /burp, /chug) */
+  .fx-stein { position: absolute; transform-origin: 50% 60%; filter: drop-shadow(8px 12px 12px rgba(0,0,0,.35)); z-index: 2; }
+  .fx-stein svg, .fx-chick svg, .fx-feather svg, .fx-egg svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .fx-stein .ch-beer { transform-box: view-box; transform-origin: 121px 170px; }
+  .fx-stein .ch-cap { transform-box: view-box; transform-origin: 121px 66px; }
+  .fx-stein .ch-bub circle { animation: chBub 1.6s linear infinite; transform-box: fill-box; }
+  @keyframes chBub { from { transform: translateY(0); opacity: .9; } to { transform: translateY(-140px); opacity: 0; } }
+  .fx-beerdrop { position: absolute; width: 12px; height: 16px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: #e9a020; box-shadow: inset -2px -3px 0 rgba(0,0,0,.15); z-index: 3; }
+  .fx-foam { position: absolute; border-radius: 50%; background: #fffaf0; box-shadow: inset -3px -4px 0 rgba(200,180,140,.35); z-index: 3; }
+  .fx-chick { position: absolute; filter: drop-shadow(5px 9px 8px rgba(0,0,0,.3)); z-index: 3; }
+  .fx-chick .ck-wing { transform-box: view-box; transform-origin: 124px 116px; }
+  .fx-chick .ck-leg { transform-box: view-box; }
+  .fx-chick .ck-l1 { transform-origin: 112px 186px; } .fx-chick .ck-l2 { transform-origin: 142px 186px; }
+  .fx-chick.run .ck-w1, .fx-chick.run .ck-w2 { animation: ckFlap .16s ease-in-out infinite alternate; }
+  .fx-chick.run .ck-w2 { animation-delay: -.08s; }
+  .fx-chick.run .ck-l1 { animation: ckRun .17s ease-in-out infinite alternate; }
+  .fx-chick.run .ck-l2 { animation: ckRun .17s ease-in-out infinite alternate-reverse; }
+  .fx-chick.frenzy .ck-w1, .fx-chick.frenzy .ck-w2 { animation: ckFlap .08s linear infinite alternate; }
+  @keyframes ckFlap { from { transform: rotate(-58deg); } to { transform: rotate(14deg); } }
+  @keyframes ckRun { from { transform: rotate(-32deg); } to { transform: rotate(30deg); } }
+  .fx-feather { position: absolute; z-index: 4; }
+  .fx-egg { position: absolute; z-index: 2; filter: drop-shadow(3px 5px 4px rgba(0,0,0,.3)); }
+  .fx-art { position: absolute; line-height: 0; will-change: transform; }
+  .fx-art svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .fx-disco { z-index: 3; filter: drop-shadow(0 0 24px rgba(200,220,255,.55)); }
+  .fx-disco .dz-tiles { animation: dzSpin 1.1s linear infinite; }
+  @keyframes dzSpin { to { transform: translateX(80px); } }
+  .fx-dancer { z-index: 2; filter: drop-shadow(0 0 10px currentColor); }
+  .fx-dancer .dn-body { animation: dnBop .42s ease-in-out infinite alternate; animation-delay: var(--d, 0s); transform-box: view-box; transform-origin: 60px 200px; }
+  .fx-dancer .dn-ra { transform-box: view-box; transform-origin: 62px 58px; animation: dnPoint .84s ease-in-out infinite; animation-delay: var(--d, 0s); }
+  .fx-dancer .dn-la { transform-box: view-box; transform-origin: 58px 58px; animation: dnHip .84s ease-in-out infinite; animation-delay: var(--d, 0s); }
+  .fx-dancer .dn-rl { transform-box: view-box; transform-origin: 64px 116px; animation: dnLeg .42s ease-in-out infinite alternate; animation-delay: var(--d, 0s); }
+  .fx-dancer .dn-ll { transform-box: view-box; transform-origin: 56px 116px; animation: dnLeg .42s ease-in-out infinite alternate-reverse; animation-delay: var(--d, 0s); }
+  .fx-dancer.alt { transform: scaleX(-1); }
+  @keyframes dnBop { from { transform: translateY(0) rotate(-6deg); } to { transform: translateY(-14px) rotate(6deg); } }
+  @keyframes dnPoint { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(118deg); } }
+  @keyframes dnHip { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-40deg); } }
+  @keyframes dnLeg { from { transform: rotate(-12deg); } to { transform: rotate(14deg); } }
+  .fx-cryface { z-index: 3; filter: drop-shadow(0 10px 14px rgba(0,0,0,.3)); }
+  .fx-cryface .cy-mouth { transform-box: view-box; transform-origin: 130px 168px; }
+  .fx-pool { position: absolute; left: 0; right: 0; bottom: 0; height: 0; z-index: 4; background: #4f9fe0; display: flex; }
+  .fx-pool svg { position: absolute; left: 0; bottom: 100%; width: 200%; height: 36px; margin-bottom: -2px; animation: poolWave 1.4s linear infinite; }
+  .fx-pool svg + svg { left: 100%; }
+  @keyframes poolWave { to { transform: translateX(-50%); } }
+  .fx-fly .fl-w { transform-box: view-box; transform-origin: 29px 22px; animation: flBuzz .05s linear infinite alternate; }
+  @keyframes flBuzz { from { transform: scaleY(1); } to { transform: scaleY(.3); } }
+  .fx-hand { z-index: 3; filter: drop-shadow(6px 12px 12px rgba(0,0,0,.4)); }
+  .fx-eyes { z-index: 3; filter: drop-shadow(0 6px 8px rgba(0,0,0,.35)); }
+  .fx-jab { position: absolute; height: 6px; border-radius: 3px; background: #ffe066; transform-origin: 0 50%; z-index: 4; box-shadow: 0 0 0 2px #6b3a00; }
+  .fx-arm { z-index: 3; filter: drop-shadow(0 10px 12px rgba(0,0,0,.3)); }
+  body.hug-squeeze main, body.hug-squeeze header { transition: transform .25s ease-out; transform: scale(.96, .99); }
+  .fx-mouth { z-index: 7; transform-origin: 50% 50%; filter: drop-shadow(0 10px 16px rgba(0,0,0,.35)); }
+  .fx-bubble { position: absolute; border-radius: 50%; z-index: 4; background: radial-gradient(circle at 32% 30%, rgba(255,255,255,.95) 0 9%, rgba(255,255,255,0) 12%), radial-gradient(circle, rgba(200,240,255,.08) 55%, rgba(170,225,255,.65) 72%, rgba(255,255,255,.85) 76%, rgba(180,230,255,0) 80%); }
   .fx-emo { position: absolute; left: 0; top: 0; line-height: 1; will-change: transform; user-select: none; }
   .fx-tint { position: absolute; inset: 0; }
   .fx-word { position: absolute; left: 50%; transform: translate(-50%,-50%) rotate(-6deg); z-index: 6; white-space: nowrap; pointer-events: none;
@@ -3015,7 +3070,7 @@
   const SCRIPT_VERSION = "2026-12-18-stapler";
   // every game the admin can turn on and off (defined up here: the saved board is read before the rest of the page runs)
   var ALL_GAMES = ["catcher", "word", "dive", "typing", "mines", "snake", "whack", "dodger", "chess", "bs", "race", "ttt", "c4", "rps"];
-  const PAGE_BUILD = "20261219-032456"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
+  const PAGE_BUILD = "20261219-144359"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
 
   // ===== Shared update logic (identical copy in index.html and worker/src/server.js) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -9845,49 +9900,120 @@
   function fxShake() { document.body.classList.add("shake"); setTimeout(() => document.body.classList.remove("shake"), 450); }
   function fxStart(icon) { if (reducedMotion()) { flyAcross(icon, "big"); return null; } return fxLayer(); }
 
-  // 🕺 /dance: lights down, disco ball drops, spotlights sweep, everyone dances
+  // drawn art for the emotes: put an svg in a div on the effect layer
+  function fxArt(layer, svg, cls, w, x, y) {
+    const d = document.createElement("div"); d.className = "fx-art " + (cls || ""); d.innerHTML = svg;
+    Object.assign(d.style, { width: w + "px", left: x + "px", top: y + "px" }); layer.appendChild(d); return d;
+  }
+  const HEART = (c1, c2) => `<svg viewBox="0 0 100 90" aria-hidden="true"><path d="M50 86 C20 64 4 46 4 28 C4 12 16 3 29 3 C39 3 46 9 50 17 C54 9 61 3 71 3 C84 3 96 12 96 28 C96 46 80 64 50 86 Z" fill="${c1}" stroke="${c2}" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M22 20 C26 13 34 12 38 15" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity=".7"/></svg>`;
+  const DROP = `<svg viewBox="0 0 40 56" aria-hidden="true"><path d="M20 2 C20 2 37 24 37 36 A17 17 0 0 1 3 36 C3 24 20 2 20 2 Z" fill="#5fb4f0" stroke="#2470b3" stroke-width="3"/>
+    <path d="M12 34 C12 28 15 24 17 22" stroke="#e6f6ff" stroke-width="4" stroke-linecap="round" fill="none"/></svg>`;
+  const SPARK = (c) => `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 0 C22 14 26 18 40 20 C26 22 22 26 20 40 C18 26 14 22 0 20 C14 18 18 14 20 0 Z" fill="${c}"/></svg>`;
+
+  // 🕺 /dance: lights down, a mirror ball drops and spins, spotlights sweep, a row of neon dancers bust out disco moves
+  const DISCO = `<svg viewBox="0 0 200 250" aria-hidden="true"><defs>
+      <clipPath id="dzC"><circle cx="100" cy="150" r="88"/></clipPath>
+      <radialGradient id="dzS" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#0a0820" stop-opacity=".75"/></radialGradient></defs>
+    <path d="M100 0 V58" stroke="#bbb" stroke-width="4"/><rect x="88" y="52" width="24" height="12" rx="3" fill="#8d8d99" stroke="#55556a" stroke-width="2"/>
+    <g clip-path="url(#dzC)"><rect x="0" y="50" width="200" height="200" fill="#6d7488"/>
+      <g class="dz-tiles">${Array.from({ length: 12 }, (_, r) => Array.from({ length: 20 }, (_, c) => {
+        const k = (c + r * 3) % 5, col = ["#dfe6f2", "#9aa6c0", "#f5f8ff", "#7b85a3", "#c3ccdf"][k];
+        return `<rect x="${-96 + c * 16}" y="${62 + r * 16}" width="14" height="14" rx="1.5" fill="${col}"/>`; }).join("")).join("")}</g>
+      <circle cx="100" cy="150" r="88" fill="url(#dzS)"/></g>
+    <circle cx="100" cy="150" r="88" fill="none" stroke="#3b3f55" stroke-width="4"/>
+    <ellipse cx="70" cy="112" rx="20" ry="12" fill="#fff" opacity=".8" transform="rotate(-30 70 112)"/></svg>`;
+  const DANCER = `<svg viewBox="0 0 120 210" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+    <g class="dn-body"><circle cx="60" cy="30" r="17" fill="currentColor" stroke="none"/>
+      <path d="M44 22 C42 6 78 6 76 22 C82 12 72 0 60 2 C46 0 36 12 44 22 Z" fill="currentColor" stroke="none" opacity=".75"/>
+      <path d="M60 50 L60 118" stroke-width="20"/>
+      <g class="dn-ra"><path d="M62 58 L86 40 L104 12" stroke-width="10"/></g>
+      <g class="dn-la"><path d="M58 58 L38 78 L54 98" stroke-width="10"/></g>
+      <g class="dn-rl"><path d="M64 116 L74 160 L72 204" stroke-width="12"/></g>
+      <g class="dn-ll"><path d="M56 116 L44 160 L36 204" stroke-width="12"/></g></g></svg>`;
   function fxDance() {
     const L = fxStart("🕺"); if (!L) return;
     const W = innerWidth, H = innerHeight;
-    fxTint(L, "rgba(20,0,45,.6)", 4200);
+    fxTint(L, "rgba(20,0,45,.62)", 4200);
     ["#ff3cac", "#2bd2ff", "#fffb7d", "#7cff6b", "#b86bff"].forEach((c, i) => {
       const s = document.createElement("div"); s.className = "fx-spot"; s.style.background = c; L.appendChild(s);
       const pts = [0, 1, 2, 3].map(() => `translate(${fxRnd(-10, 80)}vw, ${fxRnd(-10, 70)}vh)`);
       s.animate(pts.map(t => ({ transform: t })), { duration: 1400 + i * 200, iterations: 3, direction: "alternate", easing: "ease-in-out" });
     });
-    const ball = fxEmo(L, "🪩", 150, W / 2 - 75, 0);
-    ball.animate([{ transform: "translateY(-220px) rotate(0)" }, { transform: `translateY(${H * .06}px) rotate(180deg)`, offset: .25, easing: "ease-out" },
-      { transform: `translateY(${H * .08}px) rotate(720deg)` }], { duration: 4000, fill: "forwards" });
-    const peeps = ["💃", "🕺", "💃", "🕺", "🪩", "💃", "🕺"], n = Math.max(4, Math.min(peeps.length, Math.floor(W / 150)));
+    const bs = Math.min(200, W * .3), ball = fxArt(L, DISCO, "fx-disco", bs, W / 2 - bs / 2, -bs * 1.3);
+    ball.animate([{ transform: "translateY(0)" }, { transform: `translateY(${bs * 1.3 + H * .02}px)`, offset: .22, easing: "ease-out" },
+      { transform: `translateY(${bs * 1.3 - H * .02}px)`, offset: .3 }, { transform: `translateY(${bs * 1.3}px)` }], { duration: 4000, fill: "forwards" });
+    const cols = ["#ff5ec4", "#3ee0ff", "#fff36b", "#7dff74", "#c58cff", "#ff9b3d", "#3ee0ff"], n = Math.max(4, Math.min(cols.length, Math.floor(W / 140)));
+    const dh = Math.min(200, H * .3), dw = dh * 120 / 210;
     for (let i = 0; i < n; i++) {
-      const p = fxEmo(L, peeps[i], 90, (W / n) * i + W / n / 2 - 45, H - 150);
-      p.animate([{ transform: "translateY(0) rotate(-12deg)" }, { transform: "translateY(-40px) rotate(12deg)" }],
-        { duration: 380 + (i % 3) * 60, iterations: 10, direction: "alternate", easing: "ease-in-out", delay: i * 70 });
+      const d = fxArt(L, DANCER, "fx-dancer" + (i % 2 ? " alt" : ""), dw, (W / n) * i + W / n / 2 - dw / 2, H - dh - 14);
+      d.style.color = cols[i]; d.style.setProperty("--d", (i % 3) * -.12 + "s");
+      d.animate([{ transform: "translateY(60px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 400, delay: 150 + i * 80, fill: "both", easing: "ease-out" });
     }
-    fxWord(L, "DANCE PARTY!", "#ff6ec7", "#4a0d3a", 500, "40%", 2600);
+    for (let i = 0; i < 16; i++) {
+      const c = ["#fff", "#ffe0f5", "#d8f7ff", "#fffbd0"][i % 4], s = fxRnd(16, 34);
+      const sp = fxArt(L, SPARK(c), "", s, fxRnd(W * .1, W * .9), fxRnd(H * .05, H * .65));
+      sp.animate([{ transform: "scale(0) rotate(0)", opacity: 0 }, { transform: "scale(1.2) rotate(45deg)", opacity: 1, offset: .5 }, { transform: "scale(0) rotate(90deg)", opacity: 0 }],
+        { duration: 700, delay: 900 + fxRnd(0, 2600), fill: "both" });
+    }
+    fxWord(L, "DANCE PARTY!", "#ff6ec7", "#4a0d3a", 500, "44%", 2600);
     fxEnd(L, 4300);
   }
-  // 😭 /cry: a giant crying face, tears fly off both sides, the screen goes blue
+
+  // 😭 /cry: a giant cartoon face bawls, tears gush from both eyes, it rains, and a puddle rises at the bottom
+  const CRYFACE = `<svg viewBox="0 0 260 330" aria-hidden="true"><defs>
+      <radialGradient id="cyF" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#ffe2c6"/><stop offset=".75" stop-color="#f6c49a"/><stop offset="1" stop-color="#df9f72"/></radialGradient></defs>
+    <path d="M70 250 L130 300 L190 250 L250 290 L250 330 L10 330 L10 290 Z" fill="#fff" stroke="#9a9a9a" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M120 262 L140 262 L146 278 L136 330 L124 330 L114 278 Z" fill="#c23b2a" stroke="#7a1d14" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M100 232 L100 262 L130 290 L160 262 L160 232 Z" fill="#f0b78c"/>
+    <ellipse cx="16" cy="136" rx="16" ry="24" fill="#f0b78c" stroke="#a86b45" stroke-width="5"/><ellipse cx="244" cy="136" rx="16" ry="24" fill="#f0b78c" stroke="#a86b45" stroke-width="5"/>
+    <ellipse cx="130" cy="134" rx="114" ry="120" fill="url(#cyF)" stroke="#a86b45" stroke-width="6"/>
+    <path d="M22 110 C14 50 60 6 130 8 C204 6 250 54 238 112 C226 84 206 64 178 58 C186 70 186 80 180 86 C160 66 120 58 96 62 C100 72 98 80 92 84 C78 72 62 70 46 76 C34 86 26 98 22 110 Z" fill="#5a3a22" stroke="#3a2412" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M58 92 C72 82 88 78 104 82 M156 82 C172 78 188 82 202 92" stroke="#3a2412" stroke-width="8" stroke-linecap="round" fill="none"/>
+    <path d="M62 116 C76 102 94 102 108 116 M152 116 C166 102 184 102 198 116" stroke="#3a2412" stroke-width="7" stroke-linecap="round" fill="none"/>
+    <g class="cy-mouth"><path d="M84 176 C90 150 170 150 176 176 C182 214 150 232 130 232 C110 232 78 214 84 176 Z" fill="#7a1d1d" stroke="#6a3410" stroke-width="6"/>
+      <path d="M96 164 C112 156 148 156 164 164 L160 174 C144 168 116 168 100 174 Z" fill="#fff"/>
+      <path d="M102 214 C112 198 148 198 158 214 C148 228 112 228 102 214 Z" fill="#ef7a8a"/></g>
+    <path d="M72 128 C58 150 56 172 62 194" stroke="#7fc9f7" stroke-width="12" stroke-linecap="round" fill="none" opacity=".9"/>
+    <path d="M188 128 C202 150 204 172 198 194" stroke="#7fc9f7" stroke-width="12" stroke-linecap="round" fill="none" opacity=".9"/>
+    <circle cx="82" cy="158" r="14" fill="#ff7a7a" opacity=".35"/><circle cx="178" cy="158" r="14" fill="#ff7a7a" opacity=".35"/></svg>`;
+  const WAVE = `<svg viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30 Q50 6 100 30 T200 30 T300 30 T400 30 V60 H0 Z" fill="#4f9fe0"/>
+    <path d="M0 30 Q50 6 100 30 T200 30 T300 30 T400 30" stroke="#bfe6ff" stroke-width="5" fill="none"/></svg>`;
   function fxCry() {
     const L = fxStart("😭"); if (!L) return;
-    const W = innerWidth, H = innerHeight, cx = W / 2, cy = H * .42;
+    const W = innerWidth, H = innerHeight, fs = Math.min(340, W * .5, H * .5), cx = W / 2, cy = H * .42;
     fxTint(L, "rgba(40,90,170,.38)", 3900);
-    const face = fxEmo(L, "😭", 220, cx - 110, cy - 110);
-    face.animate([{ transform: "scale(.2)" }, { transform: "scale(1.1)", offset: .2 }, { transform: "scale(1) rotate(-4deg)", offset: .5 }, { transform: "scale(1) rotate(4deg)" }],
-      { duration: 3500, fill: "forwards" });
-    for (let i = 0; i < 34; i++) { // tears off both sides of the face
-      const side = i % 2 ? 1 : -1, d = fxEmo(L, "💧", fxRnd(26, 46), cx + side * 60, cy - 30);
-      d.animate([{ transform: "translate(0,0)", opacity: 1 }, { transform: `translate(${side * fxRnd(120, W * .45)}px, ${fxRnd(-140, -40)}px)`, offset: .35 },
-        { transform: `translate(${side * fxRnd(160, W * .55)}px, ${H}px)`, opacity: .9 }], { duration: fxRnd(1200, 1800), delay: 300 + i * 70, easing: "ease-in", fill: "both" });
+    const face = fxArt(L, CRYFACE, "fx-cryface", fs, cx - fs / 2, cy - fs * .52);
+    face.animate([{ transform: "scale(.2)" }, { transform: "scale(1.1)", offset: .12 }, ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ transform: `scale(${i % 2 ? 1.04 : .97}, ${i % 2 ? .95 : 1.04}) rotate(${i % 2 ? 3 : -3}deg)`, offset: .2 + i * .1 }))],
+      { duration: 3600, fill: "forwards" });
+    face.querySelector(".cy-mouth").animate([{ transform: "scaleY(1)" }, { transform: "scaleY(.8)" }], { duration: 260, iterations: 14, direction: "alternate" });
+    const ex = fs * .26, ey = fs * .01;
+    for (let i = 0; i < 40; i++) { // tears gushing out of both eyes
+      const side = i % 2 ? 1 : -1, s = fxRnd(18, 34), d = fxArt(L, DROP, "", s, cx + side * ex - s / 2, cy + ey);
+      d.animate([{ transform: "translate(0,0) scale(.5)", opacity: 1 }, { transform: `translate(${side * fxRnd(90, W * .42)}px, ${fxRnd(-150, -50)}px) scale(1)`, offset: .35 },
+        { transform: `translate(${side * fxRnd(140, W * .55)}px, ${H}px) scale(1)`, opacity: .9 }], { duration: fxRnd(1200, 1700), delay: 300 + i * 65, easing: "ease-in", fill: "both" });
     }
-    for (let i = 0; i < 18; i++) {
-      const d = fxEmo(L, "💧", fxRnd(18, 30), fxRnd(0, W), -40);
-      d.animate([{ transform: "translateY(0)" }, { transform: `translateY(${H + 80}px)` }], { duration: fxRnd(900, 1500), delay: fxRnd(200, 2600), easing: "ease-in", fill: "both" });
+    for (let i = 0; i < 20; i++) {
+      const s = fxRnd(14, 24), d = fxArt(L, DROP, "", s, fxRnd(0, W), -40);
+      d.animate([{ transform: "translateY(0)" }, { transform: `translateY(${H + 80}px)` }], { duration: fxRnd(900, 1400), delay: fxRnd(200, 2600), easing: "ease-in", fill: "both" });
     }
-    fxWord(L, "WAAAAH!", "#bfe3ff", "#1d4f8a", 700, "72%", 2400);
+    const pool = document.createElement("div"); pool.className = "fx-pool"; pool.innerHTML = WAVE + WAVE; L.appendChild(pool);
+    pool.animate([{ height: "0px" }, { height: "0px", offset: .25 }, { height: H * .16 + "px", offset: .85 }, { height: H * .15 + "px" }], { duration: 3800, fill: "forwards", easing: "ease-in-out" });
+    fxWord(L, "WAAAAH!", "#bfe3ff", "#1d4f8a", 700, "74%", 2400);
     fxEnd(L, 4000);
   }
-  // 💨 /fart: green clouds billow up from the bottom, flies buzz around, the screen wobbles
+
+  // 💨 /fart: green clouds billow up with curly stink gusts, wavy stink lines rise and flies buzz around
+  const GUST = `<svg viewBox="0 0 160 100" aria-hidden="true" fill="none" stroke-linecap="round">
+    <path d="M6 40 C40 40 70 38 96 30 C120 22 126 4 110 4 C98 4 96 18 106 22" stroke="#6f9a1c" stroke-width="12"/>
+    <path d="M14 62 C52 62 92 60 122 66 C146 72 150 92 134 94 C122 96 118 84 128 80" stroke="#8fbd2e" stroke-width="11"/>
+    <path d="M30 80 C52 80 70 82 84 86" stroke="#6f9a1c" stroke-width="9"/></svg>`;
+  const STINK = `<svg viewBox="0 0 40 120" aria-hidden="true"><path d="M20 116 C4 100 36 88 20 72 C4 56 36 44 20 28 C10 18 18 8 22 4" stroke="#5f8a14" stroke-width="7" fill="none" stroke-linecap="round"/></svg>`;
+  const FLY = `<svg viewBox="0 0 60 50" aria-hidden="true"><g class="fl-w"><ellipse cx="22" cy="14" rx="13" ry="8" fill="#dff3ff" fill-opacity=".75" stroke="#7aa" stroke-width="1.5" transform="rotate(-25 22 14)"/>
+      <ellipse cx="36" cy="14" rx="13" ry="8" fill="#dff3ff" fill-opacity=".75" stroke="#7aa" stroke-width="1.5" transform="rotate(25 36 14)"/></g>
+    <ellipse cx="29" cy="30" rx="13" ry="10" fill="#2b2f2b"/><path d="M20 26 H38 M19 32 H39" stroke="#4d554b" stroke-width="2"/>
+    <circle cx="44" cy="27" r="8" fill="#2b2f2b"/><circle cx="47" cy="24" r="4" fill="#c0392b"/><circle cx="47" cy="31" r="4" fill="#c0392b"/>
+    <path d="M22 38 L16 46 M29 40 L28 48 M36 38 L40 46" stroke="#2b2f2b" stroke-width="2" stroke-linecap="round"/></svg>`;
   function fxFart() {
     const L = fxStart("💨"); if (!L) return;
     const W = innerWidth, H = innerHeight;
@@ -9899,113 +10025,250 @@
         { transform: `translate(${fxRnd(-W * .55, W * .55)}px, ${fxRnd(-H, -H * .4)}px) scale(${fxRnd(2, 2.8)})`, opacity: 0 }],
         { duration: fxRnd(2400, 3400), delay: i * 90, easing: "ease-out", fill: "both" });
     }
-    for (let i = 0; i < 6; i++) {
-      const p = fxEmo(L, "💨", 70, W / 2 - 35, H - 110);
-      p.animate([{ transform: "translate(0,0) scale(.5)", opacity: 1 }, { transform: `translate(${(i - 2.5) * W * .14}px, ${fxRnd(-H * .5, -H * .2)}px) scale(1.5)`, opacity: 0 }],
-        { duration: 1300, delay: 150 + i * 60, easing: "ease-out", fill: "both" });
+    for (let i = 0; i < 7; i++) { // gusts blast out from the bottom middle
+      const gw = fxRnd(220, 340), g = fxArt(L, GUST, "", gw, W / 2 - gw / 2, H - 120), dir = i - 3;
+      g.animate([{ transform: `translate(0,0) scale(.3) scaleX(${dir < 0 ? -1 : 1})`, opacity: 1 }, { transform: `translate(${dir * W * .13}px, ${fxRnd(-H * .55, -H * .25)}px) scale(1.3) scaleX(${dir < 0 ? -1 : 1})`, opacity: 0 }],
+        { duration: 1400, delay: 120 + i * 70, easing: "ease-out", fill: "both" });
+    }
+    for (let i = 0; i < 16; i++) {
+      const sw = fxRnd(34, 52), s = fxArt(L, STINK, "", sw, fxRnd(W * .1, W * .9), H * fxRnd(.45, .8));
+      s.animate([{ transform: "translateY(30px) scaleY(.4)", opacity: 0 }, { transform: "translateY(0) scaleY(1)", opacity: 1, offset: .4 }, { transform: "translateY(-90px) scaleY(1.1)", opacity: 0 }],
+        { duration: 1600, delay: 500 + fxRnd(0, 1800), fill: "both", easing: "ease-out" });
     }
     for (let i = 0; i < 4; i++) {
-      const f = fxEmo(L, "🪰", 40, fxRnd(W * .2, W * .8), fxRnd(H * .2, H * .7));
-      f.animate([0, 1, 2, 3, 4, 5].map(() => ({ transform: `translate(${fxRnd(-160, 160)}px, ${fxRnd(-120, 120)}px)` })), { duration: 3200, easing: "ease-in-out", fill: "forwards" });
+      const f = fxArt(L, FLY, "fx-fly", 80, fxRnd(W * .2, W * .8), fxRnd(H * .2, H * .7));
+      f.animate([0, 1, 2, 3, 4, 5, 6].map(() => ({ transform: `translate(${fxRnd(-180, 180)}px, ${fxRnd(-130, 130)}px) rotate(${fxRnd(-30, 30)}deg)` })), { duration: 3200, easing: "ease-in-out", fill: "forwards" });
     }
     setTimeout(fxShake, 250);
     fxWord(L, "PFFFRRRT!", "#b6e35a", "#3e5a14", 250, "45%", 2200);
     fxEnd(L, 4000);
   }
-  // 👉 /point: a giant finger slides in and jabs at the screen. YOU! (or THEM! on the sender's screen)
+
+  // 👉 /point: a giant cartoon hand slides in and jabs at the screen while big googly eyes stare. YOU! (or THAT ONE! on the sender's screen)
+  const PTHAND = `<svg viewBox="0 0 360 170" aria-hidden="true"><defs><linearGradient id="ptK" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd9b5"/><stop offset="1" stop-color="#e8aa78"/></linearGradient></defs>
+    <rect x="-200" y="46" width="236" height="92" rx="12" fill="#3f6fb5" stroke="#23406b" stroke-width="5"/>
+    <rect x="22" y="38" width="34" height="108" rx="10" fill="#f4f4f4" stroke="#9a9a9a" stroke-width="5"/><circle cx="39" cy="72" r="4" fill="#9a9a9a"/><circle cx="39" cy="112" r="4" fill="#9a9a9a"/>
+    <path d="M56 56 C80 46 112 42 150 44 C158 50 160 60 154 66 L150 66 C150 66 150 132 140 142 C120 152 80 150 62 140 C52 130 52 70 56 56 Z" fill="url(#ptK)" stroke="#8a5a3c" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M150 44 C200 40 270 42 330 46 C346 48 348 70 332 72 C280 74 210 72 154 70 Z" fill="url(#ptK)" stroke="#8a5a3c" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M318 50 C326 52 328 64 320 66" stroke="#c98a5e" stroke-width="3" fill="none"/>
+    <path d="M150 74 C174 76 186 88 176 98 C166 104 146 100 140 96 M146 100 C170 104 178 116 168 124 C158 130 140 126 134 122 M138 124 C158 128 162 140 152 146 C144 150 128 146 122 142"
+      fill="url(#ptK)" stroke="#8a5a3c" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M96 48 C110 26 140 16 160 22 C170 26 168 38 156 40 C140 42 120 50 108 60" fill="url(#ptK)" stroke="#8a5a3c" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M92 120 C100 124 110 124 118 120" stroke="#c98a5e" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
+  const EYES = `<svg viewBox="0 0 200 100" aria-hidden="true"><g stroke="#222" stroke-width="5"><ellipse cx="52" cy="50" rx="44" ry="46" fill="#fff"/><ellipse cx="148" cy="50" rx="44" ry="46" fill="#fff"/></g>
+    <g class="ey-p" fill="#111"><circle cx="52" cy="54" r="20"/><circle cx="148" cy="54" r="20"/></g><g fill="#fff"><circle cx="44" cy="44" r="6"/><circle cx="140" cy="44" r="6"/></g></svg>`;
   function fxPoint(mine) {
     const L = fxStart("👉"); if (!L) return;
-    const W = innerWidth, H = innerHeight, size = Math.min(320, W * .42);
+    const W = innerWidth, H = innerHeight, hw = Math.min(640, W * .72), hh = hw * 170 / 360;
     fxTint(L, "radial-gradient(circle at 70% 50%, rgba(255,240,180,0) 18%, rgba(0,0,0,.55) 46%)", 2900);
-    const f = fxEmo(L, "👉", size, -size, H / 2 - size / 2);
-    const stop = W * .38 - size / 2;
-    f.animate([{ transform: "translateX(0)" }, { transform: `translateX(${stop + size}px)`, offset: .3, easing: "ease-out" },
-      { transform: `translateX(${stop + size + 50}px)`, offset: .4 }, { transform: `translateX(${stop + size}px)`, offset: .5 },
-      { transform: `translateX(${stop + size + 50}px)`, offset: .6 }, { transform: `translateX(${stop + size}px)`, offset: .7 },
-      { transform: `translateX(${stop + size + 50}px)`, offset: .8 }, { transform: `translateX(${stop + size}px)` }], { duration: 2400, fill: "forwards" });
-    const eyes = fxEmo(L, "👀", 80, W * .72 - 40, H * .22);
+    const f = fxArt(L, PTHAND, "fx-hand", hw, -hw, H / 2 - hh / 2);
+    const stop = W * .62 - hw * .92;
+    f.animate([{ transform: "translateX(0)" }, { transform: `translateX(${stop + hw}px)`, offset: .3, easing: "ease-out" },
+      ...[0, 1, 2].flatMap(i => [{ transform: `translateX(${stop + hw + 46}px) scale(1.04)`, offset: .4 + i * .2 }, { transform: `translateX(${stop + hw}px)`, offset: .5 + i * .2 }]),
+      { transform: `translateX(${stop + hw}px)` }], { duration: 2400, fill: "forwards" });
+    setTimeout(() => { // jab lines at the fingertip
+      for (let i = 0; i < 3; i++) for (let k = 0; k < 5; k++) {
+        const ln = document.createElement("div"); ln.className = "fx-jab"; L.appendChild(ln);
+        const a = (k - 2) * .45; Object.assign(ln.style, { left: W * .62 + 40 + "px", top: H / 2 - hh * .2 + "px", transform: `rotate(${a}rad)` });
+        ln.animate([{ opacity: 0, width: "0px" }, { opacity: 1, width: "60px", offset: .4 }, { opacity: 0, width: "60px" }], { duration: 350, delay: i * 480, fill: "both" });
+      }
+    }, 900);
+    const ew = Math.min(170, W * .24), eyes = fxArt(L, EYES, "fx-eyes", ew, W * .78 - ew / 2, H * .18);
     eyes.animate([{ transform: "scale(0)" }, { transform: "scale(1.2)", offset: .5 }, { transform: "scale(1)" }], { duration: 500, delay: 700, fill: "both" });
-    fxWord(L, mine ? "THAT ONE!" : "YOU!", "#ffe066", "#6b3a00", 750, "72%", 2000);
+    eyes.querySelector(".ey-p").animate([{ transform: "translate(0,0)" }, { transform: "translate(-12px,14px)", offset: .3 }, { transform: "translate(-12px,14px)", offset: .6 }, { transform: "translate(10px,-6px)", offset: .8 }, { transform: "translate(-12px,14px)" }],
+      { duration: 2000, delay: 700, fill: "both" });
+    fxWord(L, mine ? "THAT ONE!" : "YOU!", "#ffe066", "#6b3a00", 750, "76%", 2000);
     fxEnd(L, 3000);
   }
-  // 🤗 /hug: a giant hugging face squeezes in and hearts burst out
+
+  // 🤗 /hug: two big arms reach in from the sides, wrap around the screen and squeeze, and hearts burst out
+  const ARM = `<svg viewBox="0 0 520 150" aria-hidden="true"><defs><linearGradient id="hgK" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd9b5"/><stop offset="1" stop-color="#e8aa78"/></linearGradient></defs>
+    <path d="M-300 40 C-100 34 200 40 360 52 L360 112 C200 124 -100 128 -300 122 Z" fill="#e85d8a" stroke="#9c2b52" stroke-width="5"/>
+    <g stroke="#c9426f" stroke-width="4" opacity=".6"><path d="M40 42 V120 M120 44 V120 M200 46 V118 M280 48 V116"/></g>
+    <rect x="352" y="42" width="34" height="80" rx="10" fill="#f7a8c2" stroke="#9c2b52" stroke-width="5"/>
+    <path d="M386 54 C410 50 440 52 470 46 C486 44 492 58 480 64 C500 62 512 70 506 82 C516 84 518 98 506 102 C512 110 504 120 492 118 C470 122 430 120 386 112 Z" fill="url(#hgK)" stroke="#8a5a3c" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M444 76 C466 76 488 78 504 82 M444 96 C466 98 486 100 500 102" stroke="#c98a5e" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
   function fxHug() {
     const L = fxStart("🤗"); if (!L) return;
-    const W = innerWidth, H = innerHeight, cx = W / 2, cy = H * .44;
+    const W = innerWidth, H = innerHeight, cx = W / 2, cy = H * .48, aw = Math.min(900, W * .7), ah = aw * 150 / 520;
     fxTint(L, "rgba(255,150,190,.32)", 3300);
-    const face = fxEmo(L, "🤗", 240, cx - 120, cy - 120);
-    face.animate([{ transform: "scale(0)" }, { transform: "scale(1.15)", offset: .25, easing: "ease-out" }, { transform: "scale(.88,1.08)", offset: .4 },
-      { transform: "scale(1.1,.92)", offset: .55 }, { transform: "scale(1)", offset: .7 }, { transform: "scale(1)" }], { duration: 3000, fill: "forwards" });
-    const hearts = ["💖", "💕", "💗", "💞", "❤️"];
+    const mk = (flip, top) => {
+      const a = fxArt(L, ARM, "fx-arm", aw, flip ? W : -aw, top - ah / 2); a.style.transformOrigin = "50% 50%";
+      const into = flip ? -(aw * .98) : aw * .98, sx = flip ? -1 : 1;
+      a.animate([{ transform: `translateX(0) scaleX(${sx}) rotate(0deg)` }, { transform: `translateX(${into}px) scaleX(${sx}) rotate(${flip ? -8 : 8}deg)`, offset: .28, easing: "ease-out" },
+        { transform: `translateX(${into + (flip ? -30 : 30)}px) scaleX(${sx}) rotate(${flip ? -12 : 12}deg)`, offset: .42 }, { transform: `translateX(${into}px) scaleX(${sx}) rotate(${flip ? -8 : 8}deg)`, offset: .5 },
+        { transform: `translateX(${into + (flip ? -30 : 30)}px) scaleX(${sx}) rotate(${flip ? -12 : 12}deg)`, offset: .58 }, { transform: `translateX(${into}px) scaleX(${sx}) rotate(${flip ? -8 : 8}deg)`, offset: .66 },
+        { transform: `translateX(${into}px) scaleX(${sx}) rotate(${flip ? -8 : 8}deg)`, offset: .82 }, { transform: `translateX(0) scaleX(${sx}) rotate(0deg)` }], { duration: 3100, fill: "forwards", easing: "ease-in-out" });
+    };
+    mk(false, cy - ah * .25); mk(true, cy + ah * .25);
+    setTimeout(() => { document.body.classList.add("hug-squeeze"); setTimeout(() => document.body.classList.remove("hug-squeeze"), 700); }, 1250);
+    const hs = Math.min(180, W * .3), big = fxArt(L, HEART("#ff4f8b", "#a3245e"), "", hs, cx - hs / 2, cy - hs / 2 - H * .14);
+    big.animate([{ transform: "scale(0)" }, { transform: "scale(1.25)", offset: .4 }, { transform: "scale(.95)", offset: .55 }, { transform: "scale(1.1)", offset: .7 }, { transform: "scale(1)", opacity: 1, offset: .85 }, { transform: "scale(1.4)", opacity: 0 }],
+      { duration: 2000, delay: 900, fill: "both" });
+    const pal = [["#ff4f8b", "#a3245e"], ["#ff8fb8", "#b83a6b"], ["#ff3b3b", "#8f1414"], ["#ffb3d1", "#c2577f"]];
     for (let i = 0; i < 30; i++) {
-      const a = (i / 30) * Math.PI * 2 + fxRnd(-.2, .2), r = fxRnd(Math.min(W, H) * .3, Math.max(W, H) * .6), d = fxEmo(L, hearts[i % 5], fxRnd(30, 60), cx - 20, cy - 20);
-      d.animate([{ transform: "translate(0,0) scale(.3)", opacity: 1 }, { transform: `translate(${Math.cos(a) * r}px, ${Math.sin(a) * r}px) scale(1.2)`, opacity: 0 }],
-        { duration: fxRnd(1300, 2000), delay: 650 + (i % 10) * 40, easing: "ease-out", fill: "both" });
+      const a = (i / 30) * Math.PI * 2 + fxRnd(-.2, .2), r = fxRnd(Math.min(W, H) * .3, Math.max(W, H) * .6), s = fxRnd(28, 56);
+      const d = fxArt(L, HEART(...pal[i % 4]), "", s, cx - s / 2, cy - H * .14 - s / 2);
+      d.animate([{ transform: "translate(0,0) scale(.3)", opacity: 1 }, { transform: `translate(${Math.cos(a) * r}px, ${Math.sin(a) * r}px) scale(1.2) rotate(${fxRnd(-30, 30)}deg)`, opacity: 0 }],
+        { duration: fxRnd(1300, 2000), delay: 1300 + (i % 10) * 40, easing: "ease-out", fill: "both" });
     }
-    fxWord(L, "*BIG HUG*", "#ffd1e6", "#a3245e", 800, "76%", 2200);
+    fxWord(L, "*BIG HUG*", "#ffd1e6", "#a3245e", 900, "78%", 2200);
     fxEnd(L, 3400);
   }
-  // 🐔 /chicken: a chicken sprints back and forth across the screen, feathers everywhere, one egg left behind
+
+  // 🐔 /chicken: a cartoon chicken sprints across flapping like mad, runs back, flaps up a storm of feathers and lays an egg
+  const CHICK = `<svg viewBox="0 0 260 260" aria-hidden="true"><defs>
+      <radialGradient id="ckB" cx=".45" cy=".35" r=".7"><stop offset="0" stop-color="#ffffff"/><stop offset=".75" stop-color="#f3eee4"/><stop offset="1" stop-color="#d9d1c2"/></radialGradient></defs>
+    <g class="ck-leg ck-l1" stroke="#e8902a" stroke-width="7" stroke-linecap="round" fill="none"><path d="M112 186 L106 226 M106 226 L90 232 M106 226 L114 236 M106 226 L122 230"/></g>
+    <g class="ck-leg ck-l2" stroke="#d47d1c" stroke-width="7" stroke-linecap="round" fill="none"><path d="M142 186 L148 226 M148 226 L132 232 M148 226 L156 236 M148 226 L164 230"/></g>
+    <g class="ck-wing ck-w2"><path d="M118 112 C96 84 60 82 44 96 C58 100 66 108 70 116 C54 118 46 128 44 138 C70 132 100 134 122 128 Z" fill="#e9e2d4" stroke="#8b8273" stroke-width="3.5" stroke-linejoin="round"/></g>
+    <path d="M62 110 C40 92 30 70 38 50 C46 64 54 72 66 78 C62 60 66 44 78 34 C80 54 86 68 96 80 Z" fill="#f6f1e7" stroke="#8b8273" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M60 128 C56 96 80 78 120 80 C150 82 168 68 172 52 L206 70 C212 104 204 140 186 164 C166 192 120 200 92 186 C72 176 62 152 60 128 Z" fill="url(#ckB)" stroke="#8b8273" stroke-width="4" stroke-linejoin="round"/>
+    <g class="ck-wing ck-w1"><path d="M126 116 C104 90 70 90 56 104 C70 108 78 114 82 122 C66 126 60 136 58 146 C84 140 112 142 132 134 Z" fill="#f7f2e8" stroke="#8b8273" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="M84 124 C98 124 112 126 122 130 M76 136 C92 134 106 134 118 136" stroke="#b6ad9c" stroke-width="2.5" fill="none" stroke-linecap="round"/></g>
+    <path d="M166 40 C164 26 174 18 182 26 C184 12 198 10 200 24 C206 14 220 18 216 32 C226 30 228 44 216 48 Z" fill="#e2312b" stroke="#9e1b16" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="192" cy="62" r="30" fill="url(#ckB)" stroke="#8b8273" stroke-width="4"/>
+    <path d="M216 56 L246 66 L216 76 Z" fill="#f2a332" stroke="#b86a12" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M218 66 L240 66" stroke="#b86a12" stroke-width="2.5"/>
+    <path d="M212 78 C222 82 222 100 212 102 C204 100 204 86 210 78 Z" fill="#e2312b" stroke="#9e1b16" stroke-width="3"/>
+    <g class="ck-eye"><circle cx="200" cy="54" r="9" fill="#fff" stroke="#3a3a3a" stroke-width="2"/><circle cx="203" cy="54" r="5" fill="#111"/><circle cx="205" cy="52" r="1.8" fill="#fff"/></g>
+    <path d="M190 40 L208 44" stroke="#3a3a3a" stroke-width="3.5" stroke-linecap="round"/></svg>`;
+  const FEATHER = `<svg viewBox="0 0 40 90" aria-hidden="true"><path d="M20 4 C34 18 36 48 22 78 C8 50 6 20 20 4 Z" fill="#fbf7ef" stroke="#b6ad9c" stroke-width="2"/>
+    <path d="M20 12 L21 86" stroke="#a59b88" stroke-width="2" stroke-linecap="round"/><path d="M21 30 L30 24 M21 44 L31 38 M20 36 L11 30 M20 52 L10 46" stroke="#d8d0c0" stroke-width="1.5"/></svg>`;
+  const EGG = `<svg viewBox="0 0 80 100" aria-hidden="true"><defs><radialGradient id="ckE" cx=".38" cy=".3" r=".75"><stop offset="0" stop-color="#fffdf6"/><stop offset=".7" stop-color="#f0e2c4"/><stop offset="1" stop-color="#d9c39a"/></radialGradient></defs>
+    <path d="M40 4 C64 4 76 44 74 64 C72 86 58 96 40 96 C22 96 8 86 6 64 C4 44 16 4 40 4 Z" fill="url(#ckE)" stroke="#b9a27a" stroke-width="3"/><ellipse cx="28" cy="30" rx="7" ry="12" fill="#fff" opacity=".7" transform="rotate(20 28 30)"/></svg>`;
   function fxChicken() {
     const L = fxStart("🐔"); if (!L) return;
-    const W = innerWidth, H = innerHeight, y = H * .62;
-    const ck = fxEmo(L, "🐔", 130, -150, y);
-    const hop = (x, flip) => ({ transform: `translateX(${x}px) scaleX(${flip})` });
-    ck.animate([hop(0, -1), hop(W + 300, -1), hop(W + 300, 1), hop(0, 1), hop(0, -1), hop(W * .55, -1)], { duration: 3400, easing: "linear", fill: "forwards" });
-    ck.animate([{ marginTop: "0px" }, { marginTop: "-34px" }], { duration: 160, iterations: 21, direction: "alternate" });
+    const W = innerWidth, H = innerHeight, size = Math.min(260, W * .38), y = H * .9 - size, mid = W / 2 - size / 2;
+    const ck = document.createElement("div"); ck.className = "fx-chick run"; ck.innerHTML = CHICK; L.appendChild(ck);
+    Object.assign(ck.style, { width: size + "px", top: y + "px", left: "0px" });
+    const at = (x, flip) => ({ transform: `translateX(${x}px) scaleX(${flip})` });
+    // sprint right, skid, turn, sprint back to the middle
+    ck.animate([{ ...at(-size - 40, 1), offset: 0 }, { ...at(W + 40, 1), offset: .34 }, { ...at(W + 40, -1), offset: .4 }, { ...at(mid, -1), offset: .7 }, { ...at(mid, -1), offset: .8 }, { ...at(mid, 1), offset: .84 }, { ...at(mid, 1), offset: 1 }],
+      { duration: 3400, easing: "linear", fill: "forwards" });
+    const svg = ck.firstElementChild;
+    svg.animate([{ transform: "translateY(0)" }, { transform: `translateY(${-size * .14}px)` }], { duration: 170, iterations: 14, direction: "alternate", easing: "ease-out" });
     setTimeout(() => {
-      const egg = fxEmo(L, "🥚", 60, W * .55 + 30, y + 80);
-      egg.animate([{ transform: "scale(0) rotate(0)" }, { transform: "scale(1.2) rotate(-15deg)", offset: .6 }, { transform: "scale(1) rotate(8deg)" }], { duration: 500, fill: "forwards" });
-    }, 2700);
-    for (let i = 0; i < 18; i++) {
-      const f = fxEmo(L, "🪶", fxRnd(26, 44), fxRnd(0, W), -60);
-      f.animate([{ transform: "translate(0,0) rotate(0)" }, { transform: `translate(${fxRnd(-60, 60)}px, ${H * .5}px) rotate(${fxRnd(-90, 90)}deg)`, offset: .5 },
-        { transform: `translate(${fxRnd(-80, 80)}px, ${H + 80}px) rotate(${fxRnd(-180, 180)}deg)` }], { duration: fxRnd(2200, 3200), delay: fxRnd(0, 1600), easing: "ease-in-out", fill: "both" });
-    }
-    fxWord(L, "BAWK BAWK!", "#ffe14d", "#8a4b00", 300, "32%", 2600);
-    fxEnd(L, 4000);
+      ck.classList.remove("run"); ck.classList.add("frenzy");
+      // flaps so hard it lifts off, feathers everywhere
+      svg.animate([{ transform: "translateY(0)" }, { transform: `translateY(${-size * .45}px)`, offset: .45 }, { transform: `translateY(${-size * .38}px)`, offset: .7 }, { transform: "translateY(0)" }],
+        { duration: 1000, easing: "ease-in-out" });
+      for (let i = 0; i < 22; i++) {
+        const f = document.createElement("div"); f.className = "fx-feather"; f.innerHTML = FEATHER; L.appendChild(f);
+        const s = fxRnd(22, 46), a = fxRnd(0, Math.PI * 2), d = fxRnd(120, 340);
+        Object.assign(f.style, { width: s + "px", left: W / 2 + "px", top: y + size * .45 + "px" });
+        f.animate([{ transform: `translate(-50%,-50%) rotate(${fxRnd(-90, 90)}deg)`, opacity: 1 },
+          { transform: `translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d * .7 - 80}px)) rotate(${fxRnd(-200, 200)}deg)`, opacity: 1, offset: .35 },
+          { transform: `translate(calc(-50% + ${Math.cos(a) * d + fxRnd(-60, 60)}px), calc(-50% + ${H * .5}px)) rotate(${fxRnd(-360, 360)}deg)`, opacity: 0 }],
+          { duration: fxRnd(2000, 2800), easing: "cubic-bezier(.2,.6,.5,1)", fill: "forwards" });
+      }
+    }, 2400);
+    setTimeout(() => {
+      ck.classList.remove("frenzy");
+      const egg = document.createElement("div"); egg.className = "fx-egg"; egg.innerHTML = EGG; L.insertBefore(egg, ck);
+      const es = size * .28; Object.assign(egg.style, { width: es + "px", left: mid + size * .02 + "px", top: y + size * .6 + "px" });
+      egg.animate([{ transform: "translateY(0) scale(.2)" }, { transform: `translateY(${size * .2}px) scale(1.1,.9)`, offset: .45 }, { transform: `translateY(${size * .12}px) scale(.95,1.05) rotate(-8deg)`, offset: .7 },
+        { transform: `translateY(${size * .17}px) scale(1) rotate(6deg)` }], { duration: 620, easing: "ease-out", fill: "forwards" });
+    }, 3400);
+    fxWord(L, "BAWK BAWK!", "#ffe14d", "#8a4b00", 2450, "30%", 2200);
+    fxEnd(L, 4700);
   }
-  // 😮‍💨 /burp: a huge wobbly BURP blasts out with shockwaves and bubbles
+  // 😮‍💨 /burp: a giant cartoon mouth opens wide, a wobbly BURP blasts out with shockwaves and bubbles
+  const MOUTH = `<svg viewBox="0 0 320 220" aria-hidden="true">
+    <path d="M20 90 C60 40 260 40 300 90 C290 170 230 212 160 212 C90 212 30 170 20 90 Z" fill="#4a0f14" stroke="#b02a37" stroke-width="16" stroke-linejoin="round"/>
+    <path d="M40 92 C80 70 240 70 280 92 L272 112 C232 96 88 96 48 112 Z" fill="#fff" stroke="#d8d0c0" stroke-width="2"/>
+    <path d="M108 100 V108 M140 96 V106 M172 96 V106 M204 100 V108" stroke="#d8d0c0" stroke-width="2"/>
+    <path d="M152 100 C152 118 168 118 168 100" fill="#e65b6b" stroke="#7a1d24" stroke-width="3"/>
+    <path d="M80 190 C100 150 220 150 240 190 C220 206 100 206 80 190 Z" fill="#ef7a8a" stroke="#b44a5a" stroke-width="3"/>
+    <path d="M160 160 V196" stroke="#c9506a" stroke-width="3"/>
+    <path d="M30 86 C70 30 250 30 290 86" stroke="#ff7b88" stroke-width="5" fill="none" opacity=".6" stroke-linecap="round"/></svg>`;
   function fxBurp() {
     const L = fxStart("😮‍💨"); if (!L) return;
-    const W = innerWidth, H = innerHeight;
+    const W = innerWidth, H = innerHeight, mw = Math.min(460, W * .6), mh = mw * 220 / 320;
+    const mouth = fxArt(L, MOUTH, "fx-mouth", mw, W / 2 - mw / 2, H * .62 - mh / 2);
+    mouth.animate([{ transform: "scale(.2,.05)" }, { transform: "scale(.9,.25)", offset: .1 }, { transform: "scale(1.15,1.2)", offset: .2 }, { transform: "scale(1.05,.95)", offset: .3 },
+      { transform: "scale(1.1,1.08)", offset: .45 }, { transform: "scale(1,1)", offset: .65 }, { transform: "scale(1,.08)", opacity: 1, offset: .85 }, { transform: "scale(.6,.04)", opacity: 0 }], { duration: 2700, fill: "forwards" });
     for (let i = 0; i < 3; i++) {
       const r = document.createElement("div"), s = Math.max(W, H) * 1.4; r.className = "fx-ring"; L.appendChild(r);
-      Object.assign(r.style, { width: s + "px", height: s + "px", left: W / 2 - s / 2 + "px", top: H / 2 - s / 2 + "px" });
-      r.animate([{ transform: "scale(.02)", opacity: 1 }, { transform: "scale(1)", opacity: 0 }], { duration: 1100, delay: 200 + i * 220, easing: "ease-out", fill: "both" });
+      Object.assign(r.style, { width: s + "px", height: s + "px", left: W / 2 - s / 2 + "px", top: H * .62 - s / 2 + "px" });
+      r.animate([{ transform: "scale(.02)", opacity: 1 }, { transform: "scale(1)", opacity: 0 }], { duration: 1100, delay: 420 + i * 220, easing: "ease-out", fill: "both" });
     }
     setTimeout(() => {
       const w = document.createElement("div"); w.className = "fx-word"; w.textContent = "BUUUURP!";
-      Object.assign(w.style, { top: "45%", color: "#c3ea5c", webkitTextStroke: "3px #4a5d12", fontSize: "clamp(60px, 15vw, 200px)" }); L.appendChild(w);
+      Object.assign(w.style, { top: "30%", color: "#c3ea5c", webkitTextStroke: "3px #4a5d12", fontSize: "clamp(60px, 15vw, 200px)" }); L.appendChild(w);
       w.animate([{ transform: "translate(-50%,-50%) scale(.2)", opacity: 0 }, { transform: "translate(-50%,-50%) scale(1.35,.8)", opacity: 1, offset: .15 },
         { transform: "translate(-50%,-50%) scale(.9,1.2) skewX(-8deg)", offset: .3 }, { transform: "translate(-50%,-50%) scale(1.1,.95) skewX(6deg)", offset: .45 },
         { transform: "translate(-50%,-50%) scale(1) skewX(0)", opacity: 1, offset: .8 }, { transform: "translate(-50%,-50%) scale(1)", opacity: 0 }], { duration: 2200, fill: "forwards" });
       fxShake();
-    }, 150);
-    for (let i = 0; i < 24; i++) {
-      const b = fxEmo(L, "🫧", fxRnd(24, 54), fxRnd(W * .15, W * .85), H + 20);
-      b.animate([{ transform: "translate(0,0)", opacity: .9 }, { transform: `translate(${fxRnd(-80, 80)}px, ${-H * fxRnd(.6, 1.1)}px)`, opacity: 0 }],
-        { duration: fxRnd(1500, 2400), delay: fxRnd(100, 900), easing: "ease-out", fill: "both" });
+    }, 420);
+    for (let i = 0; i < 26; i++) {
+      const s = fxRnd(22, 56), b = document.createElement("div"); b.className = "fx-bubble"; L.appendChild(b);
+      Object.assign(b.style, { width: s + "px", height: s + "px", left: W / 2 + fxRnd(-mw * .3, mw * .3) + "px", top: H * .62 + "px" });
+      b.animate([{ transform: "translate(-50%,-50%) scale(.3)", opacity: .95 }, { transform: `translate(calc(-50% + ${fxRnd(-W * .45, W * .45)}px), calc(-50% + ${-H * fxRnd(.4, .75)}px)) scale(1)`, opacity: 0 }],
+        { duration: fxRnd(1500, 2400), delay: fxRnd(450, 1200), easing: "ease-out", fill: "both" });
     }
-    fxEnd(L, 2900);
+    fxEnd(L, 3000);
   }
-  // 🍺 /chug: a giant beer tips back three times (CHUG! CHUG! CHUG!), foam flies, then a satisfied AHHH
+  // 🍺 /chug: a big glass stein rises up, tips back gulp by gulp until it's empty, then slams down
+  const STEIN = `<svg viewBox="0 0 280 320" aria-hidden="true"><defs>
+      <linearGradient id="chBeer" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c9780e"/><stop offset=".35" stop-color="#f4b42a"/><stop offset=".7" stop-color="#e99a17"/><stop offset="1" stop-color="#b8680a"/></linearGradient>
+      <linearGradient id="chGlass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity=".35"/><stop offset=".5" stop-color="#ffffff" stop-opacity=".08"/><stop offset="1" stop-color="#ffffff" stop-opacity=".3"/></linearGradient>
+      <clipPath id="chIn"><rect x="46" y="66" width="150" height="214" rx="12"/></clipPath></defs>
+    <path d="M200 110 C262 106 268 140 266 176 C264 214 250 238 200 236" fill="none" stroke="#e8f2f5" stroke-width="22" stroke-linecap="round"/>
+    <path d="M200 110 C262 106 268 140 266 176 C264 214 250 238 200 236" fill="none" stroke="#9fb8c0" stroke-width="22" stroke-linecap="round" opacity=".35" stroke-dasharray="1 60"/>
+    <rect x="36" y="56" width="170" height="238" rx="18" fill="#dff0f6" fill-opacity=".35" stroke="#a9c6cf" stroke-width="6"/>
+    <g clip-path="url(#chIn)"><g class="ch-beer">
+      <rect x="-200" y="96" width="640" height="600" fill="url(#chBeer)"/>
+      <g class="ch-bub" fill="#fff3c8" opacity=".75">${[[70,250,4],[96,200,3],[120,265,5],[150,215,3],[176,250,4],[86,150,3],[140,160,4],[110,120,3],[165,130,3]].map(([x, y, r], i) => `<circle cx="${x}" cy="${y}" r="${r}" style="animation-delay:-${i * .23}s"/>`).join("")}</g>
+      <rect x="-200" y="78" width="640" height="26" fill="#fffaf0"/>
+      <g fill="#fffaf0">${[0,1,2,3,4,5,6,7,8].map(i => `<circle cx="${40 + i * 21}" cy="${80 + (i % 2) * 4}" r="${13 + (i % 3) * 2}"/>`).join("")}</g>
+    </g></g>
+    <g class="ch-cap" fill="#fffaf0" stroke="#eadfc6" stroke-width="3">
+      <path d="M34 66 C26 44 50 30 70 40 C78 20 108 18 120 34 C134 16 166 20 172 40 C192 30 218 44 208 66 Z"/>
+      <path d="M58 64 C56 78 64 90 70 84 C74 80 72 70 72 64 Z M168 64 C168 82 178 96 184 88 C188 80 182 70 182 64 Z"/></g>
+    <rect x="36" y="56" width="170" height="238" rx="18" fill="url(#chGlass)"/>
+    <g fill="#ffffff" opacity=".45"><rect x="58" y="80" width="12" height="190" rx="6"/><rect x="82" y="80" width="5" height="190" rx="2.5"/></g>
+    <g fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="4">${[0,1,2].map(r => [0,1,2].map(c => `<ellipse cx="${88 + c * 34}" cy="${130 + r * 52}" rx="12" ry="18"/>`).join("")).join("")}</g>
+    <rect x="30" y="276" width="182" height="26" rx="10" fill="#cfe5ec" stroke="#a9c6cf" stroke-width="6"/>
+    <circle class="ch-lip" cx="42" cy="60" r="1" fill="none"/></svg>`;
   function fxChug() {
     const L = fxStart("🍺"); if (!L) return;
-    const W = innerWidth, H = innerHeight, size = Math.min(240, W * .4);
-    fxTint(L, "rgba(240,170,40,.25)", 3800);
-    const mug = fxEmo(L, "🍺", size, W / 2 - size / 2, H * .5 - size / 2);
-    const tip = (a, y) => ({ transform: `translateY(${y}px) rotate(${a}deg)` });
-    mug.animate([tip(0, 80), tip(-20, 0), tip(-55, -30), tip(-25, -10), tip(-60, -40), tip(-30, -15), tip(-75, -50), tip(-90, -60), tip(0, 0)],
-      { duration: 2700, easing: "ease-in-out", fill: "forwards" });
-    ["CHUG!", "CHUG!", "CHUG!"].forEach((t, i) => fxWord(L, t, "#ffcf3f", "#7a3d00", 200 + i * 650, (24 + i * 6) + "%", 900));
-    for (let i = 0; i < 20; i++) {
-      const f = fxEmo(L, "🫧", fxRnd(20, 40), W / 2 - 20, H * .42);
-      f.animate([{ transform: "translate(0,0)", opacity: 1 }, { transform: `translate(${fxRnd(-W * .4, W * .4)}px, ${fxRnd(-H * .45, -H * .1)}px)`, opacity: 0 }],
-        { duration: fxRnd(900, 1400), delay: 400 + fxRnd(0, 1800), easing: "ease-out", fill: "both" });
-    }
-    fxWord(L, "AHHHH!", "#fff3c4", "#7a3d00", 2350, "78%", 1400);
-    fxEnd(L, 3900);
+    const W = innerWidth, H = innerHeight, size = Math.min(300, W * .5, H * .5);
+    fxTint(L, "rgba(240,170,40,.22)", 4200);
+    const mug = document.createElement("div"); mug.className = "fx-stein"; mug.innerHTML = STEIN; L.appendChild(mug);
+    Object.assign(mug.style, { width: size + "px", left: W / 2 - size / 2 + "px", top: H * .48 - size * .57 + "px" });
+    // [offset, rise (px), tilt (deg), how far the beer has dropped (svg units)]
+    const K = [[0, H * .9, 0, 0], [.13, 0, 8, 0], [.19, 0, -10, 0], [.3, -size * .06, -42, 40], [.37, -size * .06, -34, 52], [.49, -size * .1, -66, 110],
+      [.56, -size * .1, -58, 122], [.7, -size * .14, -98, 196], [.8, -size * .14, -104, 240], [.87, size * .08, 6, 240], [.92, size * .08, -4, 240], [1, size * .08, 0, 240]];
+    const ms = 3300;
+    mug.animate(K.map(([o, y, a]) => ({ offset: o, transform: `translateY(${y}px) rotate(${a}deg)` })), { duration: ms, easing: "ease-in-out", fill: "forwards" });
+    // the beer stays level while the glass tips, and drops as it goes down the hatch
+    mug.querySelector(".ch-beer").animate(K.map(([o, , a, d]) => ({ offset: o, transform: `rotate(${-a}deg) translateY(${d}px)` })), { duration: ms, easing: "ease-in-out", fill: "forwards" });
+    mug.querySelector(".ch-cap").animate([{ opacity: 1, transform: "translateY(0)" }, { opacity: 1, transform: "translateY(0)", offset: .2 }, { opacity: 0, transform: "translateY(26px) scaleY(.4)", offset: .36 }, { opacity: 0 }], { duration: ms, fill: "forwards" });
+    // a few drops dribble off the rim while it's tipped
+    const lip = mug.querySelector(".ch-lip");
+    for (let i = 0; i < 14; i++) setTimeout(() => {
+      if (!L.isConnected) return;
+      const r = lip.getBoundingClientRect(), d = document.createElement("div"); d.className = "fx-beerdrop"; L.appendChild(d);
+      Object.assign(d.style, { left: r.left + "px", top: r.top + "px" });
+      d.animate([{ transform: "translate(-50%,-50%) scale(1)", opacity: 1 }, { transform: `translate(calc(-50% + ${fxRnd(-60, 20)}px), calc(-50% + ${fxRnd(H * .35, H * .6)}px)) scale(.6)`, opacity: 0 }],
+        { duration: fxRnd(700, 1000), easing: "cubic-bezier(.4,0,1,.6)", fill: "forwards" });
+    }, ms * .3 + i * 120);
+    ["CHUG!", "CHUG!", "CHUG!"].forEach((t, i) => fxWord(L, t, "#ffcf3f", "#7a3d00", 450 + i * 700, (16 + i * 7) + "%", 900));
+    // slam!
+    setTimeout(() => {
+      document.body.classList.add("shake"); setTimeout(() => document.body.classList.remove("shake"), 450);
+      const r = mug.getBoundingClientRect(), cx = r.left + r.width / 2, by = r.bottom - r.height * .05;
+      for (let i = 0; i < 16; i++) {
+        const f = document.createElement("div"); f.className = "fx-foam"; L.appendChild(f);
+        const s = fxRnd(14, 34), a = Math.PI + fxRnd(0, Math.PI), d = fxRnd(80, 260);
+        Object.assign(f.style, { left: cx + "px", top: by + "px", width: s + "px", height: s + "px" });
+        f.animate([{ transform: "translate(-50%,-50%) scale(.3)", opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d * .45}px)) scale(1)`, opacity: 1, offset: .55 },
+          { transform: `translate(calc(-50% + ${Math.cos(a) * d * 1.15}px), calc(-50% + ${Math.sin(a) * d * .45 + 60}px)) scale(.9)`, opacity: 0 }], { duration: fxRnd(700, 1000), easing: "ease-out", fill: "forwards" });
+      }
+      fxWord(L, "AHHHH!", "#fff3c4", "#7a3d00", 0, "80%", 1500);
+    }, ms * .87);
+    fxEnd(L, ms + 1300);
   }
 
   // 🍕 Pizza party: a box drops in, the lid flips open, slices fly out and rain down.
@@ -10344,35 +10607,98 @@
         : locked ? `<button class="btn ghost" disabled>🔒 Locked up</button>`
         : `<button class="btn" data-stapler="steal" title="One try a day. You might get caught.">🤏 Steal it</button>`;
     }
-    return `<div class="stapler-tag">${STAPLER_SVG}<span><b>Has the red stapler</b> · ${heldFor(now - (Number(S.since) || now))}${locked ? ` · 🔒 ${Math.ceil((S.locked - now) / 60000)} min` : ""}</span>${btn}</div>${champ}`;
+    const gone = staplerWait && staplerWait.kind === "steal" && staplerWait.from === e.id; // mid-heist: it's in the glove
+    return `<div class="stapler-tag"><span style="line-height:0${gone ? ";visibility:hidden" : ""}">${STAPLER_SVG}</span><span><b>Has the red stapler</b> · ${heldFor(now - (Number(S.since) || now))}${locked ? ` · 🔒 ${Math.ceil((S.locked - now) / 60000)} min` : ""}</span>${btn}</div>${champ}`;
   }
   const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   $("#empGrid").addEventListener("click", (ev) => {
     const b = ev.target.closest("[data-stapler]"); if (!b || !me) return;
     ev.stopPropagation();
     const S = state.settings.stapler || {}, act = b.dataset.stapler, card = b.closest("[data-id]");
-    staplerWait = { prev: S.last ? S.last.t : 0, lockPrev: Number(S.locked) || 0, kind: act, at: Date.now() };
+    staplerWait = { prev: S.last ? S.last.t : 0, lockPrev: Number(S.locked) || 0, kind: act, at: Date.now(), from: null };
     b.disabled = true;
-    if (act === "steal") sneakHand(card);
-    commit({ op: act === "steal" ? "staplerSteal" : "staplerLock" });
+    if (act === "steal") sneakHand(card).catch(() => {}).then(() => { staplerWait.at = Date.now(); commit({ op: "staplerSteal" }); });
+    else commit({ op: "staplerLock" });
   }, true);
-  function sneakHand(card) { // a hand creeps in from the edge, grabs at the card and pulls back
-    if (reducedMotion() || !card) return;
-    const r = card.getBoundingClientRect(), hand = document.createElement("div"); hand.className = "st-hand"; hand.textContent = "🤏";
-    document.body.appendChild(hand);
-    const fromLeft = r.left + r.width / 2 > innerWidth / 2, x0 = fromLeft ? -90 : innerWidth + 20, x1 = r.left + r.width / 2 - 32, y = r.top + 30;
-    hand.style.left = "0px"; hand.style.top = y + "px";
-    hand.animate([{ transform: `translateX(${x0}px) scaleX(${fromLeft ? 1 : -1})` }, { transform: `translateX(${x1}px) scaleX(${fromLeft ? 1 : -1})`, offset: .45 },
-      { transform: `translateX(${x1}px) scale(${fromLeft ? .85 : -.85}, .85)`, offset: .6 }, { transform: `translateX(${x0}px) scaleX(${fromLeft ? 1 : -1})` }],
-      { duration: 1400, easing: "ease-in-out", fill: "forwards" });
-    setTimeout(() => hand.remove(), 1450);
+  // 🤏 The heist: a black-gloved hand slides out from under the card's right edge, across to the stapler, pinches it and
+  // yanks it back under the edge. The hand is drawn inside a box shaped exactly like the card, so it seems to come from behind it.
+  const wait = (ms) => new Promise(r => setTimeout(r, ms));
+  const GLOVE_SVG = `<svg class="st-glove" viewBox="0 0 240 90" aria-hidden="true">
+    <defs><linearGradient id="stSlv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a6180"/><stop offset="1" stop-color="#2e3348"/></linearGradient>
+      <linearGradient id="stGlv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4a4a"/><stop offset=".5" stop-color="#232323"/><stop offset="1" stop-color="#121212"/></linearGradient></defs>
+    <rect x="132" y="28" width="460" height="36" rx="10" fill="url(#stSlv)" stroke="#1b1e2b" stroke-width="2.5"/>
+    <rect x="120" y="23" width="20" height="46" rx="7" fill="#262a3b" stroke="#14161f" stroke-width="2.5"/>
+    <path d="M124 30 v32 M130 30 v32 M136 30 v32" stroke="#3a3f57" stroke-width="2"/>
+    <g class="st-thumb"><path d="M96 58 C82 66 58 68 42 63 C35 61 35 53 42 52 C58 54 76 52 90 46 Z" fill="url(#stGlv)" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/></g>
+    <path d="M122 28 C108 22 84 24 76 32 C68 40 66 50 70 58 C76 66 96 70 112 66 C120 64 124 58 124 50 Z" fill="url(#stGlv)" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M76 52 C70 54 68 58 72 61 M80 59 C74 62 74 66 80 67" stroke="#000" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <g class="st-index"><path d="M92 30 C76 24 50 21 30 24 C22 25 21 34 29 35 C48 35 68 38 84 44 Z" fill="url(#stGlv)" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M86 30 C70 27 52 26 36 27" stroke="#8a8a8a" stroke-width="2" fill="none" stroke-linecap="round" opacity=".75"/></g>
+    <path d="M114 31 C104 28 92 29 86 33" stroke="#7a7a7a" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".8"/>
+  </svg>`;
+  async function sneakHand(card) {
+    const tag = card && card.querySelector(".stapler-tag svg");
+    if (reducedMotion() || !tag) return;
+    const host = card.offsetParent || card.parentElement;
+    const cs = getComputedStyle(card), B = cs.transform === "none" ? "" : cs.transform;
+    const box = `left:${card.offsetLeft}px;top:${card.offsetTop}px;width:${card.offsetWidth}px;height:${card.offsetHeight}px;transform:${B || "none"}`;
+    // where the stapler sits inside the card (measured before the card moves)
+    const tr = tag.getBoundingClientRect(), cr = card.getBoundingClientRect(), tx = tr.left - cr.left, ty = tr.top - cr.top;
+    // the dark gap behind the card, seen once it swings open
+    const gap = document.createElement("div"); gap.className = "st-gap"; gap.style.cssText += box;
+    // the hand rides in front of the card but fades out into that gap, so the arm seems to come from behind it
+    const clip = document.createElement("div"); clip.className = "st-clip"; clip.style.cssText += box;
+    clip.innerHTML = GLOVE_SVG;
+    const keep = { o: card.style.transformOrigin, z: card.style.zIndex };
+    card.style.transformOrigin = "0 50%"; card.style.zIndex = 5;
+    host.appendChild(gap); host.appendChild(clip);
+    const glove = clip.firstElementChild, W = 230, scale = W / 240, tipX = 34 * scale, midY = 44 * scale;
+    const y = ty + tr.height / 2 - midY, reachX = tx + tr.width * .5 - tipX, startX = card.offsetWidth + 6;
+    glove.style.top = y + "px"; glove.style.left = "0px"; glove.style.transform = `translateX(${startX}px)`;
+    const P = "perspective(900px) " + B, door = (deg, f) => ({ transform: `${P} rotateY(${deg}deg)`, filter: `brightness(${f})` });
+    const swing = (frames, ms, ease) => card.animate(frames, { duration: ms, easing: ease, fill: "forwards" }).finished;
+    const go = (frames, ms, ease) => glove.animate(frames, { duration: ms, easing: ease, fill: "forwards" }).finished;
+    let loot = null;
+    try {
+      // the card creaks open on its left edge
+      gap.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, fill: "forwards" });
+      await swing([door(0, 1), door(28, .9)], 320, "cubic-bezier(.3,.7,.4,1)");
+      // the arm fades into the dark gap right at the card's swung-open edge
+      const edge = card.getBoundingClientRect().right - clip.getBoundingClientRect().left, hide = Math.max(0, card.offsetWidth - edge);
+      const m = `linear-gradient(to left, transparent 0, transparent ${hide + 4}px, #000 ${hide + 48}px)`;
+      clip.style.webkitMaskImage = m; clip.style.maskImage = m;
+      await wait(120);
+      // the glove creeps out from behind it
+      await go([{ transform: `translateX(${startX}px)` }, { transform: `translateX(${reachX - 8}px)`, offset: .8 }, { transform: `translateX(${reachX}px)` }], 620, "cubic-bezier(.3,.7,.35,1)");
+      await wait(110);
+      glove.classList.add("pinch");
+      await wait(150);
+      if (card.isConnected) tag.style.visibility = "hidden";
+      if (staplerWait) staplerWait.from = card.dataset.id; // from here on the stapler is in the glove
+      loot = document.createElement("span");
+      loot.innerHTML = STAPLER_SVG; loot.style.cssText = `position:absolute;left:${tx}px;top:${ty}px;width:${tr.width}px;line-height:0`;
+      loot.firstElementChild.style.width = tr.width + "px";
+      clip.appendChild(loot);
+      // tug, then yank it all back behind the card
+      const dx = startX + 40 - reachX;
+      await Promise.all([
+        go([{ transform: `translateX(${reachX}px)` }, { transform: `translateX(${reachX - 6}px)`, offset: .14 }, { transform: `translateX(${startX + 40}px)` }], 440, "cubic-bezier(.6,0,.85,.4)"),
+        loot.animate([{ transform: "translateX(0)" }, { transform: "translateX(-6px)", offset: .14 }, { transform: `translateX(${dx}px) rotate(10deg)` }], { duration: 440, easing: "cubic-bezier(.6,0,.85,.4)", fill: "forwards" }).finished]);
+      // and the card slams shut with a wobble
+      gap.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: "forwards" });
+      await swing([door(28, .9), door(-6, 1), door(3, 1), door(-1, 1), door(0, 1)], 460, "ease-out");
+    } finally {
+      gap.remove(); clip.remove();
+      card.getAnimations().forEach(x => x.cancel());
+      card.style.transformOrigin = keep.o; card.style.zIndex = keep.z;
+    }
   }
   // the server's answer arrives with the board: tell the thief how it went, and the victim what happened
   function staplerNews() {
     const S = state.settings && state.settings.stapler;
     if (!S || !me) return;
     if (staplerWait && staplerWait.kind === "steal" && S.last && S.last.t !== staplerWait.prev && S.last.who === me.id) {
-      staplerWait = null;
+      staplerWait = null; setTimeout(renderEmployees, 0);
       if (S.last.ok) { toast("🔴 You got away with the red stapler! Guard it with your life."); confetti(["🔴", "📎", "🤫"]); }
       else {
         toast(pick(["🚨 Caught red-handed! The feed knows. Try again tomorrow.", "🚨 Busted. Security has your photo now. Try again tomorrow."]));
@@ -10380,7 +10706,7 @@
       }
     } else if (staplerWait && staplerWait.kind === "lock" && Number(S.locked) !== staplerWait.lockPrev) {
       staplerWait = null; toast("🔒 Locked in your drawer for 2 hours. Nobody can touch it.");
-    } else if (staplerWait && Date.now() - staplerWait.at > 20000) staplerWait = null;
+    } else if (staplerWait && Date.now() - staplerWait.at > 20000) { staplerWait = null; setTimeout(renderEmployees, 0); }
     // somebody swiped it from you
     const L = S.last, seenKey = "stapSeen_" + me.id;
     if (L && L.ok && L.from === me.id && L.who !== me.id && Date.now() - L.t < 864e5) {
@@ -10502,20 +10828,12 @@
     pic.animate([{ transform: "scale(1)" }, { transform: "scale(1.1)", offset: .7 }, { transform: "scale(1)" }], { duration: 1500 });
   }
 
-  // ---------- ❄️ December snow · 👻 Friday the 13th ----------
-  // ?season=snow or ?season=f13 in the address shows either one any day (for testing).
+  // ---------- 👻 Friday the 13th ----------
+  // ?season=f13 in the address shows it any day (for testing).
   const SEASON = (() => {
-    const q = new URLSearchParams(location.search).get("season"); if (q === "snow" || q === "f13") return q;
-    const d = new Date(); return d.getDate() === 13 && d.getDay() === 5 ? "f13" : d.getMonth() === 11 ? "snow" : "";
+    if (new URLSearchParams(location.search).get("season") === "f13") return "f13";
+    const d = new Date(); return d.getDate() === 13 && d.getDay() === 5 ? "f13" : "";
   })();
-  if (SEASON === "snow") {
-    document.body.classList.add("snowy");
-    if (!reducedMotion()) { // falling flakes
-      const sky = document.createElement("div"); sky.id = "snowSky"; sky.setAttribute("aria-hidden", "true");
-      sky.innerHTML = Array.from({ length: 34 }, () => `<i style="left:${(Math.random() * 100).toFixed(1)}%;font-size:${(10 + Math.random() * 14).toFixed(0)}px;animation-duration:${(9 + Math.random() * 10).toFixed(1)}s,${(3 + Math.random() * 3).toFixed(1)}s;animation-delay:-${(Math.random() * 18).toFixed(1)}s,0s">❄</i>`).join("");
-      document.body.appendChild(sky);
-    }
-  }
   if (SEASON === "f13") {
     document.body.classList.add("f13");
     setTimeout(() => { if (me) toast("👻 It's Friday the 13th. The mice have… changed."); }, 4000);
