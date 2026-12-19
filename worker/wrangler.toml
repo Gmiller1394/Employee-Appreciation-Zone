@@ -5,10 +5,6 @@ main = "src/index.js"
 compatibility_date = "2025-09-01"
 compatibility_flags = ["nodejs_compat"]
 
-# Wraps ../google-apps-script/Code.gs before every deploy, so both servers run the same rules.
-[build]
-command = "node build.js"
-
 [[durable_objects.bindings]]
 name = "ZONE"
 class_name = "Zone"

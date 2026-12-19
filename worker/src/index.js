@@ -1,27 +1,42 @@
 // Employee Appreciation Zone: Cloudflare server.
 //
-// The rules (logins, stars, games, chat, anti-cheat) are the same Code.gs the Google version runs:
-// build.js wraps it into code.generated.js, and this file gives it stand-ins for the Google services
-// it expects (Sheets, Script Properties, Cache, Lock) backed by this Durable Object's own database.
-//
-// One Durable Object ("main") holds the whole site. It handles one request at a time, so nobody can
-// overwrite anybody else, and it keeps a live connection (WebSocket) to every open page so changes
-// show up everywhere right away instead of each page checking every few seconds.
+// The rules (logins, stars, games, chat, anti-cheat) live in server.js. This file runs them inside one
+// Durable Object ("main") that holds the whole site in its own SQLite database: one table per kind of
+// thing (employees, matches, chat, logins …). It handles one request at a time, so nobody can overwrite
+// anybody else, and each request is saved all or nothing. It keeps a live connection (WebSocket) to every
+// open page so changes show up everywhere right away.
 //
 // Secrets live in Cloudflare, never in this repo:  npx wrangler secret put ADMIN_PASSCODE
 //                                                   npx wrangler secret put WORD_SECRET   (optional)
 
-import { createHash } from "node:crypto";
+import { createHash, pbkdf2Sync } from "node:crypto";
 import { Buffer } from "node:buffer";
-import { loadCode } from "./code.generated.js";
+import { makeServer } from "./server.js";
 
-const CHUNK = 400;              // rows per stored piece of a tab (only changed pieces are rewritten)
+const DB_VERSION = "2";         // the table layout (1 was everything packed into one "kv" table)
 const RATE_PER_MIN = 300;       // requests a minute from one page (or one address, without a live connection)
 const SECRET_KEYS = ["ADMIN_PASSCODE", "WORD_SECRET"];
-// Most of the "cache" can be forgotten when Cloudflare puts this server to sleep (a few idle seconds), but these can't:
+// Most of the cache can be forgotten when Cloudflare puts this server to sleep (a few idle seconds), but these can't:
 // game-round tickets (a round can take minutes with nothing sent), login lockouts, and the daily Suggestion Box limit.
-// They're also written to the database, so they survive a nap.
+// They're also written to the cache table, so they survive a nap.
 const DURABLE_CACHE = /^(run_|fail_|inbox_)/;
+// Each board tab's table. Feed and Traffic are re-sorted when read, so their saved order doesn't matter.
+const TABLES = { Employees: "employees", Matches: "matches", Feed: "feed", Pulls: "pulls", MtgGames: "mtg_games", Games: "games",
+  Settings: "settings", Chat: "chat", Scores: "scores", Traffic: "traffic", Inbox: "inbox" };
+const UNORDERED = new Set(["Feed", "Traffic"]);
+// Single saved values: the first prefix that fits decides the table. The key is stored without its prefix.
+const VALUE_TABLES = [
+  { prefix: "acct_", table: "accounts", key: "id", value: "data" },          // a login: PIN hash and salt, manager flag
+  { prefix: "sess_", table: "sessions", key: "token_hash", value: "data" },  // who is logged in where (fingerprints only)
+  { prefix: "achv_", table: "achievements", key: "who", value: "list" },     // the private Your Achievements list
+  { prefix: "hotq_", table: "hot_questions", key: "day", value: "question" },
+  { prefix: "hotv_", table: "hot_votes", key: "day", value: "votes" },
+  { prefix: "word_", table: "word_games", key: "who", value: "data" },       // today's daily word game, per person
+  { prefix: "divebag_", table: "dive_bags", key: "who", value: "data" },
+  { prefix: "dive_", table: "dive_games", key: "who", value: "data" },
+  { prefix: "seen_", table: "last_seen", key: "who", value: "t" },
+  { prefix: "", table: "meta", key: "key", value: "value" }                  // everything else: save stamps, Hot Take announced, word secret
+];
 
 // ---------- The front door ----------
 export default {
@@ -54,88 +69,33 @@ export class Zone {
   constructor(ctx, env) {
     this.ctx = ctx;
     this.env = env;
-    this.sql = ctx.storage.sql;
-    this.sql.exec("CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL)");
     this.cache = new Map();
     this.rates = new Map();
-    this.dirtySheets = new Set();
-    this.dirtyProps = new Map();
     this.touch = null;      // what the current request changed (decides who gets told)
     this.quiet = false;     // true while building pushes, so they don't count as someone "checking in"
-    this.load();
-    this.code = loadCode(this.services());
-    if (!this.sheets.Employees) { this.code.setup(); this.persist(); }
+    this.store = new Store(ctx.storage.sql);
+    this.code = makeServer(this.services());
+    this.store.setup(this.code.SHEETS, this.code.TEXT_COLS);
+    for (const [k, x] of this.store.durableCache()) this.cache.set(k, x);
     // A page's "ping" is answered without waking this object up (keeps connections alive for free).
     try { ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong")); } catch (e) {}
   }
 
-  // ----- Storage: tabs in pieces, plus the script properties -----
-  load() {
-    this.props = {};
-    this.sheets = {};
-    const pieces = {};
-    for (const row of this.sql.exec("SELECT k, v FROM kv").toArray()) {
-      const k = String(row.k);
-      if (k.startsWith("p:")) this.props[k.slice(2)] = String(row.v);
-      else if (k.startsWith("c:")) { // a cache entry that has to outlive a nap
-        try { const x = JSON.parse(row.v); if (x && x.e > Date.now()) this.cache.set(k.slice(2), { v: String(x.v), e: Number(x.e) }); else this.sql.exec("DELETE FROM kv WHERE k = ?", k); }
-        catch (e) { this.sql.exec("DELETE FROM kv WHERE k = ?", k); }
-      }
-      else if (k.startsWith("s:")) {
-        const i = k.lastIndexOf(":"), name = k.slice(2, i), part = k.slice(i + 1);
-        (pieces[name] = pieces[name] || {})[part] = row.v;
-      }
-    }
-    for (const name of Object.keys(pieces)) {
-      const p = pieces[name], n = Number(p.n || 0);
-      let rows = [];
-      for (let i = 0; i < n; i++) if (p[i] != null) rows = rows.concat(JSON.parse(p[i]));
-      this.sheets[name] = new Sheet(this, name, rows, n);
-    }
-  }
-  persist() {
-    const write = () => {
-      for (const sh of this.dirtySheets) {
-        const n = Math.ceil(sh.v.length / CHUNK);
-        const parts = sh.all ? [...Array(n).keys()] : [...sh.dirty].filter(i => i < n);
-        for (const i of parts) this.put("s:" + sh.name + ":" + i, JSON.stringify(sh.v.slice(i * CHUNK, (i + 1) * CHUNK)));
-        for (let i = n; i < sh.stored; i++) this.sql.exec("DELETE FROM kv WHERE k = ?", "s:" + sh.name + ":" + i);
-        if (n !== sh.stored || sh.all) this.put("s:" + sh.name + ":n", String(n));
-        sh.stored = n; sh.dirty.clear(); sh.all = false;
-      }
-      for (const [k, v] of this.dirtyProps) {
-        if (v === null) this.sql.exec("DELETE FROM kv WHERE k = ?", "p:" + k);
-        else this.put("p:" + k, v);
-      }
-    };
-    if (!this.dirtySheets.size && !this.dirtyProps.size) return;
-    if (this.ctx.storage.transactionSync) this.ctx.storage.transactionSync(write); else write();
-    this.dirtySheets.clear();
-    this.dirtyProps.clear();
-  }
-  put(k, v) { this.sql.exec("INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", k, v); }
-
-  // ----- Stand-ins for the Google services Code.gs uses -----
+  // ----- What server.js gets: tables, single values, a cache, and helpers -----
   services() {
-    const z = this;
-    const ss = {
-      getSheetByName: n => z.sheets[n] || null,
-      insertSheet: n => { const s = new Sheet(z, n, [], 0); z.sheets[n] = s; s.markAll(); return s; },
-      getSheets: () => Object.values(z.sheets),
-      deleteSheet: () => {}
-    };
+    const z = this, st = this.store;
     const props = {
       getProperty(k) {
         if (SECRET_KEYS.includes(k) && z.env[k]) return String(z.env[k]);
-        return k in z.props ? z.props[k] : null;
+        return st.getValue(k);
       },
       setProperty(k, v) {
         if (SECRET_KEYS.includes(k) && z.env[k]) return props;
-        z.props[k] = String(v); z.dirtyProps.set(k, String(v)); z.noteProp(k); return props;
+        st.setValue(k, String(v)); z.noteProp(k); return props;
       },
-      deleteProperty(k) { delete z.props[k]; z.dirtyProps.set(k, null); z.noteProp(k); return props; },
-      getProperties: () => ({ ...z.props }),
-      getKeys: () => Object.keys(z.props)
+      deleteProperty(k) { st.deleteValue(k); z.noteProp(k); return props; },
+      getProperties: () => st.allValues(),
+      getKeys: () => Object.keys(st.allValues())
     };
     const cache = {
       get(k) {
@@ -149,39 +109,36 @@ export class Zone {
         if (z.quiet && k.startsWith("seen_")) return;
         const x = { v: String(v), e: Date.now() + Math.min(Number(s) || 600, 21600) * 1000 };
         z.cache.set(k, x);
-        if (DURABLE_CACHE.test(k)) z.put("c:" + k, JSON.stringify(x));
+        if (DURABLE_CACHE.test(k)) st.cachePut(k, x);
         if (z.touch && k.startsWith("hi5")) z.touch.hi5.add(k.slice(k.lastIndexOf("_") + 1));
         if (z.cache.size > 5000) z.sweepCache();
       },
-      remove(k) { z.cache.delete(k); if (DURABLE_CACHE.test(k)) z.sql.exec("DELETE FROM kv WHERE k = ?", "c:" + k); },
+      remove(k) { z.cache.delete(k); if (DURABLE_CACHE.test(k)) st.cacheDelete(k); },
       getAll(keys) { const o = {}; for (const k of keys) { const v = cache.get(k); if (v != null) o[k] = v; } return o; },
       putAll(o, s) { for (const k of Object.keys(o)) cache.put(k, o[k], s); },
       removeAll(keys) { for (const k of keys) cache.remove(k); }
     };
+    // One request at a time already: nothing ever waits.
     const lock = { waitLock() {}, tryLock() { return true; }, releaseLock() {}, hasLock() { return true; } };
     const tz = String(this.env.TIMEZONE || "America/New_York");
     const toBytes = b => Buffer.from(typeof b === "string" ? Buffer.from(b, "utf8") : b.map(x => x & 255));
     return {
-      SpreadsheetApp: { getActiveSpreadsheet: () => ss, getUi: () => { throw new Error("No Sheet menu on Cloudflare."); } },
-      PropertiesService: { getScriptProperties: () => props },
-      CacheService: { getScriptCache: () => cache },
-      LockService: { getScriptLock: () => lock },
-      Session: { getScriptTimeZone: () => tz },
+      DB: st, PROPS: props, CACHE: cache, LOCK: lock, TZ: tz,
       Utilities: {
         formatDate: (d, zone, f) => formatDate(d, zone || tz, f),
         getUuid: () => crypto.randomUUID(),
+        pbkdf2: (pin, salt, rounds) => pbkdf2Sync(String(pin), String(salt), Math.min(Number(rounds) || 100000, 100000), 32, "sha256").toString("hex"),
         DigestAlgorithm: { SHA_256: "sha256", MD5: "md5", SHA_1: "sha1" },
         Charset: { UTF_8: "utf8" },
         computeDigest: (alg, s) => [...createHash(alg || "sha256").update(typeof s === "string" ? s : toBytes(s)).digest()].map(b => (b > 127 ? b - 256 : b)),
         base64Encode: b => toBytes(b).toString("base64"),
         sleep: () => {}
-      },
-      ContentService: { MimeType: { JSON: "json" }, createTextOutput: t => ({ setMimeType: () => t, getContent: () => t }) }
+      }
     };
   }
   sweepCache() {
     const now = Date.now();
-    for (const [k, x] of this.cache) if (x.e < now) { this.cache.delete(k); if (DURABLE_CACHE.test(k)) this.sql.exec("DELETE FROM kv WHERE k = ?", "c:" + k); }
+    for (const [k, x] of this.cache) if (x.e < now) { this.cache.delete(k); if (DURABLE_CACHE.test(k)) this.store.cacheDelete(k); }
   }
   noteProp(k) {
     if (!this.touch) return;
@@ -210,13 +167,16 @@ export class Zone {
     this.touch = { stamps: new Set(), hi5: new Set(), accounts: false };
     let out;
     try {
-      if (body.type === "import") out = JSON.stringify(this.importAll(body));
-      else if (body.type === "admin" && body.cmd === "liveInfo") out = JSON.stringify(this.liveInfo(body));
-      else out = this.code.doPost({ postData: { contents: typeof raw === "string" && !from ? raw : JSON.stringify(body) } });
+      // All or nothing: if anything goes wrong partway, none of this request's changes are saved.
+      out = this.ctx.storage.transactionSync(() => {
+        if (body.type === "import") return JSON.stringify(this.importAll(body));
+        if (body.type === "admin" && body.cmd === "liveInfo") return JSON.stringify(this.liveInfo(body));
+        return this.code.doPost({ postData: { contents: typeof raw === "string" && !from ? raw : JSON.stringify(body) } });
+      });
     } catch (e) {
+      this.store.forget(); this.code.forgetCopies_(); // the tables were rolled back: re-read them
+      this.touch = { stamps: new Set(), hi5: new Set(), accounts: false };
       out = JSON.stringify({ error: String((e && e.message) || e) });
-    } finally {
-      this.persist();
     }
     const touched = this.touch;
     this.touch = null;
@@ -226,30 +186,34 @@ export class Zone {
   }
 
   // 💾 Move-in day: replace everything with a backup made by the admin's "Download backup" button.
+  // Backups from the Google version and from before the tables both work: tabs are matched by column name.
   importAll(body) {
     const me = this.code.session_(body.token);
     if (!me || !me.admin) return { error: "forbidden" };
     const b = body.backup;
     if (!b || b.kind !== "appreciation-zone-backup" || !b.sheets || !b.props) return { error: "That file isn't an Appreciation Zone backup." };
-    const keepKey = "sess_" + String(body.token);
-    const keep = this.props[keepKey]; // stay logged in through the import
-    for (const k of Object.keys(this.props)) { delete this.props[k]; this.dirtyProps.set(k, null); }
-    for (const [k, v] of Object.entries(b.props)) {
-      if (SECRET_KEYS.includes(k) || /^(stamp_|sig_)/.test(k)) continue;
-      this.props[k] = String(v); this.dirtyProps.set(k, String(v));
-    }
-    if (keep) { this.props[keepKey] = keep; this.dirtyProps.set(keepKey, keep); }
     const counts = {};
     for (const name of Object.keys(this.code.SHEETS)) {
-      const rows = Array.isArray(b.sheets[name]) ? b.sheets[name].map(r => (Array.isArray(r) ? r.map(cellIn) : [])) : [];
-      const old = this.sheets[name];
-      const sh = new Sheet(this, name, rows, old ? old.stored : 0);
-      this.sheets[name] = sh; sh.markAll();
-      counts[name] = Math.max(0, rows.length - 1);
+      const v = Array.isArray(b.sheets[name]) ? b.sheets[name].filter(Array.isArray) : [];
+      const head = (v[0] || []).map(String);
+      const rows = v.slice(1).filter(r => r.some(x => x !== "" && x != null)).map(r => {
+        const o = {};
+        head.forEach((h, i) => { o[h] = r[i] == null ? "" : r[i]; });
+        return o;
+      });
+      this.store.replace(name, rows);
+      counts[name] = rows.length;
+    }
+    // Everyone stays logged in through the import: this server's logins are kept, and any in the file are ignored.
+    this.store.clearValues(k => !k.startsWith("sess_"));
+    for (const [k, v] of Object.entries(b.props)) {
+      if (SECRET_KEYS.includes(k) || /^(stamp_|sig_|sess_|db_version$|PASSCODE$)/.test(k)) continue;
+      this.store.setValue(k, String(v));
     }
     this.cache.clear();
-    this.sql.exec("DELETE FROM kv WHERE k LIKE 'c:%'");
-    this.code.setup();
+    this.store.cacheClear();
+    this.code.forgetCopies_();
+    this.code.newStamp_("state"); this.code.newStamp_("games"); this.code.newStamp_("chat"); this.code.newStamp_("scores");
     this.touch.stamps.add("state"); this.touch.stamps.add("games"); this.touch.stamps.add("chat"); this.touch.accounts = true;
     return { ok: true, counts };
   }
@@ -280,7 +244,7 @@ export class Zone {
       if (!me) { send(ws, { t: "auth", error: "login" }); return; }
       const r = this.code.reply_(me, state);
       if (r.error) return;
-      const stamp = this.props.stamp_state || "";
+      const stamp = this.store.getValue("stamp_state") || "";
       if (withBoard && a.stamp !== stamp) { a.stamp = stamp; ws.serializeAttachment(a); }
       else if (a.stamp === stamp || !withBoard) delete r.state;
       send(ws, { t: "push", data: r });
@@ -329,7 +293,7 @@ export class Zone {
     try {
       const b = JSON.parse(raw);
       if (!b.token) return;
-      const s = JSON.parse(this.props["sess_" + b.token] || "null");
+      const s = JSON.parse(this.store.getValue(this.code.sessKey_(b.token)) || "null");
       if (!s) return;
       this.httpSeen = this.httpSeen || new Map();
       this.httpSeen.set(s.who, { t: Date.now(), device: deviceOf(request.headers.get("User-Agent")) });
@@ -356,7 +320,7 @@ export class Zone {
     if (m.t === "vis") {
       if (!a.who) return;
       a.vis = !!m.v; ws.serializeAttachment(a);
-      if (!a.vis) { this.code.seenTouch_(a.who); this.persist(); this.forgetSeen(a.who); }
+      if (!a.vis) { this.code.seenTouch_(a.who); this.forgetSeen(a.who); }
       this.presenceChanged();
       return;
     }
@@ -370,7 +334,7 @@ export class Zone {
   webSocketError(ws) { this.gone(ws); }
   gone(ws) {
     const a = ws.deserializeAttachment() || {};
-    if (a.who) { this.code.seenTouch_(a.who); this.persist(); }
+    if (a.who) this.code.seenTouch_(a.who);
     try { ws.serializeAttachment({ ...a, who: "", vis: false }); } catch (e) {}
     if (a.who) this.forgetSeen(a.who);
     this.presenceChanged();
@@ -382,53 +346,153 @@ export class Zone {
   }
 }
 
-// ---------- A tab of the "spreadsheet" ----------
-class Sheet {
-  constructor(zone, name, rows, stored) { this.z = zone; this.name = name; this.v = rows; this.stored = stored || 0; this.dirty = new Set(); this.all = false; }
-  mark(r0, r1) { for (let c = Math.floor(r0 / CHUNK); c <= Math.floor(r1 / CHUNK); c++) this.dirty.add(c); this.z.dirtySheets.add(this); }
-  markAll() { this.all = true; this.z.dirtySheets.add(this); }
-  getName() { return this.name; }
-  width() { let w = 0; for (const r of this.v) if (r.length > w) w = r.length; return w; }
-  getDataRange() {
-    const w = this.width(), v = this.v;
-    return { getValues: () => (v.length ? v.map(r => { const o = r.slice(); while (o.length < w) o.push(""); return o.map(x => (x == null ? "" : x)); }) : [[""]]) };
+// ---------- The database ----------
+// Board tabs: one table each, with the tab's columns plus rk (the row's key) and pos (its place in the list).
+// Saves compare with what's stored and write only rows that changed. Single values: small key/value tables.
+class Store {
+  constructor(sql) { this.sql = sql; this.idx = new Map(); }
+  q(s) { return '"' + s + '"'; }
+  setup(sheets, textCols) {
+    this.cols = sheets;
+    this.text = {};
+    for (const [tab, cols] of Object.entries(sheets)) {
+      this.text[tab] = new Set(textCols[tab] || []);
+      // no type = values are kept exactly as saved (numbers stay numbers); TEXT columns keep ids and names as text
+      const defs = cols.map(c => this.q(c) + (this.text[tab].has(c) ? " TEXT" : "")).join(", ");
+      this.sql.exec(`CREATE TABLE IF NOT EXISTS ${TABLES[tab]} (rk TEXT PRIMARY KEY, pos INTEGER NOT NULL, ${defs})`);
+      this.sql.exec(`CREATE INDEX IF NOT EXISTS ${TABLES[tab]}_pos ON ${TABLES[tab]} (pos)`);
+      for (const c of cols) { // a column added to SHEETS later shows up here
+        try { this.sql.exec(`ALTER TABLE ${TABLES[tab]} ADD COLUMN ${this.q(c)}${this.text[tab].has(c) ? " TEXT" : ""}`); } catch (e) {}
+      }
+    }
+    for (const t of VALUE_TABLES) this.sql.exec(`CREATE TABLE IF NOT EXISTS ${t.table} (${this.q(t.key)} TEXT PRIMARY KEY, ${this.q(t.value)} TEXT NOT NULL)`);
+    this.sql.exec("CREATE TABLE IF NOT EXISTS cache (k TEXT PRIMARY KEY, v TEXT NOT NULL, expires INTEGER NOT NULL)");
+    if (!this.getValue("db_version")) this.setValue("db_version", DB_VERSION);
   }
-  getRange(r, c, nr, nc) {
-    const sh = this;
-    nr = nr || 1; nc = nc || 1;
-    const range = {
-      getValues() {
-        const o = [];
-        for (let i = 0; i < nr; i++) { const row = sh.v[r - 1 + i] || []; const x = []; for (let j = 0; j < nc; j++) x.push(row[c - 1 + j] == null ? "" : row[c - 1 + j]); o.push(x); }
-        return o;
-      },
-      setValues(vals) {
-        vals.forEach((row, i) => {
-          const at = r - 1 + i;
-          while (sh.v.length <= at) sh.v.push([]);
-          row.forEach((x, j) => { sh.v[at][c - 1 + j] = x instanceof Date ? x.toISOString() : x; });
-        });
-        sh.mark(r - 1, r - 2 + vals.length);
-        return range;
-      },
-      setValue(x) { return range.setValues([[x]]); },
-      setNumberFormat() { return range; }, setFontWeight() { return range; }
-    };
-    return range;
+  forget() { this.idx.clear(); }
+
+  // ----- Board tabs -----
+  keyCol(tab) { const c = this.cols[tab]; return c.includes("id") ? "id" : c.includes("key") ? "key" : null; }
+  norm(tab, c, v) {
+    if (v == null) return "";
+    if (v instanceof Date) v = v.toISOString();
+    else if (typeof v === "boolean") v = String(v);
+    else if (typeof v === "object") v = JSON.stringify(v);
+    else if (typeof v === "number" && !isFinite(v)) v = "";
+    return this.text[tab].has(c) ? String(v) : v;
   }
-  getLastRow() { return this.v.length; }
-  getLastColumn() { return this.width(); }
-  appendRow(row) { this.v.push(row.map(x => (x instanceof Date ? x.toISOString() : x))); this.mark(this.v.length - 1, this.v.length - 1); return this; }
-  deleteRows(a, n) { this.v.splice(a - 1, n); this.markAll(); }
-  clearContents() { this.v = []; this.markAll(); return this; }
-  clear() { return this.clearContents(); }
-  setFrozenRows() {}
+  values(tab, row) { return this.cols[tab].map(c => this.norm(tab, c, row[c])); }
+  // What's stored for a tab, as rk → { sig, pos }, read once and then kept up to date.
+  index(tab) {
+    let x = this.idx.get(tab);
+    if (x) return x;
+    x = { map: new Map(), order: [], max: -1 };
+    const cols = this.cols[tab];
+    for (const r of this.sql.exec(`SELECT rk, pos, ${cols.map(c => this.q(c)).join(", ")} FROM ${TABLES[tab]} ORDER BY pos`)) {
+      x.map.set(r.rk, { sig: JSON.stringify(cols.map(c => this.norm(tab, c, r[c]))), pos: r.pos });
+      x.order.push(r.rk);
+      if (r.pos > x.max) x.max = r.pos;
+    }
+    this.idx.set(tab, x);
+    return x;
+  }
+  keyed(tab, rows) {
+    const kc = this.keyCol(tab), cols = this.cols[tab], seen = new Map();
+    return rows.map(r => {
+      const vals = this.values(tab, r), sig = JSON.stringify(vals);
+      const base = kc ? String(vals[cols.indexOf(kc)]) : sig, n = seen.get(base) || 0;
+      seen.set(base, n + 1);
+      return { rk: base + "#" + n, vals, sig };
+    });
+  }
+  rows(tab) {
+    const cols = this.cols[tab];
+    return this.sql.exec(`SELECT ${cols.map(c => this.q(c)).join(", ")} FROM ${TABLES[tab]} ORDER BY pos`).toArray()
+      .map(r => { const o = {}; for (const c of cols) o[c] = r[c] == null ? "" : r[c]; return o; });
+  }
+  insert(tab, it, pos) {
+    const cols = this.cols[tab];
+    this.sql.exec(`INSERT INTO ${TABLES[tab]} (rk, pos, ${cols.map(c => this.q(c)).join(", ")}) VALUES (?, ?, ${cols.map(() => "?").join(", ")})`, it.rk, pos, ...it.vals);
+  }
+  sync(tab, rows) {
+    const x = this.index(tab), items = this.keyed(tab, rows), keep = new Set(items.map(i => i.rk)), t = TABLES[tab];
+    for (const rk of [...x.map.keys()]) if (!keep.has(rk)) { this.sql.exec(`DELETE FROM ${t} WHERE rk = ?`, rk); x.map.delete(rk); }
+    // Same order as before, with any new rows at the end? Then only new and changed rows are written.
+    let reorder = false;
+    if (!UNORDERED.has(tab)) {
+      const was = x.order.filter(rk => keep.has(rk)), now = items.filter(i => x.map.has(i.rk)).map(i => i.rk);
+      reorder = was.length !== now.length || was.some((rk, i) => rk !== now[i]);
+      if (!reorder) { let seenNew = false; for (const i of items) { if (!x.map.has(i.rk)) seenNew = true; else if (seenNew) { reorder = true; break; } } }
+    }
+    const cols = this.cols[tab], set = cols.map(c => this.q(c) + " = ?").join(", ");
+    let next = x.max + 1;
+    items.forEach((it, k) => {
+      const old = x.map.get(it.rk), pos = reorder ? k : old ? old.pos : next++;
+      if (!old) this.insert(tab, it, pos);
+      else if (old.sig !== it.sig) this.sql.exec(`UPDATE ${t} SET pos = ?, ${set} WHERE rk = ?`, pos, ...it.vals, it.rk);
+      else if (old.pos !== pos) this.sql.exec(`UPDATE ${t} SET pos = ? WHERE rk = ?`, pos, it.rk);
+      x.map.set(it.rk, { sig: it.sig, pos });
+    });
+    x.order = items.map(i => i.rk);
+    x.max = items.reduce((m, it) => Math.max(m, x.map.get(it.rk).pos), -1);
+  }
+  append(tab, row) {
+    const x = this.index(tab), it = this.keyed(tab, [row])[0], base = it.rk.slice(0, it.rk.lastIndexOf("#"));
+    let n = 0;
+    while (x.map.has(base + "#" + n)) n++;
+    it.rk = base + "#" + n;
+    const pos = ++x.max;
+    this.insert(tab, it, pos);
+    x.map.set(it.rk, { sig: it.sig, pos }); x.order.push(it.rk);
+  }
+  prune(tab, col, before) {
+    this.sql.exec(`DELETE FROM ${TABLES[tab]} WHERE ${this.q(col)} < ?`, before);
+    this.idx.delete(tab);
+  }
+  replace(tab, rows) { // an import: the tab becomes exactly these rows, in this order
+    this.sql.exec(`DELETE FROM ${TABLES[tab]}`);
+    this.idx.delete(tab);
+    this.keyed(tab, rows).forEach((it, k) => this.insert(tab, it, k));
+  }
+
+  // ----- Single values -----
+  where(k) { const t = VALUE_TABLES.find(v => k.startsWith(v.prefix)); return { t, id: k.slice(t.prefix.length) }; }
+  getValue(k) {
+    const { t, id } = this.where(k);
+    const r = this.sql.exec(`SELECT ${this.q(t.value)} AS v FROM ${t.table} WHERE ${this.q(t.key)} = ?`, id).toArray()[0];
+    return r ? String(r.v) : null;
+  }
+  setValue(k, v) {
+    const { t, id } = this.where(k);
+    this.sql.exec(`INSERT INTO ${t.table} (${this.q(t.key)}, ${this.q(t.value)}) VALUES (?, ?) ON CONFLICT(${this.q(t.key)}) DO UPDATE SET ${this.q(t.value)} = excluded.${this.q(t.value)}`, id, v);
+  }
+  deleteValue(k) { const { t, id } = this.where(k); this.sql.exec(`DELETE FROM ${t.table} WHERE ${this.q(t.key)} = ?`, id); }
+  allValues() {
+    const o = {};
+    for (const t of VALUE_TABLES)
+      for (const r of this.sql.exec(`SELECT ${this.q(t.key)} AS k, ${this.q(t.value)} AS v FROM ${t.table}`)) {
+        const k = t.prefix + r.k;
+        if (this.where(k).t === t) o[k] = String(r.v); // (a key in meta that looks like another table's is skipped)
+      }
+    return o;
+  }
+  clearValues(test) { for (const k of Object.keys(this.allValues())) if (test(k) && k !== "db_version") this.deleteValue(k); }
+
+  // ----- Cache entries that survive a nap -----
+  durableCache() {
+    const now = Date.now(), out = [];
+    this.sql.exec("DELETE FROM cache WHERE expires < ?", now);
+    for (const r of this.sql.exec("SELECT k, v, expires FROM cache")) out.push([r.k, { v: String(r.v), e: Number(r.expires) }]);
+    return out;
+  }
+  cachePut(k, x) { this.sql.exec("INSERT INTO cache (k, v, expires) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v, expires = excluded.expires", k, x.v, x.e); }
+  cacheDelete(k) { this.sql.exec("DELETE FROM cache WHERE k = ?", k); }
+  cacheClear() { this.sql.exec("DELETE FROM cache"); }
 }
 
 // ---------- Helpers ----------
 function json(obj) { return new Response(JSON.stringify(obj), { headers: { "Content-Type": "application/json" } }); }
 function send(ws, obj) { try { ws.send(JSON.stringify(obj)); } catch (e) {} }
-function cellIn(x) { return x == null ? "" : x; }
 function deviceOf(ua) {
   ua = String(ua || "");
   const os = /iPhone|iPad/.test(ua) ? "iPhone/iPad" : /Android/.test(ua) ? "Android" : /Mac OS X/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : "Other";

@@ -2945,13 +2945,13 @@
   // =====================================================================
 
   const KEY = "employee-appreciation-zone-v1";
-  // Must match SCRIPT_VERSION in google-apps-script/Code.gs. If it doesn't, admins see a warning to redeploy.
-  const SCRIPT_VERSION = "2026-12-18-packpick";
+  // Must match SCRIPT_VERSION in worker/src/server.js. If it doesn't, admins see a warning to redeploy.
+  const SCRIPT_VERSION = "2026-12-18-tables";
   // every game the admin can turn on and off (defined up here: the saved board is read before the rest of the page runs)
   var ALL_GAMES = ["catcher", "word", "dive", "typing", "mines", "snake", "whack", "dodger", "chess", "bs", "race", "ttt", "c4", "rps"];
-  const PAGE_BUILD = "20261218-130004"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
+  const PAGE_BUILD = "20261219-003535"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
 
-  // ===== Shared update logic (identical copy in index.html and google-apps-script/Code.gs) =====
+  // ===== Shared update logic (identical copy in index.html and worker/src/server.js) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
   // Rewards are set by the admin. These are the defaults (the original beer & booster packs).
   var DEFAULT_REWARDS = {
@@ -6251,7 +6251,7 @@
   });
 
   // ---------- 🍻 Beer Roulette & Beer Wall ----------
-  // Redeeming a beer spins the roulette. The server picks the beer (BEERS, shared with Code.gs); the page plays the spin,
+  // Redeeming a beer spins the roulette. The server picks the beer (BEERS, shared with server.js); the page plays the spin,
   // lands on it, and the beer joins that person's Beer Wall on their profile.
   let beerWanted = null, beerSpin = null;
   const beerList = () => BEERS.map(b => beerInfo(state.settings, b[0]));
@@ -7279,7 +7279,7 @@
     return false;
   }
 
-  // ===== Chess rules (identical copy in index.html and google-apps-script/Code.gs) =====
+  // ===== Chess rules (identical copy in index.html and worker/src/server.js) =====
   // Board: 64 squares, index = row * 8 + file, row 0 is Black's back rank (a8..h8), row 7 is White's (a1..h1).
   // Uppercase = White, lowercase = Black, "." = empty. Players: state.white is the player index playing White.
   var CHESS_START = "rnbqkbnrpppppppp................................PPPPPPPPRNBQKBNR";
