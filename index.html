@@ -524,6 +524,11 @@
   .pulled a img { width: 100%; border-radius: 7px; box-shadow: 0 4px 10px rgba(0,0,0,.3); display: block; aspect-ratio: 63 / 88; object-fit: cover; background: #eee3c9; }
   .pulled .cap { background: var(--paper); margin-top: 6px; padding: 5px 6px; border-radius: 3px; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
   .pulled .cap b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pull-shame { margin: 8px 0 0; padding: 6px 9px; border-radius: 6px; background: #fdecea; color: #8e2a1f; font-size: 13px; font-weight: bold; }
+  .pull-nope { animation: pullNope .4s; }
+  @keyframes pullNope { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+  /* Magic's mana cost sits in the top-right corner, so on Magic cards the tag sits up and out past the corner instead */
+  .pulled.mtg .price, .pulled.mtg .vtag { top: -13px; right: -13px; }
   .pulled .price { position: absolute; top: 6px; right: -6px; background: var(--green); color: #fff; font-weight: bold; padding: 2px 7px; border-radius: 10px; font-size: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
   /* ✕ remove: a small tab on the caption's corner, which never moves when the card grows */
   .pulled .cap .del { position: absolute; top: -9px; right: -9px; width: 22px; height: 22px; padding: 0; border: 2px solid var(--paper); border-radius: 50%;
@@ -1105,6 +1110,10 @@
   .mice-big b { font: 900 48px/1 Impact, "Arial Black", sans-serif; }
   .mice-big span { font-weight: bold; color: var(--muted); }
   .mice-quip { margin: 6px 0 0; text-align: center; color: var(--muted); }
+  .mouse-board { margin-top: 14px; }
+  .mouse-bar { background: #b9a48a; }
+  .mouse-row:first-child .mouse-bar { background: var(--gold); }
+  .mouse-ttl { color: var(--muted); font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   /* 🔔 Your Achievements (profile, private) */
   .achv-log { list-style: none; margin: 0; padding: 0; max-height: 440px; overflow-y: auto; }
   .achv-log li { display: flex; align-items: center; gap: 12px; padding: 8px 4px; border-bottom: 1px dashed rgba(120,90,40,.2); }
@@ -1390,6 +1399,8 @@
   /* 🎮 admin game switches */
   .ga-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 24px; }
   .ga-cols h4 { margin: 4px 0 8px; font-size: 15px; }
+  .ga-sweep { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 0 10px 8px 46px; }
+  .ga-sweep small { color: var(--muted); font-size: 12px; }
   .ga-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; cursor: pointer; opacity: .55; }
   .ga-item.on { opacity: 1; }
   .ga-item:hover { background: #f6efdf; }
@@ -1691,6 +1702,11 @@
   .chatbox { position: fixed; right: 16px; bottom: 16px; z-index: 60; width: 330px; height: 430px; max-height: calc(100vh - 32px);
     display: flex; flex-direction: column; background: var(--paper); border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.35); overflow: hidden; }
   .chatbox[hidden] { display: none; }
+  /* ▁ minimized: just the name bar, docked at the bottom of the screen. Click it to open the chat again. */
+  .chatbox.min { height: auto !important; top: auto !important; }
+  .chatbox.min .chat-msgs, .chatbox.min .chat-form, .chatbox.min .chat-note { display: none; }
+  .chatbox.min .chat-head { cursor: pointer; }
+  .chat-head .chat-unread { background: var(--red); color: #fff; border-radius: 9px; padding: 0 6px; font-size: 11px; line-height: 17px; margin-left: 4px; }
   .chat-head { display: flex; align-items: center; gap: 8px; padding: 9px 10px 9px 12px; background: var(--green); color: #fff; font-weight: bold; }
   .chat-head #chatWho { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
   .chat-head .sub { font-weight: normal; font-size: 12px; opacity: .85; }
@@ -1724,6 +1740,7 @@
   .chat-note { font-size: 11px; color: var(--muted); text-align: center; padding: 0 8px 7px; }
   @media (max-width: 700px) {
     .chatbox { left: 8px; right: 8px; bottom: 8px; width: auto; height: 72vh; height: 72dvh; }
+    .chatbox.min { bottom: 8px !important; }
   }
   /* iPhones zoom into any text box under 16px and leave the page zoomed in, so phones get 16px text boxes. */
   @media (max-width: 700px), (pointer: coarse) {
@@ -1827,6 +1844,51 @@
   .fx-splash { position: absolute; border-radius: 50%; background: #5e3416; z-index: 3; }
   .fx-oops { position: absolute; left: 50%; top: 62%; transform: translate(-50%,-50%); z-index: 4; font: 900 clamp(44px, 9vw, 110px)/1 Impact, "Arial Black", sans-serif;
     color: #fff3dc; -webkit-text-stroke: 3px #4a2810; text-shadow: 0 6px 0 rgba(0,0,0,.3); animation: fxSlap 1.6s ease-out both; }
+  /* ❄️ December: falling snow */
+  #snowSky { position: fixed; inset: 0; z-index: 45; pointer-events: none; overflow: hidden; }
+  #snowSky i { position: absolute; top: -30px; color: #fff; font-style: normal; text-shadow: 0 0 3px rgba(120,150,190,.7); opacity: .9;
+    animation: snowFall linear infinite, snowSway ease-in-out infinite alternate; }
+  @keyframes snowFall { to { top: 105vh; } }
+  @keyframes snowSway { from { margin-left: -14px; } to { margin-left: 14px; } }
+  /* 👻 Friday the 13th: a darker office and ghost mice */
+  body.f13::after { content: ""; position: fixed; inset: 0; z-index: 44; pointer-events: none; background: radial-gradient(ellipse at center, transparent 45%, rgba(20,0,30,.55)); }
+  #officeMouse.ghost .m-svg { filter: grayscale(1) brightness(2.3) drop-shadow(0 0 8px #c9ecff); opacity: .72; animation: ghostBob .7s ease-in-out infinite alternate; }
+  @keyframes ghostBob { from { transform: translateY(0); } to { transform: translateY(-10px); } }
+  /* 🔴 the stapler heist */
+  .stapler-tag { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 6px 0 2px; padding: 4px 8px; border-radius: 6px;
+    background: #fdecea; border: 1px dashed #e7a39b; font-size: 12px; color: #7d231a; }
+  .stapler-tag svg { width: 34px; height: auto; flex: 0 0 auto; }
+  .stapler-tag .btn { padding: 2px 9px; font-size: 12px; margin-left: auto; }
+  .stapler-champ { display: inline-block; margin: 4px 0 0; padding: 1px 8px; border-radius: 10px; background: #fff4c2; font-size: 11px; font-weight: bold; color: #6b4f00; }
+  .st-hand { position: fixed; z-index: 9100; font-size: 64px; pointer-events: none; }
+  /* 🪴 the office plant */
+  .plant-card { display: flex; align-items: center; gap: 20px; margin-bottom: 22px; }
+  .plant-card .plant-pic { position: relative; flex: 0 0 120px; width: 120px; }
+  .plant-card .plant-pic svg { display: block; width: 120px; height: auto; overflow: visible; }
+  .plant-info { flex: 1; min-width: 0; }
+  .plant-info h3 { margin: 0; font-size: 20px; }
+  .plant-info .p-status { margin: 3px 0 6px; font-weight: bold; }
+  .plant-info .p-meta { font-size: 12px; color: var(--muted); }
+  .plant-info .btn { margin-top: 8px; padding: 6px 14px; }
+  .plant-rip { margin-top: 8px; font-size: 12px; color: var(--muted); }
+  .plant-rip summary { cursor: pointer; }
+  .plant-rip ul { margin: 4px 0 0; padding-left: 18px; }
+  @media (max-width: 700px) { .plant-card { gap: 12px; } .plant-card .plant-pic, .plant-card .plant-pic svg { width: 84px; flex-basis: 84px; } }
+  .p-can { position: absolute; left: 44px; top: -34px; font-size: 40px; transform-origin: 20% 80%; pointer-events: none; }
+  .p-drop { position: absolute; font-size: 16px; pointer-events: none; }
+  @media (max-width: 700px) { .plant-bar { transform: none; margin-bottom: 16px; } .plant-pic, .plant-pic svg { width: 76px; flex-basis: 76px; } }
+  /* 🕺 chat emotes (/dance, /cry, /fart, /point, /hug, /chicken, /burp, /chug) */
+  .fx-emo { position: absolute; left: 0; top: 0; line-height: 1; will-change: transform; user-select: none; }
+  .fx-tint { position: absolute; inset: 0; }
+  .fx-word { position: absolute; left: 50%; transform: translate(-50%,-50%) rotate(-6deg); z-index: 6; white-space: nowrap; pointer-events: none;
+    font: 900 clamp(46px, 11vw, 150px)/1 Impact, "Arial Black", sans-serif; -webkit-text-stroke: 3px #222; text-shadow: 0 8px 0 rgba(0,0,0,.25); }
+  .fx-spot { position: absolute; width: 46vmin; height: 46vmin; border-radius: 50%; filter: blur(34px); mix-blend-mode: screen; opacity: .8; }
+  .fx-cloud { position: absolute; border-radius: 50%; filter: blur(18px); background: radial-gradient(circle, rgba(170,205,70,.75), rgba(120,160,40,.35) 60%, transparent 72%); }
+  .fx-ring { position: absolute; border-radius: 50%; border: 10px solid rgba(183,224,74,.8); }
+  .chat-emotes { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 8px 0; border-top: 1px solid #e6dccb; }
+  .chat-emotes[hidden], .chatbox.min .chat-emotes { display: none; }
+  .chat-emotes button { font: inherit; font-size: 12px; padding: 2px 8px; border-radius: 12px; border: 1px solid #e2d6bd; background: #fff; cursor: pointer; }
+  .chat-emotes button:hover, .chat-emotes button:focus-visible { background: #fff4c2; }
   .fly { position: fixed; left: -80px; z-index: 135; font-size: 44px; pointer-events: none; animation: flyx 4s linear forwards; }
   .fly.big { font-size: 70px; }
   @keyframes flyx { 0% { transform: translateX(0) rotate(-10deg); } 25% { transform: translateX(26vw) translateY(-30px) rotate(8deg); }
@@ -2261,8 +2323,9 @@
 </div>
 
 <div class="chatbox" id="chatBox" hidden role="dialog" aria-label="Chat">
-  <div class="chat-head"><span id="chatWho"></span><button type="button" class="chat-x" id="chatClose" title="Close chat">✕</button></div>
+  <div class="chat-head" id="chatHead"><span id="chatWho"></span><button type="button" class="chat-x" id="chatMin" title="Minimize chat" aria-label="Minimize chat">▁</button><button type="button" class="chat-x" id="chatClose" title="Close chat">✕</button></div>
   <div class="chat-msgs" id="chatMsgs" aria-live="polite"></div>
+  <div class="chat-emotes" id="chatEmotes" hidden></div>
   <form class="chat-form" id="chatForm" autocomplete="off">
     <textarea id="chatInput" rows="1" maxlength="500" placeholder="Say something nice…"></textarea>
     <button class="btn" type="submit" id="chatSend">Send</button>
@@ -2753,6 +2816,9 @@
   <section class="panel" id="panel-stats">
     <div class="tiles" id="statTiles"></div>
 
+    <h3 class="section-title">🪴 The Office Plant <small style="font-size:13px;font-weight:normal">(water it once a day, not too much)</small></h3>
+    <div class="card plant-card" id="plantCard"></div>
+
     <h3 class="section-title">🏅 Official Office Awards <small style="font-size:13px;font-weight:normal">(updated live, legally binding*)</small></h3>
     <div class="card"><div class="awards" id="awards"></div>
       <div class="note">*Not legally binding.</div></div>
@@ -2946,10 +3012,10 @@
 
   const KEY = "employee-appreciation-zone-v1";
   // Must match SCRIPT_VERSION in worker/src/server.js. If it doesn't, admins see a warning to redeploy.
-  const SCRIPT_VERSION = "2026-12-18-tables";
+  const SCRIPT_VERSION = "2026-12-18-stapler";
   // every game the admin can turn on and off (defined up here: the saved board is read before the rest of the page runs)
   var ALL_GAMES = ["catcher", "word", "dive", "typing", "mines", "snake", "whack", "dodger", "chess", "bs", "race", "ttt", "c4", "rps"];
-  const PAGE_BUILD = "20261219-003535"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
+  const PAGE_BUILD = "20261219-032456"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
 
   // ===== Shared update logic (identical copy in index.html and worker/src/server.js) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -3048,6 +3114,23 @@
   // 🎰 / 📦 The admin turns these on or off under ⚙️ Site Features (both start on), whatever the prizes are called.
   function rouletteOn(s) { return !(s && s.settings && s.settings.beerOff); }
   function packsOn(s) { return !(s && s.settings && s.settings.packsOff); }
+  // 🚫 The Pull Wall only takes good pulls (unless the admin turns the rule off): Magic rares and mythics,
+  // Pokémon Rare and up (Holo, Ultra, Illustration, Secret …), or any card worth $1 or more.
+  function pullRuleOn(s) { return !(s && s.settings && s.settings.pullsAll); }
+  // 🪴 The office plant: anyone can water it once a day. It dies 4 days after its last drink, and 4 drinks in one day drown it.
+  var PLANT_DIES_H = 96, PLANT_DROWN = 4, PLANT_GAP_H = 20;
+  // 🔴 Stapler heist: one red stapler lives on someone's card. Anyone can try to swipe it once a day (the server rolls: 70% get away
+  // with it); the holder can lock it in a drawer for 2 hours once a day. Whoever holds it longest in a month wins the Milton Award.
+  var STAPLER_ODDS = .7, STAPLER_LOCK_H = 2;
+  function staplerOn(s) { return !(s && s.settings && s.settings.staplerOff); }
+  function plantDead(P, t) { return !!(P && (P.dead || t - (Number(P.watered) || 0) >= PLANT_DIES_H * 36e5)); }
+  function pullWorthy(p) {
+    p = p || {};
+    if ((Number(p.price) || 0) >= 1) return true;
+    var r = String(p.rarity || "").toLowerCase();
+    if (String(p.game) === "mtg") return /\b(rare|mythic|special|bonus)\b/.test(r);
+    return /rare|legend|prime|break|ace spec|radiant|amazing|shiny/.test(r);
+  }
   // ---------- Sticky note (admin-configurable; starts as the Archie's Armor fundraiser) ----------
   var PROMO_COLORS = ["theme", "pink", "yellow", "blue", "green", "orange", "purple", "white"]; // "theme" follows the site theme
   function defaultPromo() {
@@ -3214,6 +3297,7 @@
         break;
       case "removeEmployee":
         s.employees = s.employees.filter(function (x) { return x.id !== op.id; });
+        if (s.settings.stapler && s.settings.stapler.holder === op.id) s.settings.stapler.holder = ""; // 🔴 back to the supply closet
         if (s.settings.beerWall) delete s.settings.beerWall[op.id];
         if (s.settings.beerLast) delete s.settings.beerLast[op.id];
         if (s.settings.mice) delete s.settings.mice[op.id];
@@ -3370,6 +3454,68 @@
       case "setPacksOn": // 📦 digital packs with the platinum prizes
         s.settings.packsOff = op.on === false;
         break;
+      case "plantWater": { // 🪴 water the office plant (once a day each; the 4th drink in a day drowns it)
+        var P = s.settings.plant, wt = Number(op.t) || Date.now(), pw = find(String(op.who));
+        if (!P || !pw || plantDead(P, wt)) break;
+        P.last = P.last && typeof P.last === "object" ? P.last : {};
+        if (wt - (Number(P.last[pw.id]) || 0) < PLANT_GAP_H * 36e5) break;
+        P.last[pw.id] = wt;
+        P.recent = (Array.isArray(P.recent) ? P.recent : []).filter(function (x) { return wt - x < 864e5; }).concat([wt]);
+        P.watered = wt; P.by = pw.id; P.n = (Number(P.n) || 0) + 1;
+        if (P.recent.length >= PLANT_DROWN) {
+          P.dead = wt; P.cause = "drowned"; P.killer = pw.id;
+          s.feed.unshift({ t: wt, by: pw.name, msg: "🌊 " + pw.name + " watered " + P.name + " to death. It drowned. Facilities is drafting a statement." });
+        } else if (P.n === 30) s.feed.unshift({ t: wt, by: pw.name, msg: "🌸 " + P.name + " bloomed! " + pw.name + " gave it its 30th drink." });
+        else if (P.n % 10 === 0) s.feed.unshift({ t: wt, by: pw.name, msg: "🪴 " + P.name + " just got its " + P.n + "th watering, from " + pw.name + ". Look at it go." });
+        s.settings.plant = P;
+        break;
+      }
+      case "plantNew": { // 🌱 plant a new one (only when there's no live one); the old one goes in the memorial
+        var OP = s.settings.plant, nt = Number(op.t) || Date.now(), pn = find(String(op.who));
+        if (!pn || (OP && !plantDead(OP, nt))) break;
+        var past = OP && Array.isArray(OP.past) ? OP.past : [];
+        if (OP) past = [{ name: OP.name, born: Number(OP.born) || 0, died: Number(OP.dead) || (Number(OP.watered) || 0) + PLANT_DIES_H * 36e5, n: Number(OP.n) || 0,
+          cause: OP.cause || "neglect", killer: OP.killer || "", by: OP.by || "" }].concat(past).slice(0, 12);
+        var pName = String(op.name || "").replace(/\s+/g, " ").trim().slice(0, 30) || "Planty McPlantface";
+        s.settings.plant = { name: pName, born: nt, watered: nt, by: pn.id, planter: pn.id, n: 0, recent: [], last: {}, past: past };
+        s.feed.unshift({ t: nt, by: pn.name, msg: "🌱 " + pn.name + " planted a new office plant named " + pName + ". Please water it. Not too much." });
+        break;
+      }
+      case "staplerSteal": { // 🔴 try to swipe the red stapler (the server stamps who, when, which day and the roll)
+        var S = s.settings.stapler, th = find(String(op.who)), stt = Number(op.t) || 0;
+        if (!S || !th || !staplerOn(s) || op.roll == null || !op.day || S.holder === th.id) break;
+        S.tries = S.tries && typeof S.tries === "object" ? S.tries : {};
+        if (S.tries[th.id] === op.day || Number(S.locked) > stt) break;
+        S.tries[th.id] = op.day;
+        var vic = find(S.holder), got = Number(op.roll) < STAPLER_ODDS;
+        S.last = { t: stt, who: th.id, from: S.holder || "", ok: got };
+        if (got) {
+          S.hours = S.hours && typeof S.hours === "object" ? S.hours : {};
+          if (S.holder) S.hours[S.holder] = (Number(S.hours[S.holder]) || 0) + Math.max(0, stt - (Number(S.since) || stt));
+          S.holder = th.id; S.since = stt; S.locked = 0;
+          s.feed.unshift({ t: stt, by: th.name, msg: "🔴 " + th.name + " swiped the red stapler" + (vic ? " off " + vic.name + "'s desk" : "") + "." });
+        } else s.feed.unshift({ t: stt, by: th.name, msg: "🚨 " + th.name + " was caught red-handed trying to take " + (vic ? vic.name + "'s" : "the") + " stapler." });
+        s.settings.stapler = S;
+        break;
+      }
+      case "staplerLock": { // 🔒 the holder locks it in a drawer for 2 hours (once a day)
+        var SL = s.settings.stapler, hl = find(String(op.who)), lt = Number(op.t) || 0;
+        if (!SL || !hl || !staplerOn(s) || !op.day || SL.holder !== hl.id) break;
+        SL.lockDays = SL.lockDays && typeof SL.lockDays === "object" ? SL.lockDays : {};
+        if (SL.lockDays[hl.id] === op.day) break;
+        SL.lockDays[hl.id] = op.day; SL.locked = lt + STAPLER_LOCK_H * 36e5;
+        s.feed.unshift({ t: lt, by: hl.name, msg: "🔒 " + hl.name + " locked the red stapler in their desk drawer for 2 hours. Nice try, everyone." });
+        break;
+      }
+      case "setStaplerOn": // 🔴 the admin's switch for the stapler heist
+        s.settings.staplerOff = op.on === false;
+        break;
+      case "plantName": // 🪴 the admin renames the plant
+        if (s.settings.plant) s.settings.plant.name = String(op.name || "").replace(/\s+/g, " ").trim().slice(0, 30) || s.settings.plant.name;
+        break;
+      case "setPullRule": // 🚫 rares (or $1+) only on the Pull Wall
+        s.settings.pullsAll = op.on === false;
+        break;
       case "setRouletteOn": // 🎰 the Beer Roulette and Beer Walls with the gold prize
         s.settings.beerOff = op.on === false;
         break;
@@ -3469,6 +3615,9 @@
       }
       case "deletePull":
         s.pulls = s.pulls.filter(function (x) { return x.id !== op.id; });
+        break;
+      case "purgeBulk": // 🗑️ admin: sweep every card the rare-card rule wouldn't let in (pack cards stay)
+        s.pulls = s.pulls.filter(function (x) { return x.virtual || pullWorthy(x); });
         break;
       case "addMtgGame": {
         var g = cleanGame(op.game);
@@ -3601,6 +3750,7 @@
           if (n.settings && n.settings.betsOff === true) s.settings.betsOff = true;
           if (n.settings && n.settings.beerNames === "real") s.settings.beerNames = "real";
           if (n.settings && n.settings.packsOff === true) s.settings.packsOff = true;
+          if (n.settings && n.settings.pullsAll === true) s.settings.pullsAll = true;
           if (n.settings && n.settings.beerOff === true) s.settings.beerOff = true;
           if (n.settings && Array.isArray(n.settings.bets)) s.settings.bets = n.settings.bets;
           if (n.settings && Array.isArray(n.settings.fixes)) s.settings.fixes = n.settings.fixes;
@@ -3608,6 +3758,9 @@
           if (n.settings && n.settings.beerWall && typeof n.settings.beerWall === "object") s.settings.beerWall = n.settings.beerWall;
           if (n.settings && n.settings.beerLast && typeof n.settings.beerLast === "object") s.settings.beerLast = n.settings.beerLast;
           if (n.settings && n.settings.mice && typeof n.settings.mice === "object") s.settings.mice = n.settings.mice;
+          if (n.settings && n.settings.plant && typeof n.settings.plant === "object") s.settings.plant = n.settings.plant;
+          if (n.settings && n.settings.stapler && typeof n.settings.stapler === "object") s.settings.stapler = n.settings.stapler;
+          if (n.settings && n.settings.staplerOff === true) s.settings.staplerOff = true;
           if (n.settings && n.settings.adminStars === true) s.settings.adminStars = true;
         }
         break;
@@ -4066,15 +4219,17 @@
 
   // ---------- Chat ----------
   let chatUnread = {}, chatWith = null, chatMsgs = [], chatSending = [], chatBusy = false, chatTimer = null, chatShown = "";
+  let chatMin = false; // ▁ minimized to the name bar: new messages show as a count there and aren't marked read
   const chatName = (id) => id === "admin" ? "Admin" : ((byId(id) || {}).name || "Someone");
   function setChatUnread(u) {
     const next = u || {};
     // Pop up a note for new messages from someone whose chat isn't open.
     Object.keys(next).forEach(id => {
-      if (next[id] > (chatUnread[id] || 0) && id !== chatWith) setTimeout(() => toast(`💬 New message from ${chatName(id).replace(/\.$/, "")}. Click 💬 Messages at the top to read it.`), 0); // (after the board loads, so the name is known)
+      if (next[id] > (chatUnread[id] || 0) && id !== chatWith && !(chatMin && id === chatWith)) setTimeout(() => toast(`💬 New message from ${chatName(id).replace(/\.$/, "")}. Click 💬 Messages at the top to read it.`), 0); // (after the board loads, so the name is known)
     });
     chatUnread = next;
-    const total = Object.keys(next).filter(id => id !== chatWith).reduce((a, id) => a + next[id], 0);
+    const total = Object.keys(next).filter(id => id !== chatWith || chatMin).reduce((a, id) => a + next[id], 0);
+    if (chatWith && chatMin) renderChatHead();
     $("#chatBadge").hidden = !total;
     $("#chatBadge").textContent = total > 9 ? "9+" : total;
     $("#onlineBtn").title = `Messages${total ? ` (${total} unread)` : ""} · ${$("#onlineCount").textContent} online`;
@@ -4133,6 +4288,7 @@
     $("#onlinePop").hidden = true;
     if (chatWith !== id) { chatMsgs = []; chatSending = []; chatShown = ""; }
     chatWith = id;
+    chatMin = false; $("#chatBox").classList.remove("min");
     $("#chatBox").hidden = false;
     fitChat();
     renderChat();
@@ -4144,7 +4300,7 @@
   // On phones, keep the chat inside the part of the screen the keyboard isn't covering.
   function fitChat() {
     const box = $("#chatBox"), vv = window.visualViewport;
-    if (box.hidden || !vv || innerWidth > 700) { box.style.top = box.style.height = box.style.bottom = ""; return; }
+    if (box.hidden || chatMin || !vv || innerWidth > 700) { box.style.top = box.style.height = box.style.bottom = ""; return; }
     const h = Math.min(vv.height - 16, Math.round(innerHeight * 0.72));
     box.style.height = h + "px";
     box.style.bottom = "auto";
@@ -4156,6 +4312,7 @@
 
   function closeChat() {
     chatWith = null; clearInterval(chatTimer); chatTimer = null;
+    chatMin = false; $("#chatBox").classList.remove("min");
     $("#chatBox").hidden = true;
     setChatUnread(chatUnread);
   }
@@ -4163,10 +4320,26 @@
     const d = new Date(t), today = new Date().toDateString() === d.toDateString();
     return (today ? "" : d.toLocaleDateString([], { weekday: "short" }) + " ") + d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   }
+  function renderChatHead() {
+    if (!chatWith) return;
+    const other = byId(chatWith) || { name: chatName(chatWith) }, isOn = online.includes(chatWith), n = chatMin ? chatUnread[chatWith] || 0 : 0;
+    $("#chatWho").innerHTML = `${avatarHTML(other, 26)}<span>${esc(chatName(chatWith))}${n ? `<span class="chat-unread">${n > 9 ? "9+" : n} new</span>` : ""}<br><span class="sub">${isOn ? "🟢 Online" : "Offline: they'll see it next time"}</span></span>`;
+    const b = $("#chatMin"); b.textContent = chatMin ? "▴" : "▁"; b.title = chatMin ? "Open chat" : "Minimize chat"; b.setAttribute("aria-label", b.title);
+  }
+  function setChatMin(min) {
+    if (!chatWith || chatMin === min) return;
+    chatMin = min;
+    $("#chatBox").classList.toggle("min", min);
+    fitChat();
+    if (!min) { pollChat(); setTimeout(() => $("#chatInput").focus(), 30); } // opening it again reads the new messages
+    setChatUnread(chatUnread);
+    renderChat();
+  }
+  $("#chatMin").addEventListener("click", (ev) => { ev.stopPropagation(); setChatMin(!chatMin); });
+  $("#chatHead").addEventListener("click", (ev) => { if (chatMin && !ev.target.closest("#chatClose")) setChatMin(false); });
   function renderChat() {
     if (!chatWith) return;
-    const other = byId(chatWith) || { name: chatName(chatWith) }, isOn = online.includes(chatWith);
-    $("#chatWho").innerHTML = `${avatarHTML(other, 26)}<span>${esc(chatName(chatWith))}<br><span class="sub">${isOn ? "🟢 Online" : "Offline: they'll see it next time"}</span></span>`;
+    renderChatHead();
     const all = chatMsgs.concat(chatSending);
     const key = JSON.stringify(all.map(m => [m.id, m.read, m.rx])) + chatWith;
     if (key === chatShown) return;
@@ -4192,7 +4365,7 @@
     return true;
   }
   async function pollChat() {
-    if (!chatWith || chatBusy || !token) return;
+    if (!chatWith || chatMin || chatBusy || !token) return; // (minimized: don't mark their messages as seen)
     chatBusy = true;
     const id = chatWith;
     try { takeChat(await api({ type: "chat", cmd: "list", with: id }), id); } catch (e) {}
@@ -4205,7 +4378,9 @@
     input.value = ""; input.style.height = "";
     const temp = { id: "tmp" + Date.now(), from: me.id, to: id, text, t: Date.now(), sending: true };
     if (/^\/slap/i.test(text)) { troutSlap(); foundEgg("slap"); }
-    if (/^\/coffee/i.test(text)) { coffeeSpill(); foundEgg("coffee"); }
+    else if (/^\/coffee/i.test(text)) { coffeeSpill(); foundEgg("coffee"); }
+    else { const em = emoteOf(text); if (em) EMOTES[em].fx(true); }
+    $("#chatEmotes").hidden = true;
     chatSending.push(temp); renderChat();
     try {
       const res = await api({ type: "chat", cmd: "send", with: id, text });
@@ -4532,6 +4707,7 @@
         <h3><span class="nm ${API_URL ? "link" : ""}" ${API_URL ? `data-act="profile" role="button" tabindex="0" title="View ${esc(e.name)}'s profile"` : ""}>${avatarHTML(e, 34)}<span>${esc(e.name)}${partyIcons(e)}</span></span> <span class="acts">
           <button class="btn ghost admin-only" data-act="remove" title="Remove employee">✕</button></span></h3>
         <div class="title">${esc(shownTitle(e))}${mgrBadge(e)}</div>`}
+        ${staplerTag(e)}
 
         <div class="row">
           <span class="label">Gold Stars</span>
@@ -5655,6 +5831,8 @@
       ["🖼️", state.pulls.length, "Cards on the Pull Wall", `${money(state.pulls.reduce((a, p) => a + p.price, 0))} of cardboard`],
       ["🧙", state.mtgGames.length, "Magic games played", `${state.mtgGames.filter(g => g.players.length > 2).length} of them multiplayer`],
       ["🏓", state.matches.length, "Ping pong matches", `${state.matches.filter(m => m.type === "doubles").length} of them doubles`],
+      ["🐭", sum(e => miceCount(e.id)), "Mice caught", (() => { const g = sum(e => rareMice(e.id).g), p = sum(e => rareMice(e.id).p);
+        return g || p ? [g ? `🏆 ${g} golden` : "", p ? `💎 ${p} platinum` : ""].filter(Boolean).join(" · ") : "Facilities has been notified"; })()],
       ["👥", E.length, "Valued team members", "Each one irreplaceable-ish"]
     ];
     $("#statTiles").innerHTML = tiles.map(([em, v, k, s]) =>
@@ -5874,12 +6052,31 @@
     if (!r.g && !r.p) return "";
     return ` (${[reg ? `🐭 ${reg} regular` : "", r.g ? `🏆 ${r.g} golden` : "", r.p ? `💎 ${r.p} platinum` : ""].filter(Boolean).join(" · ")})`;
   }
-  function renderMice() { // the office total (each person's own count is on their profile)
+  // 🐭 the office total, then everyone who's caught one, ranked, each with a job title they did not ask for
+  function mouseTitle(n, first) {
+    if (first) return "👑 Head of Pest Relations";
+    return n >= 50 ? "🐈 Basically the office cat" : n >= 25 ? "🧹 Unpaid Facilities intern" : n >= 10 ? "🧀 Licensed Cheese Wrangler"
+      : n >= 5 ? "🪤 Mouse Whisperer (in training)" : n >= 2 ? "🐾 Squeak Hunter" : "🍀 Got lucky once";
+  }
+  function renderMice() {
     const box = $("#miceBoard"); if (!box) return;
-    const total = state.employees.reduce((a, e) => a + miceCount(e.id), 0);
+    const all = state.employees.map(e => ({ e, n: miceCount(e.id), r: rareMice(e.id) }));
+    const total = all.reduce((a, x) => a + x.n, 0);
+    const ranked = all.filter(x => x.n > 0).sort((a, b) => b.n - a.n || b.r.p - a.r.p || b.r.g - a.r.g || a.e.name.localeCompare(b.e.name));
+    const zero = all.filter(x => !x.n).map(x => x.e.name.split(" ")[0]);
+    const max = ranked.length ? ranked[0].n : 1, medal = ["🥇", "🥈", "🥉"];
+    const rows = ranked.map((x, i) => {
+      const extra = (x.r.g ? ` 🏆${x.r.g > 1 ? x.r.g : ""}` : "") + (x.r.p ? ` 💎${x.r.p > 1 ? x.r.p : ""}` : "");
+      const title = mouseTitle(x.n, i === 0 && (ranked.length === 1 || x.n > ranked[1].n));
+      return `<div class="bar-row mouse-row" title="${esc(`${x.e.name}: ${plural(x.n, "mouse")}${x.r.g ? `, ${x.r.g} golden` : ""}${x.r.p ? `, ${x.r.p} platinum` : ""} · ${title.replace(/^\S+ /, "")}`)}">
+        <div class="nm">${medal[i] || ""} ${esc(x.e.name)}</div>
+        <div class="bar-track"><div class="bar mouse-bar" style="width:${(x.n / max) * 60}%"></div><span class="bar-val">${x.n}${extra}</span><small class="mouse-ttl">${title}</small></div></div>`;
+    }).join("");
     const html = total
       ? `<div class="mice-big"><b>${total}</b><span>${total === 1 ? "mouse" : "mice"} caught around the office</span></div>
-        <p class="mice-quip">${total >= 100 ? "🪤 At this point the mice have unionized." : total >= 50 ? "🪤 Facilities is now openly concerned." : total >= 10 ? "🪤 Facilities has been notified." : "🪤 Keep an eye on the floor."}</p>`
+        <p class="mice-quip">${total >= 100 ? "🪤 At this point the mice have unionized." : total >= 50 ? "🪤 Facilities is now openly concerned." : total >= 10 ? "🪤 Facilities has been notified." : "🪤 Keep an eye on the floor."}</p>
+        <div class="bars mouse-board">${rows}</div>
+        ${zero.length ? `<p class="mice-quip">🧀 Still waiting on their first catch: ${esc(zero.join(", "))}. The mice thank you for your service.</p>` : ""}`
       : `<div class="empty-state">No mice caught yet. They're out there. 🐭</div>`;
     if (box.innerHTML !== html) box.innerHTML = html;
   }
@@ -6048,7 +6245,7 @@
 
   function pullCard(p, opts = {}) {
     const who = byId(p.emp);
-    return `<div class="pulled">
+    return `<div class="pulled${p.game === "mtg" ? " mtg" : ""}">
       <a href="${esc(p.url || p.imageLarge)}" target="_blank" rel="noopener" title="${esc(`${p.name}${p.edition === "1st" ? " (1st Edition)" : ""}\n${p.setName}${p.rarity ? " · " + p.rarity : ""}`)}">
         ${p.virtual ? '<span class="vtag" title="Pulled from a digital pack on this site">🎮 Virtual</span>' : p.price ? `<span class="price">${usd(p.price)}</span>` : ""}
         ${cardPic(p.imageLarge || p.image, p.name)}${p.edition === "1st" ? '<span class="ed1" title="1st Edition">1st<br>EDITION</span>' : ""}</a>
@@ -6104,6 +6301,8 @@
           ${c.hasFirst ? `<dt>Edition</dt><dd><div class="seg ed-seg"><button type="button" data-ed="" class="${c.edition ? "" : "active"}">Unlimited</button><button type="button" data-ed="1st" class="${c.edition ? "active" : ""}">1st Edition</button></div></dd>` : ""}
           <dt>Value</dt><dd>${c.needsDetail ? "Looking up…" : (usd(pullPrice(c)) || "Unknown")}</dd>
         </dl>
+        ${!c.needsDetail && !(me && me.admin) && pullRuleOn(state) && !pullWorthy({ ...c, price: pullPrice(c) })
+          ? '<p class="pull-shame">🚫 Bulk alert: the Pull Wall only takes rares, mythics, or cards worth $1 or more.</p>' : ""}
         <button class="btn green" id="pullAdd">+ Add to pulls</button>
         ${c.url ? `<a class="btn ghost" href="${esc(c.url)}" target="_blank" rel="noopener">View card ↗</a>` : ""}
       </div></div>`;
@@ -6147,6 +6346,18 @@
     const emp = byId($("#pullWho").value);
     if (!emp) { toast("Who pulled it? Pick a person first."); $("#pullWho").focus(); return; }
     const c = { ...pullSel, price: pullPrice(pullSel), name: pullSel.name };
+    if (c.needsDetail) { toast("🔎 Still looking up that card. One sec…"); return; }
+    if (!me.admin && pullRuleOn(state) && !pullWorthy(c)) { // 🚫 bulk doesn't go on the wall
+      const what = c.rarity ? `A ${c.rarity.split(" · ")[0].toLowerCase()}` : "That card";
+      toast(pick([
+        `🚫 ${what}${c.price ? ` worth ${usd(c.price)}` : ""}? On the Pull Wall? Facilities has been notified. (Rares, mythics or $1+ only.)`,
+        `🗑️ ${what}. Bold. That's shoebox material, not Pull Wall material. Rares, mythics or $1+ only.`,
+        `😬 We admire the confidence, but ${what.toLowerCase()} doesn't make the wall. Rares, mythics or cards worth $1+.`,
+        `📉 HR reviewed this pull and would like a word. The Pull Wall is rares, mythics or $1+ only.`
+      ]));
+      const b = $("#pullAdd"); if (b) { b.classList.remove("pull-nope"); void b.offsetWidth; b.classList.add("pull-nope"); }
+      return;
+    }
     const brag = c.price >= 20 ? pick(["Absolute heater!", "Frame it immediately.", "Don't let it near the coffee."])
       : c.price >= 5 ? pick(["Not bad at all.", "Respectable pull.", "Sleeve that one."])
       : pick(["It's the thought that counts.", "Into the bulk box it goes.", "Still better than a meeting."]);
@@ -9583,6 +9794,220 @@
   }
 
 
+  // 🕺 WoW-style chat emotes. Type /dance (etc.) in a chat: you get a line in the chat and a big animation on both screens.
+  // fx(mine): mine is true on the sender's screen, false on the other person's.
+  const EMOTES = {
+    dance: { icon: "🕺", line: (a, b) => `${a} bursts into dance with ${b}.`, fx: () => fxDance() },
+    cry: { icon: "😭", line: (a, b) => `${a} cries on ${b}'s shoulder.`, fx: () => fxCry() },
+    fart: { icon: "💨", line: (a, b) => `${a} brushes up against ${b} and farts loudly.`, fx: () => fxFart() },
+    point: { icon: "👉", line: (a, b) => `${a} points at ${b}.`, fx: (mine) => fxPoint(mine) },
+    hug: { icon: "🤗", line: (a, b) => `${a} gives ${b} a big hug.`, fx: () => fxHug() },
+    chicken: { icon: "🐔", line: (a, b) => `${a} flaps their arms and clucks at ${b}. Chicken!`, fx: () => fxChicken() },
+    burp: { icon: "😮‍💨", line: (a, b) => `${a} burps rudely in ${b}'s face.`, fx: () => fxBurp() },
+    chug: { icon: "🍺", line: (a, b) => `${a} chugs their drink while ${b} chants along.`, fx: () => fxChug() }
+  };
+  const EMOTE_LIST = [["slap", "🐟"], ["coffee", "☕"], ...Object.keys(EMOTES).map(k => [k, EMOTES[k].icon])];
+  function emoteOf(text) { const m = /^\s*\/([a-z]+)\b/i.exec(String(text || "")); return m && EMOTES[m[1].toLowerCase()] ? m[1].toLowerCase() : ""; }
+  // typing "/" shows the emotes as buttons; clicking one sends it
+  $("#chatInput").addEventListener("input", (ev) => {
+    const v = ev.target.value, box = $("#chatEmotes");
+    const want = /^\/[a-z]*$/i.test(v) ? v.slice(1).toLowerCase() : null;
+    const list = want === null ? [] : EMOTE_LIST.filter(([k]) => k.startsWith(want));
+    box.hidden = !list.length;
+    if (list.length) box.innerHTML = list.map(([k, ic]) => `<button type="button" data-emote="${k}">${ic} /${k}</button>`).join("");
+  });
+  $("#chatEmotes").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-emote]"); if (!b) return;
+    $("#chatInput").value = "/" + b.dataset.emote; $("#chatEmotes").hidden = true;
+    $("#chatForm").requestSubmit();
+  });
+
+  // ---- little helpers for the big animations ----
+  const fxRnd = (a, b) => a + Math.random() * (b - a);
+  function fxEmo(layer, ch, size, x, y) {
+    const d = document.createElement("div"); d.className = "fx-emo"; d.textContent = ch;
+    Object.assign(d.style, { fontSize: size + "px", left: x + "px", top: y + "px" }); layer.appendChild(d); return d;
+  }
+  function fxWord(layer, text, color, stroke, delay = 0, top = "40%", dur = 1500) {
+    setTimeout(() => {
+      const w = document.createElement("div"); w.className = "fx-word"; w.textContent = text;
+      Object.assign(w.style, { color, top, webkitTextStroke: `3px ${stroke}` }); layer.appendChild(w);
+      w.animate([{ opacity: 0, transform: "translate(-50%,-50%) rotate(-6deg) scale(.3)" }, { opacity: 1, transform: "translate(-50%,-50%) rotate(-6deg) scale(1.15)", offset: .2 },
+        { opacity: 1, transform: "translate(-50%,-50%) rotate(-4deg) scale(1)", offset: .8 }, { opacity: 0, transform: "translate(-50%,-50%) rotate(-4deg) scale(1)" }],
+        { duration: dur, easing: "ease-out", fill: "forwards" });
+    }, delay);
+  }
+  function fxTint(layer, bg, dur) {
+    const t = document.createElement("div"); t.className = "fx-tint"; t.style.background = bg; layer.appendChild(t);
+    t.animate([{ opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: 1, offset: .85 }, { opacity: 0 }], { duration: dur, fill: "forwards" });
+  }
+  function fxEnd(layer, ms) { setTimeout(() => layer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, fill: "forwards" }), ms - 450); setTimeout(() => layer.remove(), ms); }
+  function fxShake() { document.body.classList.add("shake"); setTimeout(() => document.body.classList.remove("shake"), 450); }
+  function fxStart(icon) { if (reducedMotion()) { flyAcross(icon, "big"); return null; } return fxLayer(); }
+
+  // 🕺 /dance: lights down, disco ball drops, spotlights sweep, everyone dances
+  function fxDance() {
+    const L = fxStart("🕺"); if (!L) return;
+    const W = innerWidth, H = innerHeight;
+    fxTint(L, "rgba(20,0,45,.6)", 4200);
+    ["#ff3cac", "#2bd2ff", "#fffb7d", "#7cff6b", "#b86bff"].forEach((c, i) => {
+      const s = document.createElement("div"); s.className = "fx-spot"; s.style.background = c; L.appendChild(s);
+      const pts = [0, 1, 2, 3].map(() => `translate(${fxRnd(-10, 80)}vw, ${fxRnd(-10, 70)}vh)`);
+      s.animate(pts.map(t => ({ transform: t })), { duration: 1400 + i * 200, iterations: 3, direction: "alternate", easing: "ease-in-out" });
+    });
+    const ball = fxEmo(L, "🪩", 150, W / 2 - 75, 0);
+    ball.animate([{ transform: "translateY(-220px) rotate(0)" }, { transform: `translateY(${H * .06}px) rotate(180deg)`, offset: .25, easing: "ease-out" },
+      { transform: `translateY(${H * .08}px) rotate(720deg)` }], { duration: 4000, fill: "forwards" });
+    const peeps = ["💃", "🕺", "💃", "🕺", "🪩", "💃", "🕺"], n = Math.max(4, Math.min(peeps.length, Math.floor(W / 150)));
+    for (let i = 0; i < n; i++) {
+      const p = fxEmo(L, peeps[i], 90, (W / n) * i + W / n / 2 - 45, H - 150);
+      p.animate([{ transform: "translateY(0) rotate(-12deg)" }, { transform: "translateY(-40px) rotate(12deg)" }],
+        { duration: 380 + (i % 3) * 60, iterations: 10, direction: "alternate", easing: "ease-in-out", delay: i * 70 });
+    }
+    fxWord(L, "DANCE PARTY!", "#ff6ec7", "#4a0d3a", 500, "40%", 2600);
+    fxEnd(L, 4300);
+  }
+  // 😭 /cry: a giant crying face, tears fly off both sides, the screen goes blue
+  function fxCry() {
+    const L = fxStart("😭"); if (!L) return;
+    const W = innerWidth, H = innerHeight, cx = W / 2, cy = H * .42;
+    fxTint(L, "rgba(40,90,170,.38)", 3900);
+    const face = fxEmo(L, "😭", 220, cx - 110, cy - 110);
+    face.animate([{ transform: "scale(.2)" }, { transform: "scale(1.1)", offset: .2 }, { transform: "scale(1) rotate(-4deg)", offset: .5 }, { transform: "scale(1) rotate(4deg)" }],
+      { duration: 3500, fill: "forwards" });
+    for (let i = 0; i < 34; i++) { // tears off both sides of the face
+      const side = i % 2 ? 1 : -1, d = fxEmo(L, "💧", fxRnd(26, 46), cx + side * 60, cy - 30);
+      d.animate([{ transform: "translate(0,0)", opacity: 1 }, { transform: `translate(${side * fxRnd(120, W * .45)}px, ${fxRnd(-140, -40)}px)`, offset: .35 },
+        { transform: `translate(${side * fxRnd(160, W * .55)}px, ${H}px)`, opacity: .9 }], { duration: fxRnd(1200, 1800), delay: 300 + i * 70, easing: "ease-in", fill: "both" });
+    }
+    for (let i = 0; i < 18; i++) {
+      const d = fxEmo(L, "💧", fxRnd(18, 30), fxRnd(0, W), -40);
+      d.animate([{ transform: "translateY(0)" }, { transform: `translateY(${H + 80}px)` }], { duration: fxRnd(900, 1500), delay: fxRnd(200, 2600), easing: "ease-in", fill: "both" });
+    }
+    fxWord(L, "WAAAAH!", "#bfe3ff", "#1d4f8a", 700, "72%", 2400);
+    fxEnd(L, 4000);
+  }
+  // 💨 /fart: green clouds billow up from the bottom, flies buzz around, the screen wobbles
+  function fxFart() {
+    const L = fxStart("💨"); if (!L) return;
+    const W = innerWidth, H = innerHeight;
+    fxTint(L, "rgba(150,190,60,.22)", 3900);
+    for (let i = 0; i < 14; i++) {
+      const c = document.createElement("div"), s = fxRnd(180, 380); c.className = "fx-cloud"; L.appendChild(c);
+      Object.assign(c.style, { width: s + "px", height: s + "px", left: W / 2 - s / 2 + fxRnd(-60, 60) + "px", top: H - s / 2 + "px" });
+      c.animate([{ transform: "scale(.1)", opacity: 0 }, { transform: `translate(${fxRnd(-W * .45, W * .45)}px, ${fxRnd(-H * .75, -H * .2)}px) scale(${fxRnd(1.2, 2)})`, opacity: 1, offset: .55 },
+        { transform: `translate(${fxRnd(-W * .55, W * .55)}px, ${fxRnd(-H, -H * .4)}px) scale(${fxRnd(2, 2.8)})`, opacity: 0 }],
+        { duration: fxRnd(2400, 3400), delay: i * 90, easing: "ease-out", fill: "both" });
+    }
+    for (let i = 0; i < 6; i++) {
+      const p = fxEmo(L, "💨", 70, W / 2 - 35, H - 110);
+      p.animate([{ transform: "translate(0,0) scale(.5)", opacity: 1 }, { transform: `translate(${(i - 2.5) * W * .14}px, ${fxRnd(-H * .5, -H * .2)}px) scale(1.5)`, opacity: 0 }],
+        { duration: 1300, delay: 150 + i * 60, easing: "ease-out", fill: "both" });
+    }
+    for (let i = 0; i < 4; i++) {
+      const f = fxEmo(L, "🪰", 40, fxRnd(W * .2, W * .8), fxRnd(H * .2, H * .7));
+      f.animate([0, 1, 2, 3, 4, 5].map(() => ({ transform: `translate(${fxRnd(-160, 160)}px, ${fxRnd(-120, 120)}px)` })), { duration: 3200, easing: "ease-in-out", fill: "forwards" });
+    }
+    setTimeout(fxShake, 250);
+    fxWord(L, "PFFFRRRT!", "#b6e35a", "#3e5a14", 250, "45%", 2200);
+    fxEnd(L, 4000);
+  }
+  // 👉 /point: a giant finger slides in and jabs at the screen. YOU! (or THEM! on the sender's screen)
+  function fxPoint(mine) {
+    const L = fxStart("👉"); if (!L) return;
+    const W = innerWidth, H = innerHeight, size = Math.min(320, W * .42);
+    fxTint(L, "radial-gradient(circle at 70% 50%, rgba(255,240,180,0) 18%, rgba(0,0,0,.55) 46%)", 2900);
+    const f = fxEmo(L, "👉", size, -size, H / 2 - size / 2);
+    const stop = W * .38 - size / 2;
+    f.animate([{ transform: "translateX(0)" }, { transform: `translateX(${stop + size}px)`, offset: .3, easing: "ease-out" },
+      { transform: `translateX(${stop + size + 50}px)`, offset: .4 }, { transform: `translateX(${stop + size}px)`, offset: .5 },
+      { transform: `translateX(${stop + size + 50}px)`, offset: .6 }, { transform: `translateX(${stop + size}px)`, offset: .7 },
+      { transform: `translateX(${stop + size + 50}px)`, offset: .8 }, { transform: `translateX(${stop + size}px)` }], { duration: 2400, fill: "forwards" });
+    const eyes = fxEmo(L, "👀", 80, W * .72 - 40, H * .22);
+    eyes.animate([{ transform: "scale(0)" }, { transform: "scale(1.2)", offset: .5 }, { transform: "scale(1)" }], { duration: 500, delay: 700, fill: "both" });
+    fxWord(L, mine ? "THAT ONE!" : "YOU!", "#ffe066", "#6b3a00", 750, "72%", 2000);
+    fxEnd(L, 3000);
+  }
+  // 🤗 /hug: a giant hugging face squeezes in and hearts burst out
+  function fxHug() {
+    const L = fxStart("🤗"); if (!L) return;
+    const W = innerWidth, H = innerHeight, cx = W / 2, cy = H * .44;
+    fxTint(L, "rgba(255,150,190,.32)", 3300);
+    const face = fxEmo(L, "🤗", 240, cx - 120, cy - 120);
+    face.animate([{ transform: "scale(0)" }, { transform: "scale(1.15)", offset: .25, easing: "ease-out" }, { transform: "scale(.88,1.08)", offset: .4 },
+      { transform: "scale(1.1,.92)", offset: .55 }, { transform: "scale(1)", offset: .7 }, { transform: "scale(1)" }], { duration: 3000, fill: "forwards" });
+    const hearts = ["💖", "💕", "💗", "💞", "❤️"];
+    for (let i = 0; i < 30; i++) {
+      const a = (i / 30) * Math.PI * 2 + fxRnd(-.2, .2), r = fxRnd(Math.min(W, H) * .3, Math.max(W, H) * .6), d = fxEmo(L, hearts[i % 5], fxRnd(30, 60), cx - 20, cy - 20);
+      d.animate([{ transform: "translate(0,0) scale(.3)", opacity: 1 }, { transform: `translate(${Math.cos(a) * r}px, ${Math.sin(a) * r}px) scale(1.2)`, opacity: 0 }],
+        { duration: fxRnd(1300, 2000), delay: 650 + (i % 10) * 40, easing: "ease-out", fill: "both" });
+    }
+    fxWord(L, "*BIG HUG*", "#ffd1e6", "#a3245e", 800, "76%", 2200);
+    fxEnd(L, 3400);
+  }
+  // 🐔 /chicken: a chicken sprints back and forth across the screen, feathers everywhere, one egg left behind
+  function fxChicken() {
+    const L = fxStart("🐔"); if (!L) return;
+    const W = innerWidth, H = innerHeight, y = H * .62;
+    const ck = fxEmo(L, "🐔", 130, -150, y);
+    const hop = (x, flip) => ({ transform: `translateX(${x}px) scaleX(${flip})` });
+    ck.animate([hop(0, -1), hop(W + 300, -1), hop(W + 300, 1), hop(0, 1), hop(0, -1), hop(W * .55, -1)], { duration: 3400, easing: "linear", fill: "forwards" });
+    ck.animate([{ marginTop: "0px" }, { marginTop: "-34px" }], { duration: 160, iterations: 21, direction: "alternate" });
+    setTimeout(() => {
+      const egg = fxEmo(L, "🥚", 60, W * .55 + 30, y + 80);
+      egg.animate([{ transform: "scale(0) rotate(0)" }, { transform: "scale(1.2) rotate(-15deg)", offset: .6 }, { transform: "scale(1) rotate(8deg)" }], { duration: 500, fill: "forwards" });
+    }, 2700);
+    for (let i = 0; i < 18; i++) {
+      const f = fxEmo(L, "🪶", fxRnd(26, 44), fxRnd(0, W), -60);
+      f.animate([{ transform: "translate(0,0) rotate(0)" }, { transform: `translate(${fxRnd(-60, 60)}px, ${H * .5}px) rotate(${fxRnd(-90, 90)}deg)`, offset: .5 },
+        { transform: `translate(${fxRnd(-80, 80)}px, ${H + 80}px) rotate(${fxRnd(-180, 180)}deg)` }], { duration: fxRnd(2200, 3200), delay: fxRnd(0, 1600), easing: "ease-in-out", fill: "both" });
+    }
+    fxWord(L, "BAWK BAWK!", "#ffe14d", "#8a4b00", 300, "32%", 2600);
+    fxEnd(L, 4000);
+  }
+  // 😮‍💨 /burp: a huge wobbly BURP blasts out with shockwaves and bubbles
+  function fxBurp() {
+    const L = fxStart("😮‍💨"); if (!L) return;
+    const W = innerWidth, H = innerHeight;
+    for (let i = 0; i < 3; i++) {
+      const r = document.createElement("div"), s = Math.max(W, H) * 1.4; r.className = "fx-ring"; L.appendChild(r);
+      Object.assign(r.style, { width: s + "px", height: s + "px", left: W / 2 - s / 2 + "px", top: H / 2 - s / 2 + "px" });
+      r.animate([{ transform: "scale(.02)", opacity: 1 }, { transform: "scale(1)", opacity: 0 }], { duration: 1100, delay: 200 + i * 220, easing: "ease-out", fill: "both" });
+    }
+    setTimeout(() => {
+      const w = document.createElement("div"); w.className = "fx-word"; w.textContent = "BUUUURP!";
+      Object.assign(w.style, { top: "45%", color: "#c3ea5c", webkitTextStroke: "3px #4a5d12", fontSize: "clamp(60px, 15vw, 200px)" }); L.appendChild(w);
+      w.animate([{ transform: "translate(-50%,-50%) scale(.2)", opacity: 0 }, { transform: "translate(-50%,-50%) scale(1.35,.8)", opacity: 1, offset: .15 },
+        { transform: "translate(-50%,-50%) scale(.9,1.2) skewX(-8deg)", offset: .3 }, { transform: "translate(-50%,-50%) scale(1.1,.95) skewX(6deg)", offset: .45 },
+        { transform: "translate(-50%,-50%) scale(1) skewX(0)", opacity: 1, offset: .8 }, { transform: "translate(-50%,-50%) scale(1)", opacity: 0 }], { duration: 2200, fill: "forwards" });
+      fxShake();
+    }, 150);
+    for (let i = 0; i < 24; i++) {
+      const b = fxEmo(L, "🫧", fxRnd(24, 54), fxRnd(W * .15, W * .85), H + 20);
+      b.animate([{ transform: "translate(0,0)", opacity: .9 }, { transform: `translate(${fxRnd(-80, 80)}px, ${-H * fxRnd(.6, 1.1)}px)`, opacity: 0 }],
+        { duration: fxRnd(1500, 2400), delay: fxRnd(100, 900), easing: "ease-out", fill: "both" });
+    }
+    fxEnd(L, 2900);
+  }
+  // 🍺 /chug: a giant beer tips back three times (CHUG! CHUG! CHUG!), foam flies, then a satisfied AHHH
+  function fxChug() {
+    const L = fxStart("🍺"); if (!L) return;
+    const W = innerWidth, H = innerHeight, size = Math.min(240, W * .4);
+    fxTint(L, "rgba(240,170,40,.25)", 3800);
+    const mug = fxEmo(L, "🍺", size, W / 2 - size / 2, H * .5 - size / 2);
+    const tip = (a, y) => ({ transform: `translateY(${y}px) rotate(${a}deg)` });
+    mug.animate([tip(0, 80), tip(-20, 0), tip(-55, -30), tip(-25, -10), tip(-60, -40), tip(-30, -15), tip(-75, -50), tip(-90, -60), tip(0, 0)],
+      { duration: 2700, easing: "ease-in-out", fill: "forwards" });
+    ["CHUG!", "CHUG!", "CHUG!"].forEach((t, i) => fxWord(L, t, "#ffcf3f", "#7a3d00", 200 + i * 650, (24 + i * 6) + "%", 900));
+    for (let i = 0; i < 20; i++) {
+      const f = fxEmo(L, "🫧", fxRnd(20, 40), W / 2 - 20, H * .42);
+      f.animate([{ transform: "translate(0,0)", opacity: 1 }, { transform: `translate(${fxRnd(-W * .4, W * .4)}px, ${fxRnd(-H * .45, -H * .1)}px)`, opacity: 0 }],
+        { duration: fxRnd(900, 1400), delay: 400 + fxRnd(0, 1800), easing: "ease-out", fill: "both" });
+    }
+    fxWord(L, "AHHHH!", "#fff3c4", "#7a3d00", 2350, "78%", 1400);
+    fxEnd(L, 3900);
+  }
+
   // 🍕 Pizza party: a box drops in, the lid flips open, slices fly out and rain down.
   const PIZZA = `<svg viewBox="0 0 200 200" aria-hidden="true">
     <circle cx="100" cy="100" r="92" fill="#d9963f"/><circle cx="100" cy="100" r="80" fill="#e9b44c"/>
@@ -9859,6 +10284,7 @@
     m.setAttribute("aria-label", kind === "plat" ? "A platinum mouse!" : kind === "gold" ? "A golden mouse!" : "A mouse!");
     const ltr = Math.random() < .5;
     m.classList.add(ltr ? "ltr" : "rtl"); if (kind) m.classList.add("rare", kind);
+    if (SEASON === "f13" && !kind) { m.classList.add("ghost"); m.setAttribute("aria-label", "A ghost mouse!"); } // 👻
     document.body.appendChild(m);
     const sparks = kind === "plat" ? ["💎", "✨", "🤍"] : ["✨", "⭐"];
     const trail = kind ? setInterval(() => {
@@ -9869,7 +10295,7 @@
     }, 90) : 0;
     m.addEventListener("click", () => {
       clearInterval(trail);
-      m.classList.add("caught"); m.insertAdjacentHTML("afterbegin", TRAP_SVG + '<span class="m-snap">' + (kind === "plat" ? "PLATINUM SNAP!" : kind === "gold" ? "GOLDEN SNAP!" : "SNAP!") + "</span>");
+      m.classList.add("caught"); m.insertAdjacentHTML("afterbegin", TRAP_SVG + '<span class="m-snap">' + (kind === "plat" ? "PLATINUM SNAP!" : kind === "gold" ? "GOLDEN SNAP!" : m.classList.contains("ghost") ? "BOO!" : "SNAP!") + "</span>");
       if (kind) { const r = m.getBoundingClientRect();
         for (let i = 0; i < (kind === "plat" ? 22 : 14); i++) {
           const b = document.createElement("span"); b.className = "m-burst"; b.textContent = sparks[i % sparks.length];
@@ -9883,7 +10309,8 @@
       const n = counted ? miceCount(me.id) : 0, got = counted ? rareMice(me.id) : had; // did this one pay out a star?
       toast(kind === "plat" ? (got.p > had.p ? `💎 You caught the PLATINUM MOUSE! +1 platinum star. Facilities wants to know how.` : "💎 You caught the PLATINUM MOUSE! (One platinum star a week from mice, and you've had yours.)") :
         kind === "gold" ? (got.g > had.g ? "🏆 You caught the GOLDEN MOUSE! +1 gold star. Facilities is speechless." : "🏆 You caught the GOLDEN MOUSE! (Mice give one gold star every other day, and you've had yours.)") :
-        n > 1 ? `🐭 Gotcha! That's mouse #${n}. Facilities has been notified.` : "🐭 Gotcha! Facilities has been notified.");
+        m.classList.contains("ghost") ? `👻 You caught a ghost mouse! It still counts${n > 1 ? `: that's mouse #${n}` : ""}. Facilities is calling a priest.`
+        : n > 1 ? `🐭 Gotcha! That's mouse #${n}. Facilities has been notified.` : "🐭 Gotcha! Facilities has been notified.");
       foundEgg("mouse"); if (kind) foundEgg(kind === "plat" ? "platmouse" : "goldmouse");
       setTimeout(() => m.remove(), 1500);
     }, { once: true });
@@ -9891,6 +10318,209 @@
       if (kind) toast(kind === "plat" ? "💨 The Platinum Mouse vanished. Did anyone else see that?" : "💨 The Golden Mouse got away…"); } }, kind === "plat" ? 2700 : kind === "gold" ? 3500 : 7200);
   }
   (function mouseLater() { setTimeout(() => { runMouse(); mouseLater(); }, (60 + Math.random() * 180) * 1000); })();
+
+
+
+  // ---------- 🔴 The stapler heist ----------
+  // The red stapler sits on one person's card. Others can try to swipe it once a day (the server rolls; 70% get away with it),
+  // and the holder can lock it in a drawer for 2 hours once a day. Typing "stapler" still does the old secret.
+  let staplerWait = null; // { prev: the last heist we knew about, kind }
+  const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  function heldFor(ms) { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? `${m} min` : m < 2880 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} days`; }
+  function staplerTag(e) { try { return staplerTagHtml(e); } catch (err) { return ""; } } // (the board can draw before the stapler drawing loads)
+  function staplerTagHtml(e) {
+    const S = state.settings && state.settings.stapler;
+    if (!API_URL || !staplerOn(state) || !S) return "";
+    const champ = S.champ && S.champ.who === e.id
+      ? `<div class="stapler-champ" title="Held the red stapler for ${S.champ.h} hours in ${MONTH_NAMES[Number(String(S.champ.month).slice(5)) - 1] || ""}">🏅 Milton Award · ${MONTH_NAMES[Number(String(S.champ.month).slice(5)) - 1] || ""}</div>` : "";
+    if (S.holder !== e.id) return champ;
+    const now = Date.now(), locked = Number(S.locked) > now, today = todayKey(), meEmp = me && byId(me.id);
+    let btn = "";
+    if (meEmp && me.id === e.id) {
+      if (!locked && !(S.lockDays && S.lockDays[me.id] === today)) btn = `<button class="btn ghost" data-stapler="lock" title="Nobody can take it for 2 hours (once a day)">🔒 Lock it up</button>`;
+    } else if (meEmp) {
+      const tried = S.tries && S.tries[me.id] === today;
+      btn = tried ? `<button class="btn ghost" disabled title="One try a day">🤏 Tried today</button>`
+        : locked ? `<button class="btn ghost" disabled>🔒 Locked up</button>`
+        : `<button class="btn" data-stapler="steal" title="One try a day. You might get caught.">🤏 Steal it</button>`;
+    }
+    return `<div class="stapler-tag">${STAPLER_SVG}<span><b>Has the red stapler</b> · ${heldFor(now - (Number(S.since) || now))}${locked ? ` · 🔒 ${Math.ceil((S.locked - now) / 60000)} min` : ""}</span>${btn}</div>${champ}`;
+  }
+  const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  $("#empGrid").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-stapler]"); if (!b || !me) return;
+    ev.stopPropagation();
+    const S = state.settings.stapler || {}, act = b.dataset.stapler, card = b.closest("[data-id]");
+    staplerWait = { prev: S.last ? S.last.t : 0, lockPrev: Number(S.locked) || 0, kind: act, at: Date.now() };
+    b.disabled = true;
+    if (act === "steal") sneakHand(card);
+    commit({ op: act === "steal" ? "staplerSteal" : "staplerLock" });
+  }, true);
+  function sneakHand(card) { // a hand creeps in from the edge, grabs at the card and pulls back
+    if (reducedMotion() || !card) return;
+    const r = card.getBoundingClientRect(), hand = document.createElement("div"); hand.className = "st-hand"; hand.textContent = "🤏";
+    document.body.appendChild(hand);
+    const fromLeft = r.left + r.width / 2 > innerWidth / 2, x0 = fromLeft ? -90 : innerWidth + 20, x1 = r.left + r.width / 2 - 32, y = r.top + 30;
+    hand.style.left = "0px"; hand.style.top = y + "px";
+    hand.animate([{ transform: `translateX(${x0}px) scaleX(${fromLeft ? 1 : -1})` }, { transform: `translateX(${x1}px) scaleX(${fromLeft ? 1 : -1})`, offset: .45 },
+      { transform: `translateX(${x1}px) scale(${fromLeft ? .85 : -.85}, .85)`, offset: .6 }, { transform: `translateX(${x0}px) scaleX(${fromLeft ? 1 : -1})` }],
+      { duration: 1400, easing: "ease-in-out", fill: "forwards" });
+    setTimeout(() => hand.remove(), 1450);
+  }
+  // the server's answer arrives with the board: tell the thief how it went, and the victim what happened
+  function staplerNews() {
+    const S = state.settings && state.settings.stapler;
+    if (!S || !me) return;
+    if (staplerWait && staplerWait.kind === "steal" && S.last && S.last.t !== staplerWait.prev && S.last.who === me.id) {
+      staplerWait = null;
+      if (S.last.ok) { toast("🔴 You got away with the red stapler! Guard it with your life."); confetti(["🔴", "📎", "🤫"]); }
+      else {
+        toast(pick(["🚨 Caught red-handed! The feed knows. Try again tomorrow.", "🚨 Busted. Security has your photo now. Try again tomorrow."]));
+        if (!reducedMotion()) { const L = fxLayer(); fxTint(L, "rgba(220,30,30,.35)", 1200); fxWord(L, "BUSTED!", "#ff5a4a", "#5a0a05", 0, "42%", 1300); fxEnd(L, 1500); }
+      }
+    } else if (staplerWait && staplerWait.kind === "lock" && Number(S.locked) !== staplerWait.lockPrev) {
+      staplerWait = null; toast("🔒 Locked in your drawer for 2 hours. Nobody can touch it.");
+    } else if (staplerWait && Date.now() - staplerWait.at > 20000) staplerWait = null;
+    // somebody swiped it from you
+    const L = S.last, seenKey = "stapSeen_" + me.id;
+    if (L && L.ok && L.from === me.id && L.who !== me.id && Date.now() - L.t < 864e5) {
+      let seen = 0; try { seen = Number(localStorage.getItem(seenKey)) || 0; } catch (e) {}
+      if (L.t > seen) {
+        try { localStorage.setItem(seenKey, String(L.t)); } catch (e) {}
+        const thief = byId(L.who);
+        setTimeout(() => toast(`🔴 Hey… I think that's my stapler. (${thief ? thief.name.split(" ")[0] : "Someone"} took it.)`), 600);
+      }
+    }
+  }
+
+  // ---------- 🪴 The office plant (on the Star Board) ----------
+  // It has its own card on the Stats tab. Anyone can water it once a day. It wilts, then dies
+  // 4 days after its last drink; 4 drinks in one day drown it. The server pots the first one (Fernando).
+  // Dead plants go in the memorial and anyone can plant (and name) a new one.
+  const PLANT_NAMES = ["Fernando", "Leafy McLeafface", "Kevin", "Sir Photosynthesis", "Chlorophyll Collins", "Planty McPlantface", "The Intern", "Spike", "Fern Gully", "Gregory Peck-tus"];
+  let plantRipOpen = false;
+  function plantMood(P, now) {
+    if (!P) return "none";
+    if (plantDead(P, now)) return "dead";
+    const hrs = (now - (Number(P.watered) || 0)) / 36e5;
+    return hrs < 30 ? "happy" : hrs < 54 ? "thirsty" : "wilting";
+  }
+  function plantSVG(mood, n) {
+    const col = { happy: "#3f9b3a", thirsty: "#86ad3c", wilting: "#b5a040", dead: "#8a6a3d", none: "#b9ab92" }[mood] || "#3f9b3a";
+    const droop = { happy: 0, thirsty: .25, wilting: .6, dead: 1, none: 0 }[mood] || 0;
+    const grow = mood === "none" ? 0 : Math.min(1, (Number(n) || 0) / 30), h = 34 + grow * 46, base = 96;
+    const tipX = 60 + droop * 34, tipY = base - h + droop * h * .55;
+    const stem = mood === "none" ? "" : `<path d="M60 ${base} Q${60 + droop * 26} ${base - h * .55} ${tipX} ${tipY}" stroke="${col}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+    const leaves = [];
+    const nl = mood === "none" ? 0 : 3 + Math.round(grow * 7);
+    for (let i = 0; i < nl; i++) {
+      const f = (i + 1) / (nl + 1), x = 60 + (tipX - 60) * f * f, y = base - (base - tipY) * f, side = i % 2 ? 1 : -1;
+      const ang = side * -38 + side * droop * 70 + droop * 25;
+      leaves.push(`<ellipse cx="${x + side * 11}" cy="${y}" rx="13" ry="5.5" fill="${col}" transform="rotate(${ang} ${x} ${y})"/>`);
+    }
+    const bloom = mood !== "dead" && mood !== "none" && n >= 30 ? `<g transform="translate(${tipX} ${tipY - 4})">${[0, 72, 144, 216, 288].map(a => `<ellipse rx="5" ry="9" fill="#ff8fb8" transform="rotate(${a}) translate(0 -7)"/>`).join("")}<circle r="4.5" fill="#ffd54a"/></g>` : "";
+    const fallen = mood === "dead" ? `<ellipse cx="22" cy="146" rx="9" ry="3.5" fill="#8a6a3d" transform="rotate(-12 22 146)"/><ellipse cx="100" cy="147" rx="8" ry="3" fill="#7a5a30" transform="rotate(18 100 147)"/>` : "";
+    const face = { happy: `<path d="M48 117 q4 -5 8 0 M64 117 q4 -5 8 0" stroke="#5a2a12" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M53 127 q7 7 14 0" stroke="#5a2a12" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
+      thirsty: `<path d="M48 118 h8 M64 118 h8" stroke="#5a2a12" stroke-width="2.4" stroke-linecap="round"/><path d="M54 129 h12" stroke="#5a2a12" stroke-width="2.4" stroke-linecap="round"/>`,
+      wilting: `<path d="M48 116 l8 3 M72 116 l-8 3" stroke="#5a2a12" stroke-width="2.4" stroke-linecap="round"/><path d="M53 131 q7 -6 14 0" stroke="#5a2a12" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M50 121 q-1 5 1 7" stroke="#5aa9e6" stroke-width="2" fill="none"/>`,
+      dead: `<path d="M48 114 l7 7 M55 114 l-7 7 M65 114 l7 7 M72 114 l-7 7" stroke="#5a2a12" stroke-width="2.4" stroke-linecap="round"/><path d="M53 130 q7 -5 14 0" stroke="#5a2a12" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
+      none: `<circle cx="52" cy="118" r="2" fill="#5a2a12"/><circle cx="68" cy="118" r="2" fill="#5a2a12"/><path d="M54 129 h12" stroke="#5a2a12" stroke-width="2.4" stroke-linecap="round"/>` }[mood];
+    return `<svg viewBox="0 0 120 150" aria-hidden="true">${fallen}${stem}${leaves.join("")}${bloom}
+      <ellipse cx="60" cy="146" rx="34" ry="4" fill="rgba(0,0,0,.15)"/>
+      <path d="M32 104 L88 104 L82 144 L38 144 Z" fill="#c8693a"/><rect x="27" y="94" width="66" height="13" rx="3" fill="#d97b47"/>
+      <ellipse cx="60" cy="96" rx="30" ry="3" fill="#5b3a22"/>${face}</svg>`;
+  }
+  function renderPlant() {
+    const box = $("#plantCard"); if (!box) return;
+    if (!me) return;
+    const P = state.settings && state.settings.plant, now = Date.now(), mood = plantMood(P, now), mine = byId(me.id);
+    const who = (id) => id ? (byId(id) ? byId(id).name : "a former employee") : "";
+    const ago = (t) => { const m = Math.max(0, Math.round((now - t) / 60000)); return m < 60 ? `${m || 1} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
+    let status = "", btn = "", meta = "";
+    if (!P) {
+      status = "Facilities is on its way with a plant.";
+    } else {
+      const hrsLeft = Math.ceil(PLANT_DIES_H - (now - (Number(P.watered) || 0)) / 36e5), drinks = (P.recent || []).filter(x => now - x < 864e5).length;
+      const age = Math.max(0, Math.floor(((P.dead || now) - (Number(P.born) || now)) / 864e5));
+      status = mood === "dead"
+        ? (P.cause === "drowned" ? `🪦 Dead. Drowned by ${esc(who(P.killer))}.` : "🪦 Dead. It died of thirst.")
+        : mood === "happy" ? (drinks >= PLANT_DROWN - 1 ? "🌊 Soggy. One more drink today could drown it." : (Number(P.n) || 0) >= 30 ? "🌸 Thriving and in bloom." : "😊 Thriving. Someone loves it.")
+        : mood === "thirsty" ? "😐 Getting thirsty. Hint hint." : `😢 Wilting. It dies in ${hrsLeft} h without water.`;
+      meta = `${age ? `${age} day${age === 1 ? "" : "s"} old · ` : "Brand new · "}${plural(Number(P.n) || 0, "watering")}${P.by ? ` · last watered by ${esc(who(P.by))} ${ago(P.watered)}` : ""}`;
+      if (mood === "dead") { if (mine) btn = `<button class="btn green" data-plant="new">🌱 Plant a new one</button>`; }
+      else if (mine) {
+        const wait = PLANT_GAP_H * 36e5 - (now - (Number((P.last || {})[me.id]) || 0));
+        btn = wait > 0 ? `<button class="btn ghost" disabled>💧 You watered it today</button>` : `<button class="btn" data-plant="water">💧 Water ${esc(P.name)}</button>`;
+      }
+      if (me.admin) btn += ` <button class="btn ghost" data-plant="rename">✏️ Rename</button>`;
+    }
+    const past = (P && P.past) || [];
+    const rip = past.length ? `<details class="plant-rip"${plantRipOpen ? " open" : ""}><summary>🪦 Plant Memorial (${past.length})</summary><ul>${past.map(x =>
+      `<li><b>${esc(x.name)}</b>: ${plural(x.n || 0, "watering")}, ${x.cause === "drowned" ? `drowned by ${esc(who(x.killer))}` : "died of thirst"} ${fmt(x.died).split(" ").slice(0, 2).join(" ")}</li>`).join("")}</ul></details>` : "";
+    const html = `<div class="plant-pic">${plantSVG(mood, P ? Number(P.n) || 0 : 0)}</div>
+      <div class="plant-info"><h3>🪴 ${P ? esc(P.name) : "The office plant"}</h3><div class="p-status">${status}</div>
+        ${meta ? `<div class="p-meta">${meta}</div>` : ""}${btn}${rip}</div>`;
+    if (box.innerHTML !== html && !box.querySelector(".p-can")) box.innerHTML = html; // (not mid-watering)
+  }
+  setInterval(() => { if (me) renderPlant(); }, 60000);
+  $("#plantCard").addEventListener("toggle", (ev) => { if (ev.target.matches(".plant-rip")) plantRipOpen = ev.target.open; }, true);
+  $("#plantCard").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-plant]"); if (!b || !me) return;
+    const P = state.settings.plant, act = b.dataset.plant;
+    if (act === "water") {
+      const drinks = ((P && P.recent) || []).filter(x => Date.now() - x < 864e5).length;
+      if (drinks >= PLANT_DROWN - 1 && !confirm(`${P.name} has already had ${drinks} drinks today. One more could drown it. Water anyway?`)) return;
+      plantSplash();
+      commit({ op: "plantWater", who: me.id, t: Date.now() });
+      const after = state.settings.plant;
+      if (after && after.dead && after.cause === "drowned") { toast(`🌊 Oh no. You drowned ${after.name}. The feed knows.`); document.body.classList.add("shake"); setTimeout(() => document.body.classList.remove("shake"), 450); }
+      else toast(pick([`💧 You watered ${P.name}. It looks grateful.`, `💧 ${P.name} drinks it right up.`, `💧 Hydrated. ${P.name} owes you one.`]));
+      renderPlant();
+    } else if (act === "new") {
+      const name = prompt("Name the new office plant:", pick(PLANT_NAMES));
+      if (name === null) return;
+      commit({ op: "plantNew", who: me.id, t: Date.now(), name: name.trim() || pick(PLANT_NAMES) });
+      confetti(["🌱", "🪴", "💚"]);
+      renderPlant();
+    } else if (act === "rename" && me.admin && P) {
+      const name = prompt("New name for the office plant:", P.name);
+      if (!name || !name.trim()) return;
+      commit({ op: "plantName", name: name.trim() });
+      renderPlant();
+    }
+  });
+  function plantSplash() { // a watering can tips over the pot
+    const pic = $("#plantCard .plant-pic"); if (!pic || reducedMotion()) return;
+    const can = document.createElement("span"); can.className = "p-can"; can.textContent = "🫗"; pic.appendChild(can);
+    can.animate([{ transform: "rotate(0)", opacity: 0 }, { transform: "rotate(-35deg)", opacity: 1, offset: .25 }, { transform: "rotate(-40deg)", opacity: 1, offset: .8 }, { transform: "rotate(0)", opacity: 0 }], { duration: 1400 });
+    for (let i = 0; i < 9; i++) {
+      const d = document.createElement("span"); d.className = "p-drop"; d.textContent = "💧"; pic.appendChild(d);
+      d.style.left = (30 + Math.random() * 30) + "px"; d.style.top = "0px";
+      d.animate([{ transform: "translateY(0)", opacity: 1 }, { transform: "translateY(70px)", opacity: 0 }], { duration: 600, delay: 300 + i * 90, easing: "ease-in", fill: "both" });
+    }
+    setTimeout(() => pic.querySelectorAll(".p-can, .p-drop").forEach(x => x.remove()), 1500);
+    pic.animate([{ transform: "scale(1)" }, { transform: "scale(1.1)", offset: .7 }, { transform: "scale(1)" }], { duration: 1500 });
+  }
+
+  // ---------- ❄️ December snow · 👻 Friday the 13th ----------
+  // ?season=snow or ?season=f13 in the address shows either one any day (for testing).
+  const SEASON = (() => {
+    const q = new URLSearchParams(location.search).get("season"); if (q === "snow" || q === "f13") return q;
+    const d = new Date(); return d.getDate() === 13 && d.getDay() === 5 ? "f13" : d.getMonth() === 11 ? "snow" : "";
+  })();
+  if (SEASON === "snow") {
+    document.body.classList.add("snowy");
+    if (!reducedMotion()) { // falling flakes
+      const sky = document.createElement("div"); sky.id = "snowSky"; sky.setAttribute("aria-hidden", "true");
+      sky.innerHTML = Array.from({ length: 34 }, () => `<i style="left:${(Math.random() * 100).toFixed(1)}%;font-size:${(10 + Math.random() * 14).toFixed(0)}px;animation-duration:${(9 + Math.random() * 10).toFixed(1)}s,${(3 + Math.random() * 3).toFixed(1)}s;animation-delay:-${(Math.random() * 18).toFixed(1)}s,0s">❄</i>`).join("");
+      document.body.appendChild(sky);
+    }
+  }
+  if (SEASON === "f13") {
+    document.body.classList.add("f13");
+    setTimeout(() => { if (me) toast("👻 It's Friday the 13th. The mice have… changed."); }, 4000);
+    if (!reducedMotion()) (function batLater() { setTimeout(() => { if (!document.hidden) flyAcross("🦇"); batLater(); }, (40 + Math.random() * 80) * 1000); })();
+  }
 
   // ---- Do not click ----
   $("#dncBtn").addEventListener("click", () => {
@@ -9915,7 +10545,8 @@
     const t = String(m.text || "").trim().toLowerCase(), from = chatName(m.from), to = chatName(m.from === me.id ? chatWith : me.id);
     if (t.startsWith("/slap")) return `🐟 <b>${esc(from)}</b> slaps <b>${esc(to)}</b> around a bit with a large trout.`;
     if (t.startsWith("/coffee")) return `☕ <b>${esc(from)}</b> sent <b>${esc(to)}</b> a hot cup of coffee.`;
-    return null;
+    const em = emoteOf(t);
+    return em ? `${EMOTES[em].icon} ${EMOTES[em].line(`<b>${esc(from)}</b>`, `<b>${esc(to)}</b>`)}` : null;
   }
   const flownCoffee = new Set();
   function chatEggs(list) {
@@ -9923,6 +10554,8 @@
       if (m.from === me.id || flownCoffee.has(m.id) || Date.now() - m.t > 90000) return;
       if (/^\s*\/coffee/i.test(m.text)) { flownCoffee.add(m.id); coffeeSpill(); }
       if (/^\s*\/slap/i.test(m.text)) { flownCoffee.add(m.id); troutSlap(); }
+      const em = emoteOf(m.text);
+      if (em) { flownCoffee.add(m.id); EMOTES[em].fx(false); }
     });
   }
 
@@ -10341,7 +10974,7 @@
 
 
   // ---------- 👍 Chat reactions: click (or tap) a message ----------
-  const REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🔥", "🎉"]; // same list as the Google script
+  const REACTIONS = ["👍", "👎", "❤️", "😂", "😮", "😢", "🔥", "🎉"]; // same list as CHAT_REACTIONS in server.js
   function rxChips(m) {
     const rx = m.rx || {}, by = {};
     Object.keys(rx).forEach(who => { (by[rx[who]] = by[rx[who]] || []).push(who); });
@@ -10495,6 +11128,12 @@
       <span class="ga-ic">🎰</span><span><b>Ping pong betting</b><small>People bet their own gold stars on ping pong matches. Turning it off calls off open bets and gives the stars back.</small></span></label>
       <label class="ga-item ${packsOn(state) ? "on" : ""}"><input type="checkbox" id="packsSwitch" ${packsOn(state) ? "checked" : ""}>
       <span class="ga-ic">📦</span><span><b>Digital packs</b><small>Redeeming a platinum prize also opens a Pokémon or Magic booster pack to rip on the site, and the card they pick goes on the Pull Wall. Packs already redeemed can still be opened when this is off.</small></span></label>
+      <label class="ga-item ${pullRuleOn(state) ? "on" : ""}"><input type="checkbox" id="pullRuleSwitch" ${pullRuleOn(state) ? "checked" : ""}>
+      <span class="ga-ic">🚫</span><span><b>Rares only on the Pull Wall</b><small>People can only log Magic rares and mythics, Pokémon Rare and up, or any card worth $1 or more. Anything else gets a talking-to. The admin can always add any card.</small></span></label>
+      ${bulkPulls().length ? `<div class="ga-sweep"><button type="button" class="btn ghost" id="bulkSweep">🗑️ Remove ${plural(bulkPulls().length, "bulk card")} from the Pull Wall</button>
+        <small>Commons, uncommons and anything under $1 that's already on the wall. Cards from digital packs stay.</small></div>` : ""}
+      <label class="ga-item ${staplerOn(state) ? "on" : ""}"><input type="checkbox" id="staplerSwitch" ${staplerOn(state) ? "checked" : ""}>
+      <span class="ga-ic">🔴</span><span><b>Stapler heist</b><small>The red stapler sits on someone's card. Everyone gets one try a day to swipe it (70% get away with it, the rest get caught in the feed), the holder can lock it up for 2 hours a day, and whoever holds it longest each month wins the Milton Award. Turning it off hides it; the holder keeps it for when it's back.</small></span></label>
       <label class="ga-item ${rouletteOn(state) ? "on" : ""}"><input type="checkbox" id="rouletteSwitch" ${rouletteOn(state) ? "checked" : ""}>
       <span class="ga-ic">🍻</span><span><b>Beer Roulette</b><small>Redeeming the gold prize spins for a beer that goes on the person's Beer Wall. Turning it off keeps everyone's Beer Wall.</small></span></label>
       <label class="ga-item ${realBeers() ? "on" : ""}"><input type="checkbox" id="beerRealSwitch" ${realBeers() ? "checked" : ""}>
@@ -10509,6 +11148,30 @@
     commit({ op: packs ? "setPacksOn" : "setRouletteOn", on });
     toast(packs ? (on ? "📦 Digital packs are on." : "📦 Digital packs are off. Platinum prizes are just the prize again.")
       : (on ? "🎰 The Beer Roulette is on." : "🎰 The Beer Roulette is off. Beer Walls stay put."));
+    ev.target.blur(); renderFeaturesAdmin();
+  });
+  const bulkPulls = () => (state.pulls || []).filter(p => !p.virtual && !pullWorthy(p));
+  document.addEventListener("click", (ev) => {
+    if (!ev.target.closest("#bulkSweep") || !me || !me.admin) return;
+    const n = bulkPulls().length;
+    if (!n || !confirm(`Remove ${plural(n, "bulk card")} from the Pull Wall? Commons, uncommons and anything under $1 go. This can't be undone.`)) return;
+    log(`🗑️ Facilities swept ${plural(n, "bulk card")} off the Pull Wall. The shoebox is full.`);
+    commit({ op: "purgeBulk" });
+    toast(`🗑️ ${plural(n, "bulk card")} swept off the Pull Wall.`);
+    renderFeaturesAdmin();
+  });
+  document.addEventListener("change", (ev) => {
+    if (ev.target.id !== "staplerSwitch" || !me || !me.admin) return;
+    const on = ev.target.checked;
+    commit({ op: "setStaplerOn", on });
+    toast(on ? "🔴 The stapler heist is on. Guard your desks." : "🔴 The stapler heist is off. The stapler stays where it is.");
+    ev.target.blur(); renderFeaturesAdmin();
+  });
+  document.addEventListener("change", (ev) => {
+    if (ev.target.id !== "pullRuleSwitch" || !me || !me.admin) return;
+    const on = ev.target.checked;
+    commit({ op: "setPullRule", on });
+    toast(on ? "🚫 Rares only: commons get a talking-to." : "🖼️ Anything goes on the Pull Wall now. Even the commons.");
     ev.target.blur(); renderFeaturesAdmin();
   });
   document.addEventListener("change", (ev) => {
@@ -10857,7 +11520,7 @@
   // logged out: show the login screen in the site's theme right away
   if (API_URL && !token) setTimeout(warmUp, 300);
 
-  function renderAll() { if (me || !API_URL) applyTheme(effectiveTheme()); renderRates(); renderPromo(); renderStarRule(); renderSpotlight(); renderEmployees(); renderShouts(); renderPong(); renderMtg(); renderPulls(); renderStats(); renderFeed(); if (gamesTabOpen()) renderArcade(); renderProfile(); renderEggs(); renderGameCap(); checkRips(); checkBeer(); renderMice(); }
+  function renderAll() { if (me || !API_URL) applyTheme(effectiveTheme()); renderRates(); renderPromo(); renderStarRule(); renderSpotlight(); renderEmployees(); renderShouts(); renderPong(); renderMtg(); renderPulls(); renderStats(); renderFeed(); if (gamesTabOpen()) renderArcade(); renderProfile(); renderEggs(); renderGameCap(); checkRips(); checkBeer(); renderMice(); renderPlant(); staplerNews(); }
   renderMtgRows();
   renderAll();
   if (API_URL) {
