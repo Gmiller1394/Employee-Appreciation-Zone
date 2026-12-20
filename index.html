@@ -1062,8 +1062,12 @@
   .pf-id { display: flex; gap: 12px; align-items: center; min-width: 0; }
   .pf-avatar { width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: Impact, "Arial Black", sans-serif;
     font-size: 24px; color: #fff; background: linear-gradient(135deg, var(--red), var(--gold)); box-shadow: 0 3px 0 rgba(0,0,0,.15); flex-shrink: 0; }
-  .pf-rank { text-align: right; font-weight: bold; color: var(--muted); font-size: 14px; }
-  .pf-rank b { display: block; font-family: Impact, "Arial Black", sans-serif; font-size: 30px; color: var(--ink); }
+  .pf-rank { text-align: right; color: var(--muted); font-size: 13px; line-height: 1.3; cursor: help; }
+  .pf-rank span { display: block; }
+  .pf-rank-lbl { display: block; font-size: 11px; font-weight: bold; letter-spacing: .08em; text-transform: uppercase; }
+  .pf-rank b { display: block; font-family: Impact, "Arial Black", sans-serif; font-size: 30px; line-height: 1.1; color: var(--ink); }
+  .pf-rank b.none { font-size: 20px; padding: 3px 0; }
+  .pf-rank .pf-rank-pts { font-weight: bold; color: var(--ink); }
   .pf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
   .pf-card h3 { margin: 0 0 10px; font-family: Georgia, serif; font-size: 18px; }
   .pf-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
@@ -3070,7 +3074,7 @@
   const SCRIPT_VERSION = "2026-12-18-stapler";
   // every game the admin can turn on and off (defined up here: the saved board is read before the rest of the page runs)
   var ALL_GAMES = ["catcher", "word", "dive", "typing", "mines", "snake", "whack", "dodger", "chess", "bs", "race", "ttt", "c4", "rps"];
-  const PAGE_BUILD = "20261219-144359"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
+  const PAGE_BUILD = "20261220-150101"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
 
   // ===== Shared update logic (identical copy in index.html and worker/src/server.js) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -5567,9 +5571,15 @@
     }
     const R = RW(), id = e.id;
     // rank on the Appreciation Index
-    const ranked = [...state.employees].sort((a, b) => lifetime(b) - lifetime(a));
-    const rank = ranked.findIndex(x => x.id === id) + 1;
-    $("#pfRank").innerHTML = `<b>#${rank}</b>of ${state.employees.length} · ${lifetime(e)} pts`;
+    // people with the same points share a place; nobody is ranked until they have a point
+    const pts = lifetime(e), staff = state.employees.length;
+    const rank = state.employees.filter(x => lifetime(x) > pts).length + 1, tied = state.employees.filter(x => x.id !== id && lifetime(x) === pts).length;
+    const medal = staff >= 5 && ["", "🥇 ", "🥈 ", "🥉 "][rank] || ""; // no bronze for last place in a tiny office
+    $("#pfRank").title = "Everyone is ranked by lifetime points: stars and rewards earned since they started.";
+    $("#pfRank").innerHTML = `<small class="pf-rank-lbl">Appreciation rank</small>`
+      + (pts > 0 ? `<b>${medal}#${rank}</b><span>${tied ? `tied with ${tied} ${tied === 1 ? "other" : "others"} · ` : ""}out of ${staff} ${staff === 1 ? "person" : "people"}</span>`
+        : `<b class="none">Not ranked yet</b><span>Earn a star to get on the board</span>`)
+      + `<span class="pf-rank-pts">${pts.toLocaleString()} lifetime ${pts === 1 ? "point" : "points"}</span>`;
     // ping pong
     const pong = { singles: [0, 0], doubles: [0, 0] };
     let streak = 0, streakType = "";
