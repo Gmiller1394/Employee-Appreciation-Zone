@@ -42,7 +42,7 @@ export function makeServer(G) {
   };
 
   // Bump this together with SCRIPT_VERSION in index.html. The page warns admins when they don't match.
-  var SCRIPT_VERSION = "2026-12-18-stapler";
+  var SCRIPT_VERSION = "2026-12-21-quitters";
 
   var SESSION_DAYS = 30;
   var CACHE_SECONDS = 21600; // how long short-lived values like a cached account last (6 hours)
@@ -2754,7 +2754,7 @@ export function makeServer(G) {
           (g.status === "active" && g.players.indexOf(who) >= 0);
       }).map(function (g) { return viewGame_(g, who); });
       out.results = games.filter(function (g) { return g.status === "done"; }).map(function (g) {
-        return { id: g.id, type: g.type, players: g.players, winner: g.winner, updated: g.updated, stake: g.stake };
+        return { id: g.id, type: g.type, players: g.players, winner: g.winner, updated: g.updated, stake: g.stake, quit: g.state && g.state.resigned != null ? g.state.resigned : null };
       });
     }
     return out;
@@ -2842,6 +2842,16 @@ export function makeServer(G) {
     var logs = [], op = { op: "noop" };
     if (g.winner === "draw") {
       logs.push({ t: now, msg: "🎮 " + a + " and " + b + " tied at " + game + (g.type === "chess" && g.state.result ? " (draw by " + g.state.result + ")" : "") + ". Nobody wins. Everybody loses." });
+    } else if (g.state.resigned != null) {
+      // 🏳️ A resignation: the other player takes the win, nobody gets a star, and the quitter gets called out.
+      var qw = name(g.winner), qq = name(g.players[g.state.resigned]);
+      var SHAME = [
+        "🏳️ " + qq + " rage-quit " + game + " against " + qw + ". " + qw + " wins by forfeit. No star for anyone. " + qq + ", we're all very disappointed.",
+        "🐔 " + qq + " waved the white flag at " + game + ". " + qw + " wins by forfeit. No stars, just shame.",
+        "🏳️ " + qq + " gave up on " + game + " halfway through. " + qw + " wins by default, the star has been confiscated, and " + qq + " gets this public announcement instead.",
+        "📉 Breaking: " + qq + " quit " + game + " mid-game. " + qw + " takes the win. No star was awarded. HR has been notified.",
+        "🏳️ " + qq + " couldn't take the heat and resigned from " + game + ". " + qw + " wins by forfeit. Quitters don't get stars."];
+      logs.push({ t: now, msg: SHAME[Math.floor(Math.random() * SHAME.length)] });
     } else {
       var w = name(g.winner), l = g.winner === g.players[0] ? b : a;
       var how = g.state.resigned != null ? " after " + l + " resigned" : (g.type === "chess" && g.state.result === "checkmate" ? " by checkmate ♟️"

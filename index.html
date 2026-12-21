@@ -511,16 +511,17 @@
   .pulled:hover { z-index: 6; }
   .pulled a { display: block; position: relative; border-radius: 7px; transform-origin: 50% 100%; /* grows up and out, so the caption below stays put */
     transform: perspective(700px) rotateX(var(--ry, 0deg)) rotateY(var(--rx, 0deg));
-    transition: transform .25s cubic-bezier(.2,.8,.3,1.3), filter .25s; will-change: transform; }
+    transition: transform .25s cubic-bezier(.2,.8,.3,1.3); } /* no will-change: it freezes the card's pixels at normal size and the zoom turns blurry */
   .pulled a::after { content: ""; position: absolute; inset: 0; border-radius: 7px; pointer-events: none; opacity: 0; transition: opacity .25s;
     background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.55) 45%, rgba(255,214,120,.35) 52%, transparent 65%);
     background-size: 250% 250%; background-position: var(--shine, 100%) 0; mix-blend-mode: screen; }
-  .pulled:hover a { transform: perspective(700px) translateY(-4px) scale(1.4) rotateX(var(--ry, 0deg)) rotateY(var(--rx, 0deg)); filter: drop-shadow(0 18px 18px rgba(0,0,0,.35)); }
+  .pulled:hover a { transform: perspective(700px) translateY(-4px) scale(1.4) rotateX(var(--ry, 0deg)) rotateY(var(--rx, 0deg)); }
+  .pulled:hover a img { box-shadow: 0 14px 22px rgba(0,0,0,.4); }
   .pulled:hover a::after { opacity: 1; }
   .pulled .cap { position: relative; z-index: 2; } /* the title, who pulled it and the date never move or hide */
   #pullResults .result img { transition: transform .2s cubic-bezier(.2,.8,.3,1.3); }
   #pullResults .result:hover img { transform: scale(1.12) translateY(-4px); }
-  @media (hover: none), (prefers-reduced-motion: reduce) { .pulled:hover a { transform: none; filter: none; } .pulled a::after { display: none; } }
+  @media (hover: none), (prefers-reduced-motion: reduce) { .pulled:hover a { transform: none; } .pulled a::after { display: none; } }
   .pulled a img { width: 100%; border-radius: 7px; box-shadow: 0 4px 10px rgba(0,0,0,.3); display: block; aspect-ratio: 63 / 88; object-fit: cover; background: #eee3c9; }
   .pulled .cap { background: var(--paper); margin-top: 6px; padding: 5px 6px; border-radius: 3px; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
   .pulled .cap b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1062,6 +1063,13 @@
   .pf-id { display: flex; gap: 12px; align-items: center; min-width: 0; }
   .pf-avatar { width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: Impact, "Arial Black", sans-serif;
     font-size: 24px; color: #fff; background: linear-gradient(135deg, var(--red), var(--gold)); box-shadow: 0 3px 0 rgba(0,0,0,.15); flex-shrink: 0; }
+  .quit-shame { position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 70px; background: rgba(40,0,0,.45); animation: qsFade 4.2s ease forwards; cursor: pointer; }
+  .quit-shame p { margin: 0; padding: 10px 18px; border-radius: 10px; background: #fff8e7; color: #5a1d14; font-weight: bold; text-align: center; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+  .quit-stamp { font-family: Impact, "Arial Black", sans-serif; font-size: clamp(60px, 14vw, 160px); color: #d0281c; letter-spacing: .06em; padding: 4px 28px; border: 10px solid #d0281c; border-radius: 14px; background: rgba(255,248,231,.85);
+    transform: rotate(-12deg); animation: qsStamp .45s cubic-bezier(.2,1.6,.4,1) both; text-shadow: 2px 2px 0 rgba(0,0,0,.15); }
+  @keyframes qsStamp { from { transform: rotate(-12deg) scale(3); opacity: 0; } to { transform: rotate(-12deg) scale(1); opacity: 1; } }
+  @keyframes qsFade { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
+  .pf-quit { color: #b3261e; font-weight: bold; }
   .pf-rank { text-align: right; color: var(--muted); font-size: 13px; line-height: 1.3; cursor: help; }
   .pf-rank span { display: block; }
   .pf-rank-lbl { display: block; font-size: 11px; font-weight: bold; letter-spacing: .08em; text-transform: uppercase; }
@@ -3071,10 +3079,10 @@
 
   const KEY = "employee-appreciation-zone-v1";
   // Must match SCRIPT_VERSION in worker/src/server.js. If it doesn't, admins see a warning to redeploy.
-  const SCRIPT_VERSION = "2026-12-18-stapler";
+  const SCRIPT_VERSION = "2026-12-21-quitters";
   // every game the admin can turn on and off (defined up here: the saved board is read before the rest of the page runs)
   var ALL_GAMES = ["catcher", "word", "dive", "typing", "mines", "snake", "whack", "dodger", "chess", "bs", "race", "ttt", "c4", "rps"];
-  const PAGE_BUILD = "20261220-150101"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
+  const PAGE_BUILD = "20261221-230104"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
 
   // ===== Shared update logic (identical copy in index.html and worker/src/server.js) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -4457,7 +4465,7 @@
   });
   $("#chatInput").addEventListener("input", (ev) => { const t = ev.target; t.style.height = ""; t.style.height = Math.min(t.scrollHeight, 90) + "px"; });
   $("#chatClose").addEventListener("click", closeChat);
-  $("#chatWho").addEventListener("click", () => { if (chatWith && byId(chatWith)) openProfile(chatWith); });
+  $("#chatWho").addEventListener("click", () => { if (!chatMin && chatWith && byId(chatWith)) openProfile(chatWith); }); // minimized: the bar just opens the chat
   $("#onlineList").addEventListener("click", (ev) => {
     const b = ev.target.closest("[data-chat]");
     if (b) { ev.stopPropagation(); openChat(b.dataset.chat); }
@@ -5593,8 +5601,8 @@
     const mtg = mtgStats().find(x => x.e.id === id) || { games: 0, wins: 0, decks: {} };
     const favDeck = Object.entries(mtg.decks).sort((a, b) => b[1] - a[1])[0];
     // arcade
-    const ar = { w: 0, l: 0, d: 0 };
-    arcade.results.forEach(r => { if (!r.players.includes(id)) return; if (r.winner === "draw") ar.d++; else if (r.winner === id) ar.w++; else ar.l++; });
+    const ar = { w: 0, l: 0, d: 0, q: 0 };
+    arcade.results.forEach(r => { if (!r.players.includes(id)) return; if (r.winner === "draw") ar.d++; else if (r.winner === id) ar.w++; else ar.l++; if (r.quit != null && r.players[r.quit] === id) ar.q++; });
     // pulls
     const pulls = state.pulls.filter(p => p.emp === id).sort((a, b) => b.price - a.price || b.t - a.t);
     const pullValue = pulls.reduce((a, p) => a + p.price, 0);
@@ -5627,7 +5635,7 @@
         </div>
         <div class="card pf-card"><h3>🎮 Arcade</h3>
           <div class="pf-stats"><div><b>${ar.w}</b><small>wins</small></div><div><b>${ar.l}</b><small>losses</small></div><div><b>${ar.d}</b><small>ties</small></div></div>
-          <div class="pf-line">${ar.w + ar.l + ar.d ? `Win rate ${pct(ar.w, ar.l)}` : `No games yet. <a href="#" data-goto="games">${other ? `Challenge ${esc(first)}!` : "Challenge someone!"}</a>`}</div>
+          <div class="pf-line">${ar.w + ar.l + ar.d ? `Win rate ${pct(ar.w, ar.l)}${ar.q ? ` · <span class="pf-quit">🏳️ Quit ${ar.q === 1 ? "once" : ar.q + " times"}</span>` : ""}` : `No games yet. <a href="#" data-goto="games">${other ? `Challenge ${esc(first)}!` : "Challenge someone!"}</a>`}</div>
         </div>
       </div>
       <h3 class="section-title">🏅 ${other ? `${esc(first)}'s Badges` : "Your Badges"} <small style="font-size:13px; font-weight:normal">${held.length} of ${currentAwards.length} earned${held.length ? "" : other ? "" : ". Go earn one!"}</small></h3>
@@ -7163,7 +7171,7 @@
       if (g.status === "pending" || g.status === "active") { if (i >= 0) arcade.games[i] = g; else arcade.games.push(g); }
       else if (i >= 0) arcade.games.splice(i, 1);
       if (g.status === "done" && !arcade.results.some(r => r.id === g.id))
-        arcade.results.push({ id: g.id, type: g.type, players: g.players, winner: g.winner, updated: g.updated, stake: g.stake });
+        arcade.results.push({ id: g.id, type: g.type, players: g.players, winner: g.winner, updated: g.updated, stake: g.stake, quit: g.state && g.state.resigned != null ? g.state.resigned : null });
       if (viewGame && viewGame.id === g.id) {
         const was = viewGame.status;
         viewGame = g;
@@ -7174,7 +7182,17 @@
     return res;
   }
 
+  // 🐔 You resigned: a big red QUITTER stamp slams onto your screen
+  function quitterShame() {
+    const d = document.createElement("div"); d.className = "quit-shame";
+    d.innerHTML = `<div class="quit-stamp">QUITTER</div><p>🏳️ You resigned. Your opponent wins, nobody gets a star,<br>and the whole office has been told.</p>`;
+    document.body.appendChild(d); confetti(["🐔", "🏳️", "😬"]);
+    d.addEventListener("click", () => d.remove()); setTimeout(() => d.remove(), 4200);
+  }
   function gameOver(g) {
+    const quit = g.state && g.state.resigned != null ? g.players[g.state.resigned] : null;
+    if (quit === me.id) { quitterShame(); refresh(true); return; }
+    if (quit) { toast(`🏳️ ${pname(quit)} quit! You win by forfeit. No star for a forfeit, but you get the moral victory.`); confetti(["🏳️", "🐔", "🏆"]); refresh(true); return; }
     if (g.winner === me.id) { toast(`🏆 You win${g.stake ? " a gold star ⭐" : ""}!`); confetti(["🏆", "🎮", "⭐", "🎉"]); }
     else if (g.winner === "draw") toast("🤝 It's a tie!");
     else toast(`😵 ${pname(g.winner)} wins this one.`);
@@ -7243,8 +7261,9 @@
       : '<tr><td colspan="5" class="empty-state">No finished games yet.</td></tr>';
     $("#arcadeResults").innerHTML = [...arcade.results].sort((a, b) => b.updated - a.updated).slice(0, 8).map(r => {
       const info = GAME_INFO[r.type], [a, b] = r.players.map(pname);
-      const txt = r.winner === "draw" ? `${esc(a)} and ${esc(b)} tied` : `<b>${esc(pname(r.winner))}</b> beat ${esc(r.winner === r.players[0] ? b : a)}`;
-      return `<li><span>${info.icon} ${txt}${r.stake && r.winner !== "draw" ? " ⭐" : ""}</span><time>${fmt(r.updated)}</time></li>`;
+      const txt = r.winner === "draw" ? `${esc(a)} and ${esc(b)} tied` : r.quit != null ? `🏳️ ${esc(pname(r.players[r.quit]))} quit on <b>${esc(pname(r.winner))}</b>`
+        : `<b>${esc(pname(r.winner))}</b> beat ${esc(r.winner === r.players[0] ? b : a)}`;
+      return `<li><span>${info.icon} ${txt}${r.stake && r.winner !== "draw" && r.quit == null ? " ⭐" : ""}</span><time>${fmt(r.updated)}</time></li>`;
     }).join("") || '<li class="empty-state" style="display:block">Nothing yet.</li>';
 
     renderGameView();
@@ -7267,10 +7286,11 @@
     let status, cls;
     if (g.status === "done") {
       cls = "won";
-      status = g.winner === "draw" ? "🤝 It's a tie!" : g.winner === me.id ? `🏆 You win${g.stake ? " a ⭐" : ""}!` : `${esc(pname(g.winner))} wins!`;
+      const quit = g.state.resigned != null ? g.players[g.state.resigned] : null;
+      status = quit ? (quit === me.id ? "🐔 You quit. No star for anybody." : `🏳️ ${esc(pname(quit))} quit! You win by forfeit (no star).`)
+        : g.winner === "draw" ? "🤝 It's a tie!" : g.winner === me.id ? `🏆 You win${g.stake ? " a ⭐" : ""}!` : `${esc(pname(g.winner))} wins!`;
       if (g.type === "chess" && g.state.result && g.state.resigned == null)
         status += ` <span style="font-size:15px">(${g.state.result === "checkmate" ? "checkmate" : "draw by " + esc(g.state.result)})</span>`;
-      if (g.state.resigned != null) status += ` <span style="font-size:15px">(${esc(pname(g.players[g.state.resigned]))} resigned)</span>`;
     } else if (isMyTurn(g)) {
       cls = "mine";
       status = g.type === "chess" ? (g.state.check === cColorOf(g.state, i) ? "Your turn. You're in check! ⚠️" : "Your turn!") : g.type === "rps" ? "Make your pick!" : g.type === "race" ? "Press Ready when you're set!" : g.type === "bs" ? (g.state.phase === "setup" ? "Place your fleet!" : "Your turn: fire!") : "Your turn!";
@@ -7837,7 +7857,7 @@
     else if (t.dataset.pick) makeMove({ pick: t.dataset.pick });
     else if (t.hasAttribute("data-rready")) makeMove({ ready: true });
     else if (t.hasAttribute("data-gres")) {
-      if (confirm("Resign this game? Your opponent wins.")) arcadeCall({ cmd: "resign", id: viewGame.id });
+      if (confirm("Resign this game? 🐔\n\nYour opponent wins, nobody gets a star, and the whole office will hear that you quit.")) arcadeCall({ cmd: "resign", id: viewGame.id });
     } else if (t.hasAttribute("data-grematch")) {
       const g = viewGame, opp = g.players[1 - myIdx(g)];
       arcadeCall({ cmd: "create", game: g.type, opponent: opp, stake: g.stake }).then(r => r && toast(`🔁 Rematch sent to ${pname(opp)}`));
