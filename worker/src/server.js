@@ -42,7 +42,7 @@ export function makeServer(G) {
   };
 
   // Bump this together with SCRIPT_VERSION in index.html. The page warns admins when they don't match.
-  var SCRIPT_VERSION = "2026-12-21-prices";
+  var SCRIPT_VERSION = "2026-12-22-showoff";
 
   var SESSION_DAYS = 30;
   var CACHE_SECONDS = 21600; // how long short-lived values like a cached account last (6 hours)
@@ -197,7 +197,12 @@ export function makeServer(G) {
       case "deskBuy": case "deskMove": { // 🖥️ your own desk, with your own stars
         var dme = state.employees.filter(function (e) { return e.id === self; })[0], di = deskNow(state, action.item);
         if (!dme) return "Log in as yourself to decorate a desk.";
-        if (action.op === "deskMove") return "";
+        if (action.op === "deskMove") {
+          var show = String(action.item);
+          if (action.away || !/^(card|beer):/.test(show)) return "";
+          if (!deskShow(state, self, show)) return show.indexOf("card:") === 0 ? "You can only show off cards you pulled yourself." : "That beer isn't on your Beer Wall yet. Drink responsibly, then try again.";
+          return deskShown(state, self).indexOf(show) >= 0 || deskShown(state, self).length < DESK_SHOW_MAX ? "" : "The desk is at its weight limit (" + DESK_SHOW_MAX + " cards and beers). Put something away first.";
+        }
         if (!di) return "The catalog doesn't carry that.";
         if (deskOf(state, self).own[action.item]) return "You already have one of those. One is plenty.";
         if (action.cost !== undefined && (Number(action.cost) !== di.cost || action.cur !== di.cur)) return "The price of that just changed. Accounting does this. Take another look first.";
@@ -2001,6 +2006,17 @@ export function makeServer(G) {
     var d = deskItem(k), P = s && s.settings && s.settings.deskPrices, p = d && cleanDeskPrices(P)[k];
     return d ? Object.assign({}, d, p || {}) : null;
   }
+  // 🎴🍺 Your own pulls and beers can go on your desk too, for free: "card:<pull id>" or "beer:<beer key>" in a desk's `at`.
+  var DESK_SHOW_MAX = 20; // cards and beers out at once
+  function deskShow(s, id, item) { // may this person show this off? Only cards they pulled and beers on their own Beer Wall
+    var k = String(item), v = k.slice(5), w = s && s.settings && s.settings.beerWall && s.settings.beerWall[id];
+    if (k.indexOf("card:") === 0) return ((s && s.pulls) || []).some(function (p) { return p.id === v && p.emp === id; });
+    if (k.indexOf("beer:") === 0) return !!w && Number(w[v]) > 0 && BEERS.some(function (b) { return b[0] === v; });
+    return false;
+  }
+  function deskShown(s, id) { // the cards and beers on this desk (ones they no longer have don't count)
+    return Object.keys(deskOf(s, id).at).filter(function (k) { return deskShow(s, id, k); });
+  }
   function cleanDeskPrices(P) {
     var out = {};
     if (P && typeof P === "object") Object.keys(DESK_ITEMS).forEach(function (k) {
@@ -2416,13 +2432,15 @@ export function makeServer(G) {
         s.settings.deskPrices = cleanDeskPrices(op.prices);
         break;
       case "deskMove": { // 🖥️ move something on your own desk, or put it away in the drawer (op.away)
-        var mi = deskItem(op.item), guest = op.item === "stapler" || op.item === "plant", mD; // the stapler and plant only visit
+        var mi = deskItem(op.item), guest = op.item === "stapler" || op.item === "plant", mD, mS; // the stapler and plant only visit
         e = find(String(op.id));
-        if (!e || !(mi || guest)) break;
-        mD = deskOf(s, e.id);
-        if (mi && !mD.own[op.item]) break;
-        if (op.away) { if (mi) delete mD.at[op.item]; }
-        else mD.at[op.item] = [Math.min(1000, Math.round(num(op.x))), Math.min(100, Math.round(num(op.y)))];
+        if (!e) break;
+        mD = deskOf(s, e.id); mS = deskShown(s, e.id);
+        mD.at = Object.assign({}, mD.at);
+        Object.keys(mD.at).forEach(function (k) { if (/^(card|beer):/.test(k) && mS.indexOf(k) < 0) delete mD.at[k]; }); // cards that were removed since
+        if (mi ? !mD.own[op.item] : !guest && !deskShow(s, e.id, op.item)) break;
+        if (op.away) { if (!guest) delete mD.at[op.item]; }
+        else if (mi || guest || mS.indexOf(op.item) >= 0 || mS.length < DESK_SHOW_MAX) mD.at[op.item] = [Math.min(1000, Math.round(num(op.x))), Math.min(100, Math.round(num(op.y)))];
         (s.settings.desks = s.settings.desks || {})[e.id] = mD;
         break;
       }
