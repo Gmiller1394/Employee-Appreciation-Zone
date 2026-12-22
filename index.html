@@ -3174,7 +3174,7 @@
   const SCRIPT_VERSION = "2026-12-22-showoff";
   // every game the admin can turn on and off (defined up here: the saved board is read before the rest of the page runs)
   var ALL_GAMES = ["catcher", "word", "dive", "typing", "mines", "snake", "whack", "dodger", "chess", "bs", "race", "ttt", "c4", "rps"];
-  const PAGE_BUILD = "20261222-145442"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
+  const PAGE_BUILD = "20261222-222348"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
 
   // ===== Shared update logic (identical copy in index.html and worker/src/server.js) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -4171,7 +4171,14 @@
   // ---------- 🟢 Live connection (Cloudflare server only) ----------
   // One open connection per page. The server sends news the moment something changes, so nothing here
   // checks on a timer. If the connection drops, the page reconnects and catches up once.
-  const live = { ws: null, authed: false, seq: 0, waits: new Map(), tries: 0, timer: null, sleepTimer: null, connects: 0, shown: "off", warned: false };
+  const live = { ws: null, authed: false, seq: 0, waits: new Map(), tries: 0, timer: null, sleepTimer: null, connects: 0, shown: "off", warned: false, drops: 0, steady: null, slow: null };
+  // Some networks (Zscaler, for one) cut every live connection moments after it opens. Reconnecting right away each time
+  // adds up to ~60,000 requests a day from one page, so: the retry wait only starts over once a connection has lasted a
+  // minute, and after LIVE_GIVE_UP quick cuts the page stops holding a line open and checks in every LIVE_CHECK instead.
+  const LIVE_STEADY = 60000, LIVE_GIVE_UP = 4, LIVE_CHECK = 5 * 60000;
+  let lastUse = Date.now(); // the last tap, key or mouse move: the few checks still on a timer stop when nobody's there
+  ["pointerdown", "pointermove", "keydown", "wheel"].forEach(t => window.addEventListener(t, () => { lastUse = Date.now(); }, { passive: true, capture: true }));
+  const inUse = () => !document.hidden && Date.now() - lastUse < 120000;
   function liveURL() { return API_URL.replace(/^http/, "ws").replace(/\/+$/, "") + "/live"; }
   function liveConnect() {
     if (!LIVE_BACKEND || !token || live.ws) return;
@@ -4188,6 +4195,8 @@
     };
     ws.onclose = () => {
       if (live.ws !== ws) return;
+      if (live.authed && live.steady) live.drops++; // cut before it had lasted a minute
+      clearTimeout(live.steady); live.steady = null;
       live.ws = null; live.authed = false;
       live.waits.forEach(w => { clearTimeout(w.timer); w.reject(new Error("timeout")); }); live.waits.clear();
       if (token) liveRetry(); else setLive("off");
@@ -4196,20 +4205,39 @@
   function liveRetry() {
     live.tries++;
     clearTimeout(live.timer);
+    if (live.slow || live.drops >= LIVE_GIVE_UP || live.tries > 7) { liveSlow(); return; }
     if (live.tries >= 4 && !live.connects) setLive("blocked"); // never got through: probably this network
     else setLive("connecting");
     if (document.hidden && live.tries > 2) return; // try again when someone looks at the page
     live.timer = setTimeout(liveConnect, [1000, 2000, 5000, 10000, 30000][Math.min(live.tries - 1, 4)]);
   }
+  // The live line won't hold here: check in now and then, and give the line another chance every so often.
+  function liveSlow() {
+    setLive("blocked");
+    if (live.slow) return;
+    live.checked = Date.now(); live.checks = 0;
+    live.slow = setInterval(liveCheck, LIVE_CHECK);
+  }
+  function liveCheck() {
+    if (!live.slow || !token || live.ws || document.hidden) return;
+    live.checked = Date.now(); live.checks++;
+    const network = live.drops >= LIVE_GIVE_UP || !live.connects; // (otherwise the server was just away: the line itself is worth a try)
+    if (network) refresh();
+    if (!network || live.checks % 6 === 0) liveConnect();
+  }
   function liveClose(sleeping) {
-    clearTimeout(live.timer);
+    clearTimeout(live.timer); clearTimeout(live.steady); live.steady = null;
+    clearInterval(live.slow); live.slow = null;
+    if (!sleeping) { live.drops = 0; live.tries = 0; }
     const ws = live.ws; live.ws = null; live.authed = false;
     if (ws) { ws.onclose = null; try { ws.close(1000); } catch (e) {} }
     setLive(sleeping ? "sleep" : "off");
   }
   function liveMessage(m) {
     if (m.t === "hello") {
-      live.authed = true; live.tries = 0; live.connects++;
+      live.authed = true; live.connects++;
+      clearTimeout(live.steady);
+      live.steady = setTimeout(() => { live.steady = null; live.tries = live.drops = 0; clearInterval(live.slow); live.slow = null; }, LIVE_STEADY); // it holds
       setLive("live");
       if (m.version) checkScriptVersion({ version: m.version, counts: 1 });
       if (live.connects > 1 || !boardLoaded) refresh(true); // back after a drop: catch up once
@@ -4236,9 +4264,9 @@
     const txt = { live: "Live", connecting: "Reconnecting…", blocked: "Not live" }[s] || "";
     el.querySelector(".lv-txt").textContent = txt;
     el.title = s === "live" ? "Live: other people's changes show up right away."
-      : s === "blocked" ? "Not live: this network won't allow a live connection. Everything still saves; reload to see other people's changes."
+      : s === "blocked" ? "Not live: this network won't keep a live connection open. Everything still saves, and other people's changes show up every few minutes."
       : "Reconnecting to the server…";
-    if (s === "blocked" && !live.warned) { live.warned = true; toast("⚠️ Live updates aren't getting through on this network. Everything still saves. Reload to see other people's changes."); }
+    if (s === "blocked" && !live.warned) { live.warned = true; toast("⚠️ Live updates aren't getting through on this network. Everything still saves, and other people's changes show up every few minutes."); }
   }
   if (LIVE_BACKEND) {
     setInterval(() => { if (live.ws && live.ws.readyState === 1) live.ws.send("ping"); }, 30000); // keeps the line open (answered for free)
@@ -4249,10 +4277,11 @@
         live.sleepTimer = setTimeout(() => { if (document.hidden) liveClose(true); }, 30 * 60000); // tab left open overnight
       } else if (token) {
         if (liveOn()) live.ws.send(JSON.stringify({ t: "vis", v: true }));
+        else if (live.slow) { if (Date.now() - live.checked >= LIVE_CHECK) liveCheck(); }
         else { live.tries = 0; if (live.shown === "sleep") live.connects = Math.max(live.connects, 1); liveConnect(); }
       }
     });
-    window.addEventListener("online", () => { if (token && !live.ws) { live.tries = 0; liveConnect(); } });
+    window.addEventListener("online", () => { if (token && !live.ws && !live.slow) { live.tries = 0; liveConnect(); } });
   }
   // Remember who's logged in, so a refresh shows you right away while Google wakes up.
   function rememberMe() { try { if (me) localStorage.setItem(KEY + "-me", JSON.stringify({ id: me.id, name: me.name, admin: !!me.admin, stars: !!me.stars })); } catch (e) {} }
@@ -4330,6 +4359,7 @@
     });
   }
 
+  let loadFails = 0;
   async function refresh(force) {
     if (!API_URL || !token || (pending && !force)) return;
     try {
@@ -4340,7 +4370,7 @@
       if (!pending) { applyReply(res); setStatus("synced"); }
     } catch (e) {
       setStatus("error");
-      if (!boardLoaded) setTimeout(() => refresh(true), 3000); // still empty: don't wait for the next round
+      if (!boardLoaded) setTimeout(() => refresh(true), Math.min(LIVE_CHECK, 3000 * 2 ** loadFails++)); // still empty: try again soon, then less and less often
     }
   }
 
@@ -4563,7 +4593,7 @@
     renderChat();
     pollChat();
     clearInterval(chatTimer);
-    chatTimer = setInterval(() => { if (!document.hidden && !(LIVE_BACKEND && liveOn())) pollChat(); }, 3000); // (a live connection brings new messages by itself)
+    chatTimer = setInterval(() => { if (inUse() && !(LIVE_BACKEND && liveOn())) pollChat(); }, 3000); // (a live connection brings new messages by itself)
     setTimeout(() => $("#chatInput").focus(), 30);
   }
   // On phones, keep the chat inside the part of the screen the keyboard isn't covering.
@@ -9062,7 +9092,7 @@
   // Fast updates while you're watching a game, slower ones for the game lists. (Not needed with a live connection.)
   let arcadeTick = 0;
   setInterval(() => {
-    if (!API_URL || !token || !me || me.id === "admin" || document.hidden || !gamesTabOpen() || LIVE_BACKEND && liveOn()) return;
+    if (!API_URL || !token || !me || me.id === "admin" || !inUse() || !gamesTabOpen() || LIVE_BACKEND && liveOn()) return;
     arcadeTick++;
     if (rc && viewGame && rc.id === viewGame.id) return; // the live race updates itself
     if (viewGame && viewGame.status === "active" && !gameBusy) {
