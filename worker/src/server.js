@@ -42,7 +42,7 @@ export function makeServer(G) {
   };
 
   // Bump this together with SCRIPT_VERSION in index.html. The page warns admins when they don't match.
-  var SCRIPT_VERSION = "2026-12-21-quitters";
+  var SCRIPT_VERSION = "2026-12-21-bragging";
 
   var SESSION_DAYS = 30;
   var CACHE_SECONDS = 21600; // how long short-lived values like a cached account last (6 hours)
@@ -137,6 +137,7 @@ export function makeServer(G) {
       if (action.op === "mouse") action.t = Date.now();
       if (action.op === "plantWater" || action.op === "plantNew") { action.t = Date.now(); action.who = me.who; } // 🪴 your own watering can
       if (action.op === "staplerSteal" || action.op === "staplerLock") { action.t = Date.now(); action.who = me.who; action.day = dayKey_(Date.now()); }
+      if (action.op === "deskBuy" || action.op === "deskMove") { action.t = Date.now(); action.id = me.who; } // 🖥️ your own desk only
       if (action.op === "staplerSteal") action.roll = Math.random(); // 🔴 the server decides who gets away with it
       if (action.op === "redeemBeer") action.spin = { id: "bs" + Utilities.getUuid().replace(/-/g, "").slice(0, 10), seed: Math.floor(Math.random() * 4294967296), t: Date.now() };
       if (action.op === "pickRip") action.seed = Math.floor(Math.random() * 4294967296);
@@ -193,6 +194,14 @@ export function makeServer(G) {
       case "staplerSteal": case "staplerLock":
         if (!staplerOn(state)) return "The stapler heist is turned off.";
         return state.employees.some(function (e) { return e.id === self; }) ? "" : "Log in as yourself to go after the stapler.";
+      case "deskBuy": case "deskMove": { // 🖥️ your own desk, with your own stars
+        var dme = state.employees.filter(function (e) { return e.id === self; })[0], di = deskItem(action.item);
+        if (!dme) return "Log in as yourself to decorate a desk.";
+        if (action.op === "deskMove") return "";
+        if (!di) return "The catalog doesn't carry that.";
+        if (deskOf(state, self).own[action.item]) return "You already have one of those. One is plenty.";
+        return dme[di.cur] >= di.cost ? "" : "Your card was declined. You need more stars.";
+      }
       case "setStaplerOn":
         return me.admin ? "" : "Only the admin can change site features.";
       case "plantWater": case "plantNew":
@@ -1768,7 +1777,7 @@ export function makeServer(G) {
       if (String(r.key) === "promo") { try { settings.promo = cleanPromo(JSON.parse(String(r.value))); } catch (e) {} }
       if (String(r.key) === "gamesOff") { try { var go = JSON.parse(String(r.value)); if (Array.isArray(go)) settings.gamesOff = go; } catch (e) {} }
       if (String(r.key) === "gameCap") { try { settings.gameCap = cleanCap(JSON.parse(String(r.value))); } catch (e) {} }
-      ["months", "champs", "shouts", "eggs", "gameStars", "streaks", "bets", "fixes", "rips", "beerWall", "beerLast", "mice", "plant", "stapler"].forEach(function (k) {
+      ["months", "champs", "shouts", "eggs", "gameStars", "streaks", "bets", "fixes", "rips", "beerWall", "beerLast", "mice", "plant", "stapler", "desks"].forEach(function (k) {
         if (String(r.key) === k) { try { var v = JSON.parse(String(r.value)); if (v && typeof v === "object") settings[k] = v; } catch (e) {} }
       });
     });
@@ -1820,7 +1829,7 @@ export function makeServer(G) {
     if (s.settings && s.settings.awards) settingRows.push({ key: "awards", value: JSON.stringify(s.settings.awards) });
     if (s.settings && Array.isArray(s.settings.gamesOff)) settingRows.push({ key: "gamesOff", value: JSON.stringify(s.settings.gamesOff) });
     if (s.settings && s.settings.gameCap) settingRows.push({ key: "gameCap", value: JSON.stringify(cleanCap(s.settings.gameCap)) });
-    ["months", "champs", "shouts", "eggs", "gameStars", "streaks", "bets", "fixes", "rips", "beerWall", "beerLast", "mice", "plant", "stapler"].forEach(function (k) {
+    ["months", "champs", "shouts", "eggs", "gameStars", "streaks", "bets", "fixes", "rips", "beerWall", "beerLast", "mice", "plant", "stapler", "desks"].forEach(function (k) {
       if (s.settings && s.settings[k]) settingRows.push({ key: k, value: JSON.stringify(s.settings[k]) });
     });
     writeSheet_("Settings", settingRows);
@@ -1936,6 +1945,59 @@ export function makeServer(G) {
   var STAPLER_ODDS = .7, STAPLER_LOCK_H = 2;
   function staplerOn(s) { return !(s && s.settings && s.settings.staplerOff); }
   function plantDead(P, t) { return !!(P && (P.dead || t - (Number(P.watered) || 0) >= PLANT_DIES_H * 36e5)); }
+  // 🖥️ Desk decorating: everyone has a desk on their profile. Items are bought once with stars and kept for good.
+  // cur: "gold" or "plat"; set: which shelf of the catalog ("rx", "tech", "it", "brag", or the office basics); wall: hangs on the cubicle wall; x (0-1000) and y (0-100): where it lands when it's new.
+  var DESK_ITEMS = {
+    cactus: { name: "Sad Cactus", cost: 1, cur: "gold", x: 90, y: 60 },
+    flag: { name: "Tiny Flag", cost: 1, cur: "gold", x: 660, y: 20 },
+    mug: { name: "#1-ish Employee Mug", cost: 1, cur: "gold", x: 640, y: 95 },
+    papers: { name: "Tower of Paperwork", cost: 2, cur: "gold", x: 985, y: 15 },
+    duck: { name: "Rubber Duck", cost: 2, cur: "gold", x: 310, y: 95 },
+    poster: { name: "Motivational Poster", cost: 2, cur: "gold", wall: true, x: 160, y: 20 },
+    clock: { name: "Clock Stuck at 4:59", cost: 2, cur: "gold", wall: true, x: 720, y: 10 },
+    lava: { name: "Lava Lamp", cost: 3, cur: "gold", x: 200, y: 25 },
+    bobble: { name: "Boss Bobblehead", cost: 3, cur: "gold", x: 760, y: 70 },
+    cradle: { name: "Newton's Cradle", cost: 4, cur: "gold", x: 880, y: 85 },
+    fish: { name: "Gary the Goldfish", cost: 5, cur: "gold", x: 0, y: 20 },
+    trophy: { name: "Participation Trophy", cost: 1, cur: "plat", x: 340, y: 10 },
+    // 💊 the pharmacy (every drug here is made up)
+    chill: { name: "Giant Chill Pill", cost: 1, cur: "gold", set: "rx", x: 560, y: 95 },
+    rxpad: { name: "Prescription for a Nap", cost: 1, cur: "gold", set: "rx", x: 430, y: 90 },
+    pills: { name: "Bottle of Motivatrin", cost: 2, cur: "gold", set: "rx", x: 270, y: 45 },
+    weekly: { name: "Workweek Pill Organizer", cost: 2, cur: "gold", set: "rx", x: 180, y: 100 },
+    vial: { name: "Vial of Patience", cost: 2, cur: "gold", set: "rx", x: 720, y: 90 },
+    mortar: { name: "Mortar and Pestle", cost: 3, cur: "gold", set: "rx", x: 930, y: 60 },
+    // 🩺 health and wellness tech
+    sanitizer: { name: "Family-Size Hand Sanitizer", cost: 1, cur: "gold", set: "tech", x: 610, y: 25 },
+    eyechart: { name: "Passive-Aggressive Eye Chart", cost: 2, cur: "gold", set: "tech", wall: true, x: 330, y: 20 },
+    watch: { name: "Judgmental Smartwatch", cost: 3, cur: "gold", set: "tech", x: 800, y: 100 },
+    bpcuff: { name: "Blood Pressure Monitor", cost: 3, cur: "gold", set: "tech", x: 30, y: 100 },
+    ekg: { name: "Meeting Heart Monitor", cost: 4, cur: "gold", set: "tech", wall: true, x: 985, y: 12 },
+    skeleton: { name: "Skeleton Awaiting Approval", cost: 5, cur: "gold", set: "tech", x: 805, y: 0 },
+    // 💾 the IT closet
+    floppy: { name: "FINAL_final_v7 Floppy", cost: 1, cur: "gold", set: "it", x: 415, y: 100 },
+    password: { name: "Very Secure Password", cost: 1, cur: "gold", set: "it", x: 480, y: 100 },
+    cables: { name: "Box of Mystery Cables", cost: 1, cur: "gold", set: "it", x: 130, y: 85 },
+    outage: { name: "Days Since Last Outage", cost: 2, cur: "gold", set: "it", wall: true, x: 30, y: 15 },
+    phone: { name: "Phone Nobody Answers", cost: 2, cur: "gold", set: "it", x: 680, y: 80 },
+    router: { name: "Router of Unknown Origin", cost: 2, cur: "gold", set: "it", x: 950, y: 90 },
+    retro: { name: "Retro Computer", cost: 3, cur: "gold", set: "it", x: 230, y: 10 },
+    headset: { name: "Escape-from-Reality Headset", cost: 3, cur: "gold", set: "it", x: 330, y: 70 },
+    printer: { name: "Cursed Printer", cost: 4, cur: "gold", set: "it", x: 60, y: 20 },
+    rack: { name: "The Entire Cloud", cost: 5, cur: "gold", set: "it", x: 900, y: 5 },
+    robot: { name: "AI Intern", cost: 5, cur: "gold", set: "it", x: 700, y: 35 },
+    drone: { name: "Unauthorized Drone", cost: 1, cur: "plat", set: "it", wall: true, x: 600, y: 5 },
+    // 🏆 bragging rights: these show the desk owner's real, live numbers
+    micecount: { name: "Mouse Catcher Plaque", cost: 1, cur: "gold", set: "brag", wall: true, x: 830, y: 5 },
+    pongscore: { name: "Ping Pong Scoreboard", cost: 1, cur: "gold", set: "brag", wall: true, x: 505, y: 0 },
+    mtgscore: { name: "Magic Duel Record", cost: 1, cur: "gold", set: "brag", wall: true, x: 225, y: 10 }
+  };
+  function deskItem(k) { return Object.prototype.hasOwnProperty.call(DESK_ITEMS, String(k)) ? DESK_ITEMS[String(k)] : null; }
+  function deskOf(s, id) { // { own: { item: when }, at: { item: [x, y] } (not there = in the drawer), gold, plat: stars spent }
+    var D = s && s.settings && s.settings.desks && s.settings.desks[id], obj = function (v) { return v && typeof v === "object" ? v : {}; };
+    D = obj(D);
+    return { own: obj(D.own), at: obj(D.at), gold: Number(D.gold) || 0, plat: Number(D.plat) || 0 };
+  }
   function pullWorthy(p) {
     p = p || {};
     if ((Number(p.price) || 0) >= 1) return true;
@@ -2113,6 +2175,7 @@ export function makeServer(G) {
         if (s.settings.beerWall) delete s.settings.beerWall[op.id];
         if (s.settings.beerLast) delete s.settings.beerLast[op.id];
         if (s.settings.mice) delete s.settings.mice[op.id];
+        if (s.settings.desks) delete s.settings.desks[op.id];
         if (s.settings.rips) s.settings.rips = s.settings.rips.filter(function (r) { return r.emp !== op.id; });
         s.matches = s.matches.filter(function (m) { return m.w.concat(m.l).indexOf(op.id) < 0; });
         s.pulls = s.pulls.filter(function (p) { return p.emp !== op.id; });
@@ -2319,6 +2382,30 @@ export function makeServer(G) {
         s.feed.unshift({ t: lt, by: hl.name, msg: "🔒 " + hl.name + " locked the red stapler in their desk drawer for 2 hours. Nice try, everyone." });
         break;
       }
+      case "deskBuy": { // 🖥️ buy something for your own desk (the server stamps who and when)
+        var bi = deskItem(op.item), bD, bt = Number(op.t) || Date.now();
+        e = find(String(op.id));
+        if (!e || !bi) break;
+        bD = deskOf(s, e.id);
+        if (bD.own[op.item] || e[bi.cur] < bi.cost) break;
+        e[bi.cur] -= bi.cost; bD[bi.cur] += bi.cost;
+        bD.own[op.item] = bt; bD.at[op.item] = [bi.x, bi.y];
+        (s.settings.desks = s.settings.desks || {})[e.id] = bD;
+        s.feed.unshift({ t: bt, by: e.name, msg: "🖥️ New on " + e.name + "'s desk: " + bi.name + "." +
+          (Object.keys(DESK_ITEMS).every(function (k) { return bD.own[k]; }) ? " That's the whole catalog. There is no room left to work." : "") });
+        break;
+      }
+      case "deskMove": { // 🖥️ move something on your own desk, or put it away in the drawer (op.away)
+        var mi = deskItem(op.item), guest = op.item === "stapler" || op.item === "plant", mD; // the stapler and plant only visit
+        e = find(String(op.id));
+        if (!e || !(mi || guest)) break;
+        mD = deskOf(s, e.id);
+        if (mi && !mD.own[op.item]) break;
+        if (op.away) { if (mi) delete mD.at[op.item]; }
+        else mD.at[op.item] = [Math.min(1000, Math.round(num(op.x))), Math.min(100, Math.round(num(op.y)))];
+        (s.settings.desks = s.settings.desks || {})[e.id] = mD;
+        break;
+      }
       case "setStaplerOn": // 🔴 the admin's switch for the stapler heist
         s.settings.staplerOff = op.on === false;
         break;
@@ -2522,7 +2609,7 @@ export function makeServer(G) {
           if (has("stars")) { e.gold = 0; e.plat = 0; }
           if (has("rewards")) { e.beersClaimed = 0; e.packsClaimed = 0; e.mtgPacksClaimed = 0; }
         });
-        if (has("rewards")) { s.settings.rips = []; s.settings.beerWall = {}; s.settings.beerLast = {}; }
+        if (has("rewards")) { s.settings.rips = []; s.settings.beerWall = {}; s.settings.beerLast = {}; s.settings.desks = {}; }
         if (has("pong")) s.matches = [];
         if (has("mtg")) s.mtgGames = [];
         if (has("pulls")) s.pulls = [];
@@ -2570,6 +2657,7 @@ export function makeServer(G) {
           if (n.settings && n.settings.beerWall && typeof n.settings.beerWall === "object") s.settings.beerWall = n.settings.beerWall;
           if (n.settings && n.settings.beerLast && typeof n.settings.beerLast === "object") s.settings.beerLast = n.settings.beerLast;
           if (n.settings && n.settings.mice && typeof n.settings.mice === "object") s.settings.mice = n.settings.mice;
+          if (n.settings && n.settings.desks && typeof n.settings.desks === "object") s.settings.desks = n.settings.desks;
           if (n.settings && n.settings.plant && typeof n.settings.plant === "object") s.settings.plant = n.settings.plant;
           if (n.settings && n.settings.stapler && typeof n.settings.stapler === "object") s.settings.stapler = n.settings.stapler;
           if (n.settings && n.settings.staplerOff === true) s.settings.staplerOff = true;
