@@ -42,7 +42,7 @@ export function makeServer(G) {
   };
 
   // Bump this together with SCRIPT_VERSION in index.html. The page warns admins when they don't match.
-  var SCRIPT_VERSION = "2026-12-21-bragging";
+  var SCRIPT_VERSION = "2026-12-21-prices";
 
   var SESSION_DAYS = 30;
   var CACHE_SECONDS = 21600; // how long short-lived values like a cached account last (6 hours)
@@ -195,13 +195,16 @@ export function makeServer(G) {
         if (!staplerOn(state)) return "The stapler heist is turned off.";
         return state.employees.some(function (e) { return e.id === self; }) ? "" : "Log in as yourself to go after the stapler.";
       case "deskBuy": case "deskMove": { // 🖥️ your own desk, with your own stars
-        var dme = state.employees.filter(function (e) { return e.id === self; })[0], di = deskItem(action.item);
+        var dme = state.employees.filter(function (e) { return e.id === self; })[0], di = deskNow(state, action.item);
         if (!dme) return "Log in as yourself to decorate a desk.";
         if (action.op === "deskMove") return "";
         if (!di) return "The catalog doesn't carry that.";
         if (deskOf(state, self).own[action.item]) return "You already have one of those. One is plenty.";
+        if (action.cost !== undefined && (Number(action.cost) !== di.cost || action.cur !== di.cur)) return "The price of that just changed. Accounting does this. Take another look first.";
         return dme[di.cur] >= di.cost ? "" : "Your card was declined. You need more stars.";
       }
+      case "setDeskPrices":
+        return me.admin ? "" : "Only the admin can change prices.";
       case "setStaplerOn":
         return me.admin ? "" : "Only the admin can change site features.";
       case "plantWater": case "plantNew":
@@ -1777,7 +1780,7 @@ export function makeServer(G) {
       if (String(r.key) === "promo") { try { settings.promo = cleanPromo(JSON.parse(String(r.value))); } catch (e) {} }
       if (String(r.key) === "gamesOff") { try { var go = JSON.parse(String(r.value)); if (Array.isArray(go)) settings.gamesOff = go; } catch (e) {} }
       if (String(r.key) === "gameCap") { try { settings.gameCap = cleanCap(JSON.parse(String(r.value))); } catch (e) {} }
-      ["months", "champs", "shouts", "eggs", "gameStars", "streaks", "bets", "fixes", "rips", "beerWall", "beerLast", "mice", "plant", "stapler", "desks"].forEach(function (k) {
+      ["months", "champs", "shouts", "eggs", "gameStars", "streaks", "bets", "fixes", "rips", "beerWall", "beerLast", "mice", "plant", "stapler", "desks", "deskPrices"].forEach(function (k) {
         if (String(r.key) === k) { try { var v = JSON.parse(String(r.value)); if (v && typeof v === "object") settings[k] = v; } catch (e) {} }
       });
     });
@@ -1829,7 +1832,7 @@ export function makeServer(G) {
     if (s.settings && s.settings.awards) settingRows.push({ key: "awards", value: JSON.stringify(s.settings.awards) });
     if (s.settings && Array.isArray(s.settings.gamesOff)) settingRows.push({ key: "gamesOff", value: JSON.stringify(s.settings.gamesOff) });
     if (s.settings && s.settings.gameCap) settingRows.push({ key: "gameCap", value: JSON.stringify(cleanCap(s.settings.gameCap)) });
-    ["months", "champs", "shouts", "eggs", "gameStars", "streaks", "bets", "fixes", "rips", "beerWall", "beerLast", "mice", "plant", "stapler", "desks"].forEach(function (k) {
+    ["months", "champs", "shouts", "eggs", "gameStars", "streaks", "bets", "fixes", "rips", "beerWall", "beerLast", "mice", "plant", "stapler", "desks", "deskPrices"].forEach(function (k) {
       if (s.settings && s.settings[k]) settingRows.push({ key: k, value: JSON.stringify(s.settings[k]) });
     });
     writeSheet_("Settings", settingRows);
@@ -1993,6 +1996,20 @@ export function makeServer(G) {
     mtgscore: { name: "Magic Duel Record", cost: 1, cur: "gold", set: "brag", wall: true, x: 225, y: 10 }
   };
   function deskItem(k) { return Object.prototype.hasOwnProperty.call(DESK_ITEMS, String(k)) ? DESK_ITEMS[String(k)] : null; }
+  // The admin can change prices: settings.deskPrices = { item: { cost, cur } }, only for items that differ from DESK_ITEMS.
+  function deskNow(s, k) { // an item at today's price
+    var d = deskItem(k), P = s && s.settings && s.settings.deskPrices, p = d && cleanDeskPrices(P)[k];
+    return d ? Object.assign({}, d, p || {}) : null;
+  }
+  function cleanDeskPrices(P) {
+    var out = {};
+    if (P && typeof P === "object") Object.keys(DESK_ITEMS).forEach(function (k) {
+      var p = P[k], d = DESK_ITEMS[k], c = p && typeof p === "object" && p.cost !== null && p.cost !== "" ? Math.round(Number(p.cost)) : NaN;
+      if (!(c >= 0 && c <= 99) || (p.cur !== "gold" && p.cur !== "plat")) return;
+      if (c !== d.cost || p.cur !== d.cur) out[k] = { cost: c, cur: p.cur };
+    });
+    return out;
+  }
   function deskOf(s, id) { // { own: { item: when }, at: { item: [x, y] } (not there = in the drawer), gold, plat: stars spent }
     var D = s && s.settings && s.settings.desks && s.settings.desks[id], obj = function (v) { return v && typeof v === "object" ? v : {}; };
     D = obj(D);
@@ -2383,7 +2400,7 @@ export function makeServer(G) {
         break;
       }
       case "deskBuy": { // 🖥️ buy something for your own desk (the server stamps who and when)
-        var bi = deskItem(op.item), bD, bt = Number(op.t) || Date.now();
+        var bi = deskNow(s, op.item), bD, bt = Number(op.t) || Date.now();
         e = find(String(op.id));
         if (!e || !bi) break;
         bD = deskOf(s, e.id);
@@ -2395,6 +2412,9 @@ export function makeServer(G) {
           (Object.keys(DESK_ITEMS).every(function (k) { return bD.own[k]; }) ? " That's the whole catalog. There is no room left to work." : "") });
         break;
       }
+      case "setDeskPrices": // 🛒 the admin's prices for the desk catalog (stars already spent stay spent)
+        s.settings.deskPrices = cleanDeskPrices(op.prices);
+        break;
       case "deskMove": { // 🖥️ move something on your own desk, or put it away in the drawer (op.away)
         var mi = deskItem(op.item), guest = op.item === "stapler" || op.item === "plant", mD; // the stapler and plant only visit
         e = find(String(op.id));
@@ -2657,6 +2677,7 @@ export function makeServer(G) {
           if (n.settings && n.settings.beerWall && typeof n.settings.beerWall === "object") s.settings.beerWall = n.settings.beerWall;
           if (n.settings && n.settings.beerLast && typeof n.settings.beerLast === "object") s.settings.beerLast = n.settings.beerLast;
           if (n.settings && n.settings.mice && typeof n.settings.mice === "object") s.settings.mice = n.settings.mice;
+          if (n.settings && n.settings.deskPrices) s.settings.deskPrices = cleanDeskPrices(n.settings.deskPrices);
           if (n.settings && n.settings.desks && typeof n.settings.desks === "object") s.settings.desks = n.settings.desks;
           if (n.settings && n.settings.plant && typeof n.settings.plant === "object") s.settings.plant = n.settings.plant;
           if (n.settings && n.settings.stapler && typeof n.settings.stapler === "object") s.settings.stapler = n.settings.stapler;
