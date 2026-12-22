@@ -1906,6 +1906,21 @@
   .stapler-tag.dk-plant { background: #eaf4e4; color: #2f5a25; border: 1px dashed #a9c89a; } .dk-card .dk-plant > span:first-child { flex: 1 1 190px; min-width: 0; }
   .dk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; }
   .dk-purse { font-size: 13px; color: var(--muted); } .dk-purse b { color: var(--ink); }
+  .dk-card { --un: 1.1; }
+  .dk-it > .dk-card-out, .dk-it > .dk-can { display: block; width: 100%; height: 100%; position: relative; transform-origin: 50% 100%; pointer-events: none; }
+  .dk-pull { position: absolute; left: 0; right: 0; top: 0; height: calc(92 * var(--u)); border-radius: calc(3.5 * var(--u)); overflow: hidden; background: #eee3c9; box-shadow: 0 2px 4px rgba(0,0,0,.4); }
+  .dk-pull img, .dk-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; } .dk-pull .card-ph, .dk-thumb .card-ph { width: 100%; height: 100%; aspect-ratio: auto; font-size: 9px; padding: 4px; box-sizing: border-box; }
+  .dk-pull .card-ph b { font-size: calc(9 * var(--u)); padding: 1px 3px; } .dk-pull .card-ph small { display: none; }
+  .dk-stand { position: absolute; left: calc(-2 * var(--u)); right: calc(-2 * var(--u)); bottom: 0; height: calc(15 * var(--u)); border-radius: 3px; background: linear-gradient(#6b4526, #4a2f19); box-shadow: 0 2px 3px rgba(0,0,0,.35); display: grid; place-items: center; }
+  .dk-stand i { font: 700 calc(9 * var(--u))/1.2 "Trebuchet MS", sans-serif; padding: 0 calc(5 * var(--u)); border-radius: 2px; background: #e8cd7a; color: #4a3508; white-space: nowrap; }
+  .dk-can .bcan { position: absolute; left: 0; top: calc(3 * var(--u)); transform-origin: 0 0; transform: scale(calc(var(--un) * .7241)); }
+  .dk-can > i { position: absolute; right: calc(-6 * var(--u)); top: calc(-3 * var(--u)); z-index: 2; font: 700 calc(10 * var(--u))/1 "Trebuchet MS", sans-serif; padding: calc(2 * var(--u)) calc(4 * var(--u)); border-radius: 9px; background: #2b2118; color: #ffd54a; }
+  .dk-it.drag > .dk-card-out, .dk-it.drag > .dk-can { filter: drop-shadow(0 9px 6px rgba(0,0,0,.35)); }
+  .dk-thumb { display: block; width: 74px; height: 103px; border-radius: 4px; overflow: hidden; background: #eee3c9; box-shadow: 0 2px 4px rgba(0,0,0,.25); }
+  .dk-cantile { display: block; padding: 6px 0 2px; }
+  .dk-tile > small { font-size: 12px; color: var(--muted); }
+  .dk-scroll { max-height: 470px; overflow-y: auto; padding: 2px; }
+  @media (max-width: 700px) { .dk-card { --un: .72; } }
   .dk-shelf { margin: 18px 2px 0; font-family: Georgia, serif; font-size: 16px; } .dk-shelf + .dk-shop { margin-top: 8px; }
   .dk-shop { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 12px; }
   .dk-tile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 8px 10px; border-radius: 6px; background: #fff8e1; color: var(--ink); text-align: center; }
@@ -3156,10 +3171,10 @@
 
   const KEY = "employee-appreciation-zone-v1";
   // Must match SCRIPT_VERSION in worker/src/server.js. If it doesn't, admins see a warning to redeploy.
-  const SCRIPT_VERSION = "2026-12-21-prices";
+  const SCRIPT_VERSION = "2026-12-22-showoff";
   // every game the admin can turn on and off (defined up here: the saved board is read before the rest of the page runs)
   var ALL_GAMES = ["catcher", "word", "dive", "typing", "mines", "snake", "whack", "dodger", "chess", "bs", "race", "ttt", "c4", "rps"];
-  const PAGE_BUILD = "20261222-035715"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
+  const PAGE_BUILD = "20261222-145442"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
 
   // ===== Shared update logic (identical copy in index.html and worker/src/server.js) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -3320,6 +3335,17 @@
   function deskNow(s, k) { // an item at today's price
     var d = deskItem(k), P = s && s.settings && s.settings.deskPrices, p = d && cleanDeskPrices(P)[k];
     return d ? Object.assign({}, d, p || {}) : null;
+  }
+  // 🎴🍺 Your own pulls and beers can go on your desk too, for free: "card:<pull id>" or "beer:<beer key>" in a desk's `at`.
+  var DESK_SHOW_MAX = 20; // cards and beers out at once
+  function deskShow(s, id, item) { // may this person show this off? Only cards they pulled and beers on their own Beer Wall
+    var k = String(item), v = k.slice(5), w = s && s.settings && s.settings.beerWall && s.settings.beerWall[id];
+    if (k.indexOf("card:") === 0) return ((s && s.pulls) || []).some(function (p) { return p.id === v && p.emp === id; });
+    if (k.indexOf("beer:") === 0) return !!w && Number(w[v]) > 0 && BEERS.some(function (b) { return b[0] === v; });
+    return false;
+  }
+  function deskShown(s, id) { // the cards and beers on this desk (ones they no longer have don't count)
+    return Object.keys(deskOf(s, id).at).filter(function (k) { return deskShow(s, id, k); });
   }
   function cleanDeskPrices(P) {
     var out = {};
@@ -3736,13 +3762,15 @@
         s.settings.deskPrices = cleanDeskPrices(op.prices);
         break;
       case "deskMove": { // 🖥️ move something on your own desk, or put it away in the drawer (op.away)
-        var mi = deskItem(op.item), guest = op.item === "stapler" || op.item === "plant", mD; // the stapler and plant only visit
+        var mi = deskItem(op.item), guest = op.item === "stapler" || op.item === "plant", mD, mS; // the stapler and plant only visit
         e = find(String(op.id));
-        if (!e || !(mi || guest)) break;
-        mD = deskOf(s, e.id);
-        if (mi && !mD.own[op.item]) break;
-        if (op.away) { if (mi) delete mD.at[op.item]; }
-        else mD.at[op.item] = [Math.min(1000, Math.round(num(op.x))), Math.min(100, Math.round(num(op.y)))];
+        if (!e) break;
+        mD = deskOf(s, e.id); mS = deskShown(s, e.id);
+        mD.at = Object.assign({}, mD.at);
+        Object.keys(mD.at).forEach(function (k) { if (/^(card|beer):/.test(k) && mS.indexOf(k) < 0) delete mD.at[k]; }); // cards that were removed since
+        if (mi ? !mD.own[op.item] : !guest && !deskShow(s, e.id, op.item)) break;
+        if (op.away) { if (!guest) delete mD.at[op.item]; }
+        else if (mi || guest || mS.indexOf(op.item) >= 0 || mS.length < DESK_SHOW_MAX) mD.at[op.item] = [Math.min(1000, Math.round(num(op.x))), Math.min(100, Math.round(num(op.y)))];
         (s.settings.desks = s.settings.desks || {})[e.id] = mD;
         break;
       }
@@ -11166,7 +11194,7 @@
     ${["Re: Re: Re: Re: Re: lunch?", "Per my last email", "Quick question (it isn't)", "Mandatory Fun: RSVP", "Who took my yogurt"].map((t, i) => `<text x="46" y="${32.5 + i * 8.6}" font-family="Trebuchet MS,sans-serif" font-size="6" ${i < 2 ? 'font-weight="bold"' : ""} fill="#2b2118">${t}</text>`).join("")}
     <g transform="rotate(4 150 80)"><rect x="140" y="70" width="25" height="24" fill="#ffe873"/><path d="M144 77 h16 M144 82 h14 M144 87 h9" stroke="#8a7a2a" stroke-width="1.3"/></g><path d="M86 90 h18 l3 16 h-24 Z" fill="#3b4048"/><rect x="66" y="104" width="58" height="5" rx="2.5" fill="#2b2f36"/>
     <path d="M42 116 H140 L146 130 H36 Z" fill="#e4e1da" stroke="#bdb8ac"/><path d="M46 120 H137 M44 124.5 H139" stroke="#bdb8ac" stroke-width="2.2" stroke-dasharray="6 2"/><ellipse cx="164" cy="123" rx="9" ry="6" fill="#e4e1da" stroke="#bdb8ac"/></svg>`;
-  let deskShop = false, deskSay = null, deskDrag = null, deskKeyT = null, deskHtml = "";
+  let deskShop = false, deskCase = false, deskSay = null, deskDrag = null, deskKeyT = null, deskHtml = "";
   const deskSVG = (k, d) => `<svg viewBox="0 0 ${DESK_ART[k][0]} ${DESK_ART[k][1]}" aria-hidden="true">${typeof DESK_ART[k][2] === "function" ? DESK_ART[k][2](d) : DESK_ART[k][2]}</svg>`;
   const deskSize = (k) => DESK_ART[k] || DESK_GUESTS[k];
   const deskPrice = (it) => !it.cost ? "Free" : it.cur === "plat" ? `${it.cost} ${PSTAR}` : `${it.cost} ⭐`;
@@ -11175,8 +11203,30 @@
   const deskSpent = (id) => { const D = deskOf(state, id); return D.gold + D.plat * RW().trade; }; // stars spent here still count as lifetime points
   const hasStapler = (id) => { const S = state.settings.stapler; return !!(API_URL && staplerOn(state) && S && S.holder === id); };
   const hasPlant = (id) => { const P = state.settings.plant; return !!(P && P.by === id); };
+  // 🎴🍺 Your own pulls (on a little stand) and beers. k is "card:<pull id>" or "beer:<key>".
+  const deskPull = (k) => k.startsWith("card:") ? state.pulls.find(p => p.id === k.slice(5)) : null;
+  const deskBeer = (k) => k.startsWith("beer:") ? beerOf(k.slice(5)) : null;
+  const pullTitle = (p) => p.name + (p.edition === "1st" ? " (1st Edition)" : "");
+  function deskShowHTML(k, id) {
+    const p = deskPull(k), b = deskBeer(k), n = b && Number(((state.settings.beerWall || {})[id] || {})[b[0]]) || 0;
+    return p ? `<span class="dk-card-out"><span class="dk-pull">${cardPic(p.imageLarge || p.image, p.name)}</span><span class="dk-stand"><i>${p.virtual ? "Virtual" : usd(p.price) || (p.edition === "1st" ? "1st Ed." : "Priceless")}</i></span></span>`
+      : `<span class="dk-can">${canHTML(b)}${n > 1 ? `<i>×${n}</i>` : ""}</span>`;
+  }
+  const deskShowName = (k) => { const p = deskPull(k), b = deskBeer(k); return p ? `${pullTitle(p)}, ${p.setName || (p.game === "mtg" ? "Magic" : "Pokémon")}` : b ? b[1] : ""; };
+  function deskShowLines(k, id) {
+    const p = deskPull(k), b = deskBeer(k), who = id === me.id ? "you" : (byId(id) || { name: "someone" }).name.split(/\s+/)[0];
+    if (b) return [b[5], `${BEER_TIER[b[2]]}. Sealed, for display purposes. Allegedly.`, "Warm since the day it was poured.", "HR has asked that this be described as “decor.”"];
+    const lines = [`${[p.rarity, p.virtual ? "from a digital pack" : usd(p.price)].filter(Boolean).join(" · ") || "Rarity unknown"}. Please don't breathe on it.`, `Pulled by ${who} on ${fmt(p.t).split(" ").slice(0, 2).join(" ")}. ${who === "you" ? "You mention" : "It gets mentioned"} it daily.`, "Mint condition. Nobody is allowed to check."];
+    return p.price >= 20 ? [...lines, "Worth more than the desk it's sitting on."] : lines;
+  }
+  function deskRoom() { // the emptiest stretch of desk for something new
+    const used = [...document.querySelectorAll("#pfDesk .dk-scene .dk-it:not(.dk-wall)")].map(el => Number(el.style.getPropertyValue("--x")) * 1000).concat(430, 500, 570); // (and not in front of the monitor)
+    let best = 30, far = -1;
+    for (let x = 30; x <= 970; x += 47) { const d = Math.min(...used.map(u => Math.abs(u - x)), 2000); if (d > far) { far = d; best = x; } }
+    return best;
+  }
   function deskThing(k, at, label, svg, mine) {
-    const z = deskSize(k), wall = !!(deskItem(k) || {}).wall, x = Math.min(1000, Math.max(0, Number(at && at[0]) || 0)), y = Math.min(100, Math.max(0, Number(at && at[1]) || 0));
+    const z = k.startsWith("card:") ? [66, 104] : k.startsWith("beer:") ? [42, 74] : deskSize(k), wall = !!(deskItem(k) || {}).wall, x = Math.min(1000, Math.max(0, Number(at && at[0]) || 0)), y = Math.min(100, Math.max(0, Number(at && at[1]) || 0));
     return `<button type="button" class="dk-it${wall ? " dk-wall" : ""}" data-dk="${k}" style="--w:${z[0]};--h:${z[1]};--x:${x / 1000};--y:${y};z-index:${wall ? 1 : 10 + Math.round(y)}" title="${esc(label)}" aria-label="${esc(label)}${mine ? ". Use the arrow keys to move it" : ""}">${svg}</button>`;
   }
   function renderDesk(e, other) {
@@ -11189,9 +11239,11 @@
     const things = keys.filter(k => D.own[k] && Array.isArray(D.at[k])).map(k => deskThing(k, D.at[k], deskLabel(k, stats), deskSVG(k, stats), mine));
     if (plant) things.push(deskThing("plant", D.at.plant || DESK_GUESTS.plant.slice(2), P.name, plantSVG(plantMood(P, now), Number(P.n) || 0), mine));
     if (stap && !locked && !swiped) things.push(deskThing("stapler", D.at.stapler || DESK_GUESTS.stapler.slice(2), "The red stapler", STAPLER_SVG, mine));
+    const shown = deskShown(state, e.id);
+    shown.forEach(k => things.push(deskThing(k, D.at[k], deskShowName(k), deskShowHTML(k, e.id), mine)));
     const say = deskSay && deskSay.id === e.id ? deskSay.text
-      : mine ? (n ? "Drag things to move them. Tap them to see what they have to say." : "It's a little bare. Open the catalog and spend some stars on yourself.")
-      : n ? `Tap ${first}'s things. They won't know.` : `${first} hasn't decorated yet. Very minimalist, or halfway out the door.`;
+      : mine ? (things.length ? "Drag things to move them. Tap them to see what they have to say." : "It's a little bare. Open the catalog and spend some stars on yourself.")
+      : things.length ? `Tap ${first}'s things. They won't know.` : `${first} hasn't decorated yet. Very minimalist, or halfway out the door.`;
     let plantRow = "";
     if (plant) {
       const dead = plantDead(P, now), wait = PLANT_GAP_H * 36e5 - (now - (Number((P.last || {})[me.id]) || 0));
@@ -11199,7 +11251,9 @@
         : wait > 0 ? `<button type="button" class="btn ghost" disabled>💧 You watered it today</button>` : `<button type="button" class="btn" data-dkplant="water">💧 ${mine ? "Water it" : "Water it and take it home"}</button>`}</div>`;
     }
     const shop = !mine || !byId(me.id) ? "" : `<div class="dk-bar"><button type="button" class="btn" data-dkact="shop" aria-expanded="${deskShop}">🛒 ${deskShop ? "Close the catalog" : "Office supply catalog"}</button>
+        <button type="button" class="btn ghost" data-dkact="case" aria-expanded="${deskCase}">🎴 ${deskCase ? "Done showing off" : "Show off cards & beers"}</button>
         <span class="dk-purse">You have <b>${e.gold}</b> ⭐ and <b>${e.plat}</b> ${PSTAR}</span></div>
+      ${deskCase ? deskCaseHTML(e, shown) : ""}
       ${deskShop ? DESK_SHELVES.map(([set, title]) => `<h4 class="dk-shelf">${title}</h4><div class="dk-shop">${keys.filter(k => (DESK_ITEMS[k].set || "") === set).map(k => {
         const it = deskNow(state, k), own = !!D.own[k], out = own && Array.isArray(D.at[k]), short = it.cost - e[it.cur];
         const btn = own ? `<button type="button" class="btn ghost" data-dkact="${out ? "away" : "out"}" data-k="${k}">${out ? "🗄️ Put away" : "🖥️ Put it out"}</button>`
@@ -11212,19 +11266,35 @@
         <div class="dk-say" aria-live="polite">${esc(say)}</div>${staplerTag(e)}${plantRow}${shop}</div>`;
     if (html === deskHtml) return;
     const f = box.contains(document.activeElement) ? document.activeElement : null, sel = f && (f.dataset.dk ? `[data-dk="${f.dataset.dk}"]` : f.dataset.k ? `[data-k="${f.dataset.k}"]` : f.dataset.dkact ? `[data-dkact="${f.dataset.dkact}"]` : "");
+    const kept = [...box.querySelectorAll("[data-keep]")].map(x => [x.dataset.keep, x.scrollTop]);
     box.innerHTML = deskHtml = html;
+    kept.forEach(([k, t]) => { const x = box.querySelector(`[data-keep="${k}"]`); if (x) x.scrollTop = t; });
     if (sel) { const again = box.querySelector(sel); if (again) again.focus({ preventScroll: true }); } // keep your place after a redraw
+  }
+  function deskCaseHTML(e, shown) { // 🎴🍺 everything you could put out: free, since you already earned it
+    const pulls = state.pulls.filter(p => p.emp === e.id).sort((a, b) => b.price - a.price || b.t - a.t), wall = (state.settings.beerWall || {})[e.id] || {};
+    const beers = beerList().filter(b => Number(wall[b[0]]) > 0).sort((a, b) => b[2] - a[2]), full = shown.length >= DESK_SHOW_MAX;
+    const btn = (k, name) => { const out = shown.includes(k); return `<button type="button" class="btn ${out ? "ghost" : ""}" data-dkact="${out ? "hide" : "show"}" data-k="${esc(k)}" ${!out && full ? "disabled" : ""} aria-label="${out ? "Put away" : "Put out"} ${esc(name)}">${out ? "🗄️ Put away" : "🖥️ Put it out"}</button>`; };
+    const tile = (k, pic, name, sub) => `<div class="dk-tile${shown.includes(k) ? " own" : ""}">${pic}<b title="${esc(name)}">${esc(name)}</b><small>${sub}</small>${btn(k, name)}</div>`;
+    return `<div class="note" style="margin:12px 2px 0">Free, because you already earned them. ${shown.length} of ${DESK_SHOW_MAX} out.${full ? " The desk is at its weight limit: put something away first." : ""}</div>
+      <h4 class="dk-shelf">🎴 Your Magic & Pokémon pulls</h4>${pulls.length ? `<div class="dk-shop dk-scroll" data-keep="cards">${pulls.map(p => tile("card:" + p.id, `<span class="dk-thumb">${cardPic(p.image || p.imageLarge, p.name)}</span>`, pullTitle(p),
+        `${p.game === "mtg" ? "Magic" : "Pokémon"} · ${p.virtual ? "virtual" : usd(p.price) || "no price"}`)).join("")}</div>`
+        : `<div class="note" style="margin:6px 2px 0">No pulls yet. <a href="#" data-goto="pulls">Log one</a> or open a pack.</div>`}
+      <h4 class="dk-shelf">🍺 Your beers</h4>${beers.length ? `<div class="dk-shop dk-scroll" data-keep="beers">${beers.map(b => tile("beer:" + b[0], `<span class="dk-cantile">${canHTML(b)}</span>`, b[1], `${BEER_TIER[b[2]]}${wall[b[0]] > 1 ? ` · ×${wall[b[0]]}` : ""}`)).join("")}</div>`
+        : `<div class="note" style="margin:6px 2px 0">No beers yet. Redeem a ${esc(RW().gold.name)} and spin the Beer Roulette.</div>`}`;
   }
   function redrawDesk() { if (me && $("#panel-profile").classList.contains("active")) renderDesk(byId(pfView || me.id), !!pfView); }
   function deskSpeak(k, el) {
     const id = pfView || me.id, P = state.settings.plant;
-    const lines = DESK_ART[k] ? deskLines(k, id) : k === "stapler" ? ["I believe you have my stapler.", "Red. Loud. Highly stealable.", "It has seen things. Mostly paper."]
+    const show = /^(card|beer):/.test(k);
+    if (show && !deskPull(k) && !deskBeer(k)) return;
+    const lines = show ? deskShowLines(k, id) : DESK_ART[k] ? deskLines(k, id) : k === "stapler" ? ["I believe you have my stapler.", "Red. Loud. Highly stealable.", "It has seen things. Mostly paper."]
       : plantDead(P, Date.now()) ? [`${P.name} has left the company.`, "This is a crime scene."] : [`${P.name} is photosynthesizing. That makes one of you working.`, "It lives with whoever watered it last.", `${P.name} prefers this desk. Don't tell the others.`];
-    const name = DESK_ITEMS[k] ? DESK_ITEMS[k].name : k === "stapler" ? "The red stapler" : P.name;
+    const name = show ? deskShowName(k) : DESK_ITEMS[k] ? DESK_ITEMS[k].name : k === "stapler" ? "The red stapler" : P.name;
     const left = lines.filter(t => !deskSay || !deskSay.text.endsWith(t));
     deskSay = { id, text: `${name}: ${pick(left)}` };
     const say = $("#pfDesk .dk-say"); if (say) say.textContent = deskSay.text; // (just the words, so the wiggle isn't cut off)
-    const svg = el.querySelector("svg"), nod = el.querySelector(".dk-nod");
+    const svg = el.firstElementChild, nod = el.querySelector(".dk-nod");
     if (!reducedMotion()) (nod || svg).animate(nod ? [0, 14, -10, 11, -7, 5, -2, 0].map(d => ({ transform: `rotate(${d}deg)` })) : [0, -7, 6, -4, 2, 0].map(d => ({ transform: `rotate(${d}deg)` })), { duration: nod ? 1300 : 480, easing: "ease-out" });
   }
   // where a dragged thing sits, from its top-left corner in pixels (the reverse of the CSS)
@@ -11276,6 +11346,13 @@
     if (thing) { if (!deskSkipClick) deskSpeak(thing.dataset.dk, thing); return; }
     if (!b) return;
     const act = b.dataset.dkact, k = b.dataset.k, it = deskNow(state, k), e = byId(me.id);
+    if (act === "case") { deskCase = !deskCase; redrawDesk(); return; }
+    if (act === "hide" && e) { commit({ op: "deskMove", id: me.id, item: k, away: true }); return; }
+    if (act === "show" && e) {
+      deskSay = { id: me.id, text: `${deskShowName(k)}: ${deskShowLines(k, me.id)[0]}` };
+      commit({ op: "deskMove", id: me.id, item: k, x: deskRoom(), y: k.startsWith("card:") ? 45 : 90 });
+      return;
+    }
     if (act === "shop") { deskShop = !deskShop; redrawDesk(); return; }
     if (!it || !e) return;
     if (act === "buy") {
