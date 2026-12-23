@@ -19,7 +19,7 @@ const SECRET_KEYS = ["ADMIN_PASSCODE", "WORD_SECRET"];
 // Most of the cache can be forgotten when Cloudflare puts this server to sleep (a few idle seconds), but these can't:
 // game-round tickets (a round can take minutes with nothing sent), login lockouts, and the daily Suggestion Box limit.
 // They're also written to the cache table, so they survive a nap.
-const DURABLE_CACHE = /^(run_|fail_|inbox_)/;
+const DURABLE_CACHE = /^(run_|fail_|inbox_|pong_)/;
 // Each board tab's table. Feed and Traffic are re-sorted when read, so their saved order doesn't matter.
 const TABLES = { Employees: "employees", Matches: "matches", Feed: "feed", Pulls: "pulls", MtgGames: "mtg_games", Games: "games",
   Settings: "settings", Chat: "chat", Scores: "scores", Traffic: "traffic", Inbox: "inbox" };
@@ -324,11 +324,42 @@ export class Zone {
       this.presenceChanged();
       return;
     }
+    if (m.t === "pp") { this.pingPong(ws, a, m); return; }
     if (m.t === "req") {
       const out = this.run(m.body, { ws, token: a.token });
       ws.send('{"t":"res","id":' + JSON.stringify(m.id) + ',"data":' + out + "}");
       if (m.body && m.body.type === "logout") { a.who = ""; a.token = ""; ws.serializeAttachment(a); this.presenceChanged(); }
     }
+  }
+  // 🏓 Online ping pong: pass one player's hit straight to the other. No database work and no answer, so a whole game is
+  // ~100 tiny messages. Only a miss does anything here: the rules in server.js score it, and both players hear the result.
+  pingPong(ws, a, m) {
+    if (!a.who) return;
+    const id = String(m.g || "").slice(0, 20), num = (v, lo, hi) => Math.max(lo, Math.min(hi, Number(v) || 0));
+    this.pongs = this.pongs || new Map(); // game id -> its two players
+    let pl = this.pongs.get(id);
+    if (!pl) {
+      const g = this.code.loadGames_(true).find(x => x.id === id);
+      if (!g || g.type !== "pp" || g.status !== "active") return;
+      if (this.pongs.size > 100) this.pongs.clear();
+      this.pongs.set(id, pl = g.players);
+    }
+    const i = pl.indexOf(a.who); if (i < 0) return;
+    const them = this.sockets().filter(s => s.a.who === pl[1 - i]);
+    if (m.k === "miss") {
+      let r; try { r = JSON.parse(this.run({ type: "games", cmd: "point", id, n: num(m.n, 0, 99) }, { ws, token: a.token })); } catch (e) { return; }
+      const done = !!(r.game && r.game.status === "done"), score = r.score || (r.game && r.game.state.score);
+      if (r.error || r.late || !score) return;
+      if (done) this.pongs.delete(id);
+      const out = { t: "pp", g: id, k: "score", s: score, by: i, done, x0: num(m.x0, -2, 2) };
+      send(ws, out); them.forEach(s => send(s.ws, out));
+      return;
+    }
+    if (!["hi", "yo", "bye", "over", "hit"].includes(m.k)) return;
+    const out = { t: "pp", g: id, k: m.k, n: num(m.n, 0, 99) };
+    if (m.k === "hit") Object.assign(out, { r: num(m.r, 0, 999), x0: num(m.x0, -1.5, 1.5), x1: num(m.x1, -1, 1), c: num(m.c, -.5, .5), T: num(m.T, 400, 1500), s: m.s ? 1 : 0 });
+    if (m.k === "over") this.pongs.delete(id);
+    them.forEach(s => send(s.ws, out));
   }
   webSocketClose(ws, code) { this.gone(ws); try { ws.close(code === 1005 ? 1000 : code, "bye"); } catch (e) {} }
   webSocketError(ws) { this.gone(ws); }
