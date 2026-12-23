@@ -42,7 +42,7 @@ export function makeServer(G) {
   };
 
   // Bump this together with SCRIPT_VERSION in index.html. The page warns admins when they don't match.
-  var SCRIPT_VERSION = "2026-12-22-reviewdates";
+  var SCRIPT_VERSION = "2026-12-23-mines";
 
   var SESSION_DAYS = 30;
   var CACHE_SECONDS = 21600; // how long short-lived values like a cached account last (6 hours)
@@ -1195,19 +1195,34 @@ export function makeServer(G) {
     v = String(v == null ? "" : v).toLowerCase();
     return v === "stamp" ? "stamp" : v === "lanyard" || v === "true" || v === "yes" ? "lanyard" : "";
   }
-  var MINES = { cols: 12, rows: 12, n: 24 };
-  function minesLayout(seed, first) {
+  // Pick a size and a difficulty. x = how much a win is worth next to the standard board (medium, normal = 1, the only one there used to be),
+  // set from how many clicks each board takes, plus extra for the harder ones.
+  var MINE_SIZES = { s: { name: "Small", cols: 9, rows: 9 }, m: { name: "Medium", cols: 12, rows: 12 },
+    l: { name: "Large", cols: 16, rows: 16 }, h: { name: "Huge", cols: 30, rows: 16 } };
+  var MINE_LEVELS = { e: { name: "Easy" }, n: { name: "Normal" }, h: { name: "Hard" }, x: { name: "Nightmare" } };
+  var MINE_BOARDS = { // [mines, x]
+    s: { e: [10, 0.2], n: [14, 0.35], h: [17, 0.6], x: [19, 0.9] },
+    m: { e: [18, 0.65], n: [24, 1], h: [30, 1.6], x: [33, 2.2] },
+    l: { e: [31, 1.1], n: [43, 1.8], h: [53, 3], x: [59, 4.2] },
+    h: { e: [59, 2], n: [80, 3.5], h: [99, 5.5], x: [110, 8] }
+  };
+  function minesBoard(size, level) { // anything unknown (or an older page that doesn't send one) is the standard board
+    var z = Object.prototype.hasOwnProperty.call(MINE_SIZES, size) ? size : "m", v = Object.prototype.hasOwnProperty.call(MINE_LEVELS, level) ? level : "n";
+    var b = MINE_BOARDS[z][v];
+    return { size: z, level: v, cols: MINE_SIZES[z].cols, rows: MINE_SIZES[z].rows, n: b[0], x: b[1], name: MINE_SIZES[z].name + " " + MINE_LEVELS[v].name };
+  }
+  function minesLayout(seed, first, board) {
     var a = seed >>> 0, rnd = function () { // mulberry32
       a = (a + 0x6D2B79F5) >>> 0; var t = a;
       t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
-    var C = MINES.cols, R = MINES.rows, fr = Math.floor(first / C), fc = first % C, spots = [], mine = [];
+    var C = board.cols, R = board.rows, fr = Math.floor(first / C), fc = first % C, spots = [], mine = [];
     for (var i = 0; i < C * R; i++) {
       mine.push(false);
       if (Math.abs(Math.floor(i / C) - fr) > 1 || Math.abs(i % C - fc) > 1) spots.push(i);
     }
-    for (var k = 0; k < MINES.n; k++) {
+    for (var k = 0; k < board.n; k++) {
       var j = k + Math.floor(rnd() * (spots.length - k)), x = spots[j];
       spots[j] = spots[k]; spots[k] = x; mine[x] = true;
     }
@@ -1268,12 +1283,15 @@ export function makeServer(G) {
     if (cmd === "start") {
       var run = { who: me.who, game: game, t0: Date.now() };
       if (game === "typing") run.p = Math.floor(Math.random() * TYPING_TEXTS.length);
-      if (game === "mines") run.seed = Math.floor(Math.random() * 2147483647);
+      if (game === "mines") {
+        var picked = minesBoard(String(body.size), String(body.level));
+        run.seed = Math.floor(Math.random() * 2147483647); run.size = picked.size; run.level = picked.level;
+      }
       var id = Utilities.getUuid().replace(/-/g, "");
       cache.put("run_" + id, JSON.stringify(run), 21600); // 6 hours (the most the cache keeps anything), so a long Beer Catcher run still counts
       out.run = id;
       if (game === "typing") out.text = TYPING_TEXTS[run.p];
-      if (game === "mines") out.seed = run.seed;
+      if (game === "mines") { out.seed = run.seed; out.size = run.size; out.level = run.level; }
       return out;
     }
     if (cmd !== "finish") return { error: "bad request" };
@@ -1294,15 +1312,16 @@ export function makeServer(G) {
       detail = { sec: Math.round(Math.min(sec, Number(body.sec) || sec)) };
     } else if (game === "mines") {
       // Rebuild the board from the seed and the first click: every safe square must be open, and no mine.
-      var first = Math.floor(Number(body.first)), open = String(body.open || ""), N = MINES.cols * MINES.rows;
+      var first = Math.floor(Number(body.first)), open = String(body.open || ""), board = minesBoard(r.size, r.level), N = board.cols * board.rows;
       if (!(first >= 0 && first < N) || open.length !== N || !/^[01]+$/.test(open)) return { error: "That board doesn't add up, so it wasn't recorded." };
-      var mine = minesLayout(r.seed, first);
+      var mine = minesLayout(r.seed, first, board);
       for (var q = 0; q < N; q++) if (mine[q] === (open.charAt(q) === "1")) return { error: "That board doesn't add up, so it wasn't recorded." };
       var mms = Number(body.ms) || serverMs;
       if (mms > serverMs + 1000) mms = serverMs; // the page's clock (it starts on the first click) can't beat the server's
-      if (mms < 4000) return { error: "Under 4 seconds? Not on this board. 🤖" };
-      score = Math.round(36000000 / mms); // faster = more points (60 seconds = 600)
-      detail = { ms: Math.round(mms) };
+      var least = board.size === "s" ? 2 : 4; // seconds
+      if (mms < least * 1000) return { error: "Under " + least + " seconds? Not on this board. 🤖" };
+      score = Math.max(1, Math.round(36000000 / mms * board.x)); // faster = more points (60 seconds = 600), times what the board is worth
+      detail = { ms: Math.round(mms), size: board.size, level: board.level };
     } else { // typing
       var text = TYPING_TEXTS[r.p], typed = String(body.typed || "").slice(0, text.length + 20);
       if (typed.length < text.length) return { error: "Finish the whole passage to get a score." };
@@ -1345,6 +1364,10 @@ export function makeServer(G) {
   // 🕹️ Weekly arcade champs: the first visit of a new week gives last week's winner of each solo game a gold star.
   var SOLO_NAMES = { catcher: "Beer Catcher", typing: "Typing Race", word: "Daily Word", mines: "Minesweeper",
     snake: "Stapler Snake", whack: "Whack-a-Meeting", dodger: "Reply-All Dodger", dive: "Deep Dive" };
+  function minesChamp_(c) { // "812 points: Large Hard in 93.4 seconds"
+    var d = c.d || {}, ms = d.ms || 36000000 / c.score;
+    return c.score + " points: " + minesBoard(d.size, d.level).name + " in " + Math.round(ms / 100) / 10 + " seconds";
+  }
   function weeklyChamps_() {
     var week = weekStart_(dayKey_(Date.now()));
     var cur = loadState_(true).settings.champs;
@@ -1364,13 +1387,17 @@ export function makeServer(G) {
         rows.filter(function (x) { return x.game === g; }).forEach(function (x) {
           var b = by[x.emp];
           if (g === "word" || g === "dive") { b = by[x.emp] = b || { emp: x.emp, score: 0, t: x.t }; b.score += x.score; } // the week's points add up
-          else if (!b || x.score > b.score) by[x.emp] = { emp: x.emp, score: x.score, t: x.t };      // best single run
+          else if (!b || x.score > b.score) by[x.emp] = { emp: x.emp, score: x.score, t: x.t, d: x.d };      // best single run
         });
         var top = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.score - a.score || a.t - b.t; })[0];
-        if (top && top.score > 0) list.push({ game: g, emp: top.emp, score: top.score });
+        if (top && top.score > 0) {
+          var won = { game: g, emp: top.emp, score: top.score };
+          if (g === "mines") won.d = top.d; // which board, and the time
+          list.push(won);
+        }
       });
       list.forEach(function (c) {
-        var e = alive[c.emp], what = SOLO_NAMES[c.game] + " champ of the week (" + (c.game === "mines" ? Math.round(360000 / c.score) / 10 + " seconds" : c.score + (c.game === "typing" ? " WPM" : " points")) + ")";
+        var e = alive[c.emp], what = SOLO_NAMES[c.game] + " champ of the week (" + (c.game === "mines" ? minesChamp_(c) : c.score + (c.game === "typing" ? " WPM" : " points")) + ")";
         if (!gameStar_(s, e.id)) { // over the game star limit: the title, but no star
           c.capped = true;
           s.feed.unshift({ t: Date.now(), by: "The Arcade", msg: "🕹️ " + e.name + " is " + what + "! No star this time: they've hit the game star limit (" + capNote_(s) + ")." });
@@ -1435,7 +1462,7 @@ export function makeServer(G) {
       var r = rows.filter(function (x) { return x.game === g; }), mine = r.filter(function (x) { return x.emp === who; });
       var best = function (l) { return l.reduce(function (m, x) { return Math.max(m, x.score); }, 0); };
       out[g] = { today: top(r.filter(function (x) { return x.day === today; })), week: top(r.filter(function (x) { return x.day >= week; })), all: top(r),
-        mine: { best: best(mine), today: best(mine.filter(function (x) { return x.day === today; })), played: mine.length > 0 } };
+        mine: { top: g === "mines" ? top(mine)[0] || null : undefined, best: best(mine), today: best(mine.filter(function (x) { return x.day === today; })), played: mine.length > 0 } };
     });
 
     // Daily Word: today ranks by guesses then speed; the week and all time add up points (6 for one guess … 1 for six).
