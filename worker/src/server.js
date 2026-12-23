@@ -42,7 +42,7 @@ export function makeServer(G) {
   };
 
   // Bump this together with SCRIPT_VERSION in index.html. The page warns admins when they don't match.
-  var SCRIPT_VERSION = "2026-12-22-showoff";
+  var SCRIPT_VERSION = "2026-12-22-reviewdates";
 
   var SESSION_DAYS = 30;
   var CACHE_SECONDS = 21600; // how long short-lived values like a cached account last (6 hours)
@@ -103,6 +103,7 @@ export function makeServer(G) {
         case "hi5": return json_(hi5_(me, body));
         case "inbox": return json_(inbox_(me, body));
         case "achv": return json_(achv_(me, body));
+        case "year": return json_(year_(me, body));
         case "hot": return json_(hot_(me, body));
       }
       return json_({ error: "bad request" });
@@ -138,6 +139,7 @@ export function makeServer(G) {
       if (action.op === "plantWater" || action.op === "plantNew") { action.t = Date.now(); action.who = me.who; } // 🪴 your own watering can
       if (action.op === "staplerSteal" || action.op === "staplerLock") { action.t = Date.now(); action.who = me.who; action.day = dayKey_(Date.now()); }
       if (action.op === "deskBuy" || action.op === "deskMove") { action.t = Date.now(); action.id = me.who; } // 🖥️ your own desk only
+      if (action.op === "postNews") { action.t = Date.now(); action.nid = "n" + action.t; } // 📣 the server dates each announcement
       if (action.op === "staplerSteal") action.roll = Math.random(); // 🔴 the server decides who gets away with it
       if (action.op === "redeemBeer") action.spin = { id: "bs" + Utilities.getUuid().replace(/-/g, "").slice(0, 10), seed: Math.floor(Math.random() * 4294967296), t: Date.now() };
       if (action.op === "pickRip") action.seed = Math.floor(Math.random() * 4294967296);
@@ -210,7 +212,9 @@ export function makeServer(G) {
       }
       case "setDeskPrices":
         return me.admin ? "" : "Only the admin can change prices.";
-      case "setStaplerOn":
+      case "postNews":
+        return me.admin ? "" : "Only the admin can send announcements. Nice try, though.";
+      case "setStaplerOn": case "setReviewOn": case "setReviewDates":
         return me.admin ? "" : "Only the admin can change site features.";
       case "plantWater": case "plantNew":
         return state.employees.some(function (e) { return e.id === self; }) ? "" : "Log in as yourself to look after the plant.";
@@ -809,18 +813,82 @@ export function makeServer(G) {
     var props = PROPS, key = "achv_" + me.who, list = [];
     try { list = JSON.parse(props.getProperty(key) || "[]"); } catch (e) {}
     if (!Array.isArray(list)) list = [];
+    // One entry per achievement: a badge or egg found again (or popped on two devices) isn't listed twice.
+    // Shout-outs differ by their message, and birthdays come once a year.
+    var sigOf = function (x) {
+      var k = (x.kicker || "") + "|" + x.title;
+      if (x.kicker === "📣 You got a shout-out!") k += "|" + x.detail;
+      if (x.kicker === "🎂 It's your day") k += "|" + new Date(Number(x.t) || 0).getFullYear();
+      return k;
+    };
+    var seen = {}, kept = [];
+    list.slice().reverse().forEach(function (x) { var k = sigOf(x); if (!seen[k]) { seen[k] = 1; kept.push(x); } }); // oldest wins
+    kept.reverse();
+    if (kept.length !== list.length) { list = kept; props.setProperty(key, JSON.stringify(list)); }
     if (body.cmd === "add") {
       var a = body.item || {}, s = function (v, n) { return String(v == null ? "" : v).slice(0, n); };
       var it = { t: Date.now(), title: s(a.title, 80), em: s(a.em, 8), group: s(a.group, 20), kicker: s(a.kicker, 60), detail: s(a.detail, 160) };
       if (!it.title) return { error: "bad request" };
-      var sig = it.kicker + "|" + it.title + "|" + it.detail;
-      // the same pop-up on your phone and your computer is saved once
-      if (!list.some(function (x) { return x.kicker + "|" + x.title + "|" + x.detail === sig && it.t - x.t < 3 * 864e5; })) {
+      var sig = sigOf(it);
+      if (!list.some(function (x) { return sigOf(x) === sig; })) {
         list.unshift(it); list = list.slice(0, ACHV_KEEP);
         props.setProperty(key, JSON.stringify(list));
       }
     }
     return { ok: true, items: list };
+  }
+
+  // ---------- 🎬 Year in Review ----------
+  // Messages are deleted a day after they're read, so the yearly numbers are kept as plain counts: how many, to whom, and
+  // which / emotes. Never the text.
+  var TALLY_EMOTES = ["slap", "coffee", "dance", "cry", "fart", "point", "hug", "chicken", "burp", "chug"];
+  function tallyGet_(who, y) {
+    var t = null;
+    try { t = JSON.parse(PROPS.getProperty("tally_" + who) || "null"); } catch (e) {}
+    return t && t.y === y ? t : { y: y, since: Date.now(), n: 0, em: {}, to: {} };
+  }
+  function tally_(who, to, text, now) {
+    var t = tallyGet_(who, Number(dayKey_(now).slice(0, 4))), m = /^\s*\/([a-z]+)\b/i.exec(String(text || "")), k = m ? m[1].toLowerCase() : "";
+    t.n++; t.to[to] = (t.to[to] || 0) + 1;
+    if (TALLY_EMOTES.indexOf(k) >= 0) t.em[k] = (t.em[k] || 0) + 1;
+    PROPS.setProperty("tally_" + who, JSON.stringify(t));
+  }
+  // One person's private numbers for the year. Only ever sent to the person they're about.
+  function year_(me, body) {
+    if (me.who === "admin") return { error: "Log in as yourself to see your year." };
+    var y = Number(body.y) || 0, now = Date.now(), who = me.who;
+    if (y !== Number(dayKey_(now).slice(0, 4)) && y !== Number(dayKey_(now).slice(0, 4)) - 1) return { error: "bad request" };
+    var inY = function (t) { return t && dayKey_(t).slice(0, 4) === String(y); };
+    var arc = { w: 0, l: 0, d: 0, q: 0, nem: null }, lost = {};
+    loadGames_(true).forEach(function (g) {
+      var i = g.players.indexOf(who);
+      if (g.status !== "done" || i < 0 || !inY(g.updated)) return;
+      if (g.winner === "draw") arc.d++;
+      else if (g.winner === who) arc.w++;
+      else { arc.l++; lost[g.players[1 - i]] = (lost[g.players[1 - i]] || 0) + 1; }
+      if (g.state && g.state.resigned === i) arc.q++;
+    });
+    Object.keys(lost).forEach(function (k) { if (!arc.nem || lost[k] > arc.nem[1]) arc.nem = [k, lost[k]]; });
+    var solo = {};
+    loadScores_().forEach(function (r) { // one row per game per day: that day's best
+      if (r.emp !== who || !inY(r.t)) return;
+      var x = solo[r.game] = solo[r.game] || { n: 0, best: 0 };
+      x.n++; x.best = Math.max(x.best, r.score);
+    });
+    var visits = 0, days = {}, hours = {}, opened = 0;
+    readSheet_("Traffic").forEach(function (r) {
+      var t = Number(r.t) || 0, type = String(r.type);
+      if (!inY(t)) return;
+      if (!opened || t < opened) opened = t;
+      if (String(r.who) !== who || (type !== "visit" && type !== "login")) return;
+      visits++; days[dayKey_(t)] = 1;
+      var h = Number(Utilities.formatDate(new Date(t), TZ, "yyyy-MM-dd HH:mm").slice(11, 13));
+      hours[h] = (hours[h] || 0) + 1;
+    });
+    var hour = null;
+    Object.keys(hours).forEach(function (h) { if (hour === null || hours[h] > hours[hour]) hour = Number(h); });
+    var t = tallyGet_(who, y);
+    return { version: SCRIPT_VERSION, arcade: arc, solo: solo, visits: visits, days: Object.keys(days).length, hour: hour, opened: opened, tally: { n: t.n, em: t.em, to: t.to, since: t.since } };
   }
 
   var HI5_SECONDS = 15;
@@ -1092,6 +1160,7 @@ export function makeServer(G) {
           if (!rxEmoji || m.rx[me.who] === rxEmoji) delete m.rx[me.who]; else m.rx[me.who] = rxEmoji;
         });
         saveChat_(msgs, state.employees);
+        if (cmd === "send") tally_(me.who, other, text, now);
         msgs = liveChat_(msgs);
       } finally {
         HOLDING_LOCK_ = false;
@@ -1110,7 +1179,7 @@ export function makeServer(G) {
   // 💣 Minesweeper (shared with the page): the server hands out a seed; mines are laid out from it after the first click,
   // never under or next to it. The server rebuilds the same board to check that a win really cleared every safe square.
   // 🎮 Every game the admin can turn on and off (shared with the page). Until the admin picks, the three old games stay off.
-  var ALL_GAMES = ["catcher", "word", "dive", "typing", "mines", "snake", "whack", "dodger", "chess", "bs", "race", "ttt", "c4", "rps"];
+  var ALL_GAMES = ["catcher", "word", "dive", "typing", "mines", "snake", "whack", "dodger", "chess", "bs", "race", "ttt", "c4", "rps", "pp"];
   function gamesOffList(s) {
     var off = s && s.settings && s.settings.gamesOff;
     return Array.isArray(off) ? off : ["ttt", "c4", "rps"];
@@ -1779,13 +1848,14 @@ export function makeServer(G) {
       if (String(r.key) === "packsOff") settings.packsOff = String(r.value) === "true";
       if (String(r.key) === "pullsAll") settings.pullsAll = String(r.value) === "true";
       if (String(r.key) === "staplerOff") settings.staplerOff = String(r.value) === "true";
+      if (String(r.key) === "reviewOff") settings.reviewOff = String(r.value) === "true";
       if (String(r.key) === "beerOff") settings.beerOff = String(r.value) === "true";
       if (String(r.key) === "beerNames" && String(r.value) === "real") settings.beerNames = "real";
       if (String(r.key) === "adminStars") settings.adminStars = String(r.value) === "true";
       if (String(r.key) === "promo") { try { settings.promo = cleanPromo(JSON.parse(String(r.value))); } catch (e) {} }
       if (String(r.key) === "gamesOff") { try { var go = JSON.parse(String(r.value)); if (Array.isArray(go)) settings.gamesOff = go; } catch (e) {} }
       if (String(r.key) === "gameCap") { try { settings.gameCap = cleanCap(JSON.parse(String(r.value))); } catch (e) {} }
-      ["months", "champs", "shouts", "eggs", "gameStars", "streaks", "bets", "fixes", "rips", "beerWall", "beerLast", "mice", "plant", "stapler", "desks", "deskPrices"].forEach(function (k) {
+      ["months", "champs", "shouts", "eggs", "gameStars", "streaks", "bets", "fixes", "rips", "beerWall", "beerLast", "mice", "plant", "stapler", "desks", "deskPrices", "news", "reviewDates"].forEach(function (k) {
         if (String(r.key) === k) { try { var v = JSON.parse(String(r.value)); if (v && typeof v === "object") settings[k] = v; } catch (e) {} }
       });
     });
@@ -1830,6 +1900,7 @@ export function makeServer(G) {
       { key: "packsOff", value: s.settings && s.settings.packsOff ? "true" : "false" },
       { key: "pullsAll", value: s.settings && s.settings.pullsAll ? "true" : "false" },
       { key: "staplerOff", value: s.settings && s.settings.staplerOff ? "true" : "false" },
+      { key: "reviewOff", value: s.settings && s.settings.reviewOff ? "true" : "false" },
       { key: "beerOff", value: s.settings && s.settings.beerOff ? "true" : "false" },
       { key: "beerNames", value: s.settings && s.settings.beerNames === "real" ? "real" : "office" },
       { key: "adminStars", value: s.settings && s.settings.adminStars ? "true" : "false" }];
@@ -1837,7 +1908,7 @@ export function makeServer(G) {
     if (s.settings && s.settings.awards) settingRows.push({ key: "awards", value: JSON.stringify(s.settings.awards) });
     if (s.settings && Array.isArray(s.settings.gamesOff)) settingRows.push({ key: "gamesOff", value: JSON.stringify(s.settings.gamesOff) });
     if (s.settings && s.settings.gameCap) settingRows.push({ key: "gameCap", value: JSON.stringify(cleanCap(s.settings.gameCap)) });
-    ["months", "champs", "shouts", "eggs", "gameStars", "streaks", "bets", "fixes", "rips", "beerWall", "beerLast", "mice", "plant", "stapler", "desks", "deskPrices"].forEach(function (k) {
+    ["months", "champs", "shouts", "eggs", "gameStars", "streaks", "bets", "fixes", "rips", "beerWall", "beerLast", "mice", "plant", "stapler", "desks", "deskPrices", "news", "reviewDates"].forEach(function (k) {
       if (s.settings && s.settings[k]) settingRows.push({ key: k, value: JSON.stringify(s.settings[k]) });
     });
     writeSheet_("Settings", settingRows);
@@ -1951,6 +2022,13 @@ export function makeServer(G) {
   // 🔴 Stapler heist: one red stapler lives on someone's card. Anyone can try to swipe it once a day (the server rolls: 70% get away
   // with it); the holder can lock it in a drawer for 2 hours once a day. Whoever holds it longest in a month wins the Milton Award.
   var STAPLER_ODDS = .7, STAPLER_LOCK_H = 2;
+  function cleanReviewDates(d) { // { from: "12-15", to: "01-15" }, or null if either isn't a real day
+    var ok = function (v) {
+      var m = /^(\d\d)-(\d\d)$/.exec(String(v || ""));
+      return m && +m[1] >= 1 && +m[1] <= 12 && +m[2] >= 1 && +m[2] <= [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][+m[1] - 1];
+    };
+    return d && ok(d.from) && ok(d.to) ? { from: String(d.from), to: String(d.to) } : null;
+  }
   function staplerOn(s) { return !(s && s.settings && s.settings.staplerOff); }
   function plantDead(P, t) { return !!(P && (P.dead || t - (Number(P.watered) || 0) >= PLANT_DIES_H * 36e5)); }
   // 🖥️ Desk decorating: everyone has a desk on their profile. Items are bought once with stars and kept for good.
@@ -2431,6 +2509,14 @@ export function makeServer(G) {
       case "setDeskPrices": // 🛒 the admin's prices for the desk catalog (stars already spent stay spent)
         s.settings.deskPrices = cleanDeskPrices(op.prices);
         break;
+      case "postNews": { // 📣 the admin tells everyone what's new; each person sees it pop up once
+        var nTitle = String(op.title || "").trim().slice(0, 80), nBody = String(op.body || "").trim().slice(0, 1200);
+        if (!nBody && !nTitle) break;
+        var nItem = { id: String(op.nid || ("n" + (op.t || Date.now()))), t: Number(op.t) || Date.now(), title: nTitle || "What's new", body: nBody };
+        s.settings.news = [nItem].concat(Array.isArray(s.settings.news) ? s.settings.news : []).slice(0, 10);
+        s.feed.unshift({ t: nItem.t, by: "Management", msg: "📣 What's new: " + nItem.title });
+        break;
+      }
       case "deskMove": { // 🖥️ move something on your own desk, or put it away in the drawer (op.away)
         var mi = deskItem(op.item), guest = op.item === "stapler" || op.item === "plant", mD, mS; // the stapler and plant only visit
         e = find(String(op.id));
@@ -2442,6 +2528,14 @@ export function makeServer(G) {
         if (op.away) { if (!guest) delete mD.at[op.item]; }
         else if (mi || guest || mS.indexOf(op.item) >= 0 || mS.length < DESK_SHOW_MAX) mD.at[op.item] = [Math.min(1000, Math.round(num(op.x))), Math.min(100, Math.round(num(op.y)))];
         (s.settings.desks = s.settings.desks || {})[e.id] = mD;
+        break;
+      }
+      case "setReviewOn": // 🎬 the admin's switch for Year in Review
+        s.settings.reviewOff = op.on === false;
+        break;
+      case "setReviewDates": { // 🎬 when it shows, as month-day; it repeats every year and may run past New Year's
+        var rd = cleanReviewDates(op);
+        if (rd) s.settings.reviewDates = rd;
         break;
       }
       case "setStaplerOn": // 🔴 the admin's switch for the stapler heist
@@ -2697,9 +2791,12 @@ export function makeServer(G) {
           if (n.settings && n.settings.mice && typeof n.settings.mice === "object") s.settings.mice = n.settings.mice;
           if (n.settings && n.settings.deskPrices) s.settings.deskPrices = cleanDeskPrices(n.settings.deskPrices);
           if (n.settings && n.settings.desks && typeof n.settings.desks === "object") s.settings.desks = n.settings.desks;
+          if (n.settings && Array.isArray(n.settings.news)) s.settings.news = n.settings.news.slice(0, 10);
           if (n.settings && n.settings.plant && typeof n.settings.plant === "object") s.settings.plant = n.settings.plant;
           if (n.settings && n.settings.stapler && typeof n.settings.stapler === "object") s.settings.stapler = n.settings.stapler;
           if (n.settings && n.settings.staplerOff === true) s.settings.staplerOff = true;
+          if (n.settings && n.settings.reviewOff === true) s.settings.reviewOff = true;
+          if (n.settings && cleanReviewDates(n.settings.reviewDates)) s.settings.reviewDates = cleanReviewDates(n.settings.reviewDates);
           if (n.settings && n.settings.adminStars === true) s.settings.adminStars = true;
         }
         break;
@@ -2715,7 +2812,7 @@ export function makeServer(G) {
   // =====================================================================
   // 🎮 Arcade: head-to-head games. The server enforces every rule, so the page can't cheat.
   // =====================================================================
-  var GAME_NAMES = { ttt: "Tic-Tac-Toe", c4: "Connect Four", rps: "Rock Paper Scissors", bs: "Battleship", chess: "Chess", race: "Live Typing Race" };
+  var GAME_NAMES = { ttt: "Tic-Tac-Toe", c4: "Connect Four", rps: "Rock Paper Scissors", bs: "Battleship", chess: "Chess", race: "Live Typing Race", pp: "Online Ping Pong" };
   var FLEET = [["Carrier", 5], ["Battleship", 4], ["Cruiser", 3], ["Submarine", 3], ["Destroyer", 2]];
   var MAX_OPEN_GAMES = 8;      // pending + active games per person
   var KEEP_FINISHED = 150;     // finished games kept for rankings
@@ -2759,6 +2856,7 @@ export function makeServer(G) {
     if (type === "c4") return { board: new Array(42).fill(0), turn: 0, last: -1 };
     if (type === "chess") return chessNew();
     if (type === "race") return { p: Math.floor(Math.random() * TYPING_TEXTS.length), ready: [false, false], start: 0, wpm: [0, 0], acc: [0, 0] };
+    if (type === "pp") return { turn: 0, score: [0, 0] };
     if (type === "bs") return { phase: "setup", fleets: [null, null], shots: [[], []], results: [[], []], sunk: [[], []], turn: 0, lastShot: null };
     return { picks: [null, null], score: [0, 0], history: [] }; // rps
   }
@@ -2782,6 +2880,7 @@ export function makeServer(G) {
       c.state.prog = raceProg_(g);
       delete c.state.p;
     }
+    if (c.type === "pp" && c.status === "active") c.state.score = pongScore_(g); // the running score lives in the cache
     if (c.type === "rps" && c.state.picks) {
       var me = c.players.indexOf(viewer);
       c.state.picks = c.state.picks.map(function (p, i) { return i === me ? p : (p ? "hidden" : null); });
@@ -2795,7 +2894,7 @@ export function makeServer(G) {
       var i = g.players.indexOf(who);
       if (g.status === "pending" && g.players[1] === who) invites++;
       if (g.status === "active" && i >= 0) {
-        var mine = g.type === "race" ? (!g.state.start ? !g.state.ready[i] : true)
+        var mine = g.type === "pp" ? true : g.type === "race" ? (!g.state.start ? !g.state.ready[i] : true)
           : g.type === "rps" ? !g.state.picks[i]
           : g.type === "bs" && g.state.phase === "setup" ? !g.state.fleets[i]
           : g.state.turn === i;
@@ -2811,6 +2910,12 @@ export function makeServer(G) {
     var cmd = String(body.cmd || "");
     if (cmd === "list" || cmd === "get") return arcadeReply_(me, loadGames_(true), cmd, body.id);
     if (cmd === "progress") return raceProgress_(me, body); // ⌨️🏁 live typing race: fast, no lock, no Sheet write
+
+    if (cmd === "point") { // 🏓 online ping pong: only the last point of a game goes through the full save below
+      var quick = pongPoint_(me, body);
+      if (quick) return quick;
+      cmd = "move"; body.move = { miss: Number(body.n) };
+    }
 
     var lock = LOCK;
     lock.waitLock(20000); HOLDING_LOCK_ = true;
@@ -2918,6 +3023,7 @@ export function makeServer(G) {
     }
     if (g.type === "bs") return battleshipMove_(g, idx, move);
     if (g.type === "race") return raceMove_(g, idx, move);
+    if (g.type === "pp") return pongMove_(g, idx, move);
     if (g.type === "chess") return chessMove_(g, idx, move);
     // Rock Paper Scissors: both pick in secret, then the round is revealed. First to 3 wins.
     var pick = String(move.pick || "");
@@ -2982,7 +3088,8 @@ export function makeServer(G) {
     } else {
       var w = name(g.winner), l = g.winner === g.players[0] ? b : a;
       var how = g.state.resigned != null ? " after " + l + " resigned" : (g.type === "chess" && g.state.result === "checkmate" ? " by checkmate ♟️"
-        : g.type === "race" && g.state.wpm ? " with " + g.state.wpm[g.players.indexOf(g.winner)] + " WPM ⌨️" : "");
+        : g.type === "race" && g.state.wpm ? " with " + g.state.wpm[g.players.indexOf(g.winner)] + " WPM ⌨️"
+        : g.type === "pp" && g.state.score ? ", " + Math.max(g.state.score[0], g.state.score[1]) + "–" + Math.min(g.state.score[0], g.state.score[1]) + " 🏓" : "");
       var e = state.employees.filter(function (x) { return x.id === g.winner; })[0];
       var capped = g.stake && e && !gameStar_(state, e.id); // over the game star limit: the win counts, the star doesn't
       logs.push({ t: now, msg: "🎮 " + w + " beat " + l + " at " + game + how +
@@ -2995,6 +3102,36 @@ export function makeServer(G) {
     }
     op.logs = logs.map(function (l) { return { t: l.t, msg: l.msg, by: "🎮 Arcade" }; });
     applyOp(state, op);
+  }
+
+  // ---------- 🏓 Online Ping Pong ----------
+  // The two pages play each other: the live connection passes paddle hits straight across (pingPong in index.js) without
+  // touching the database. Whoever misses reports it, so nobody can award themselves a point. The running score sits in
+  // the cache; only the 7th point is a real save (the win, the star and the feed post).
+  var PONG_TO = 7;
+  function pongScore_(g) {
+    var v = null;
+    try { v = JSON.parse(CACHE.get("pong_" + g.id) || "null"); } catch (e) {}
+    return Array.isArray(v) ? [Number(v[0]) || 0, Number(v[1]) || 0] : [0, 0];
+  }
+  function pongPoint_(me, body) {
+    var g = loadGames_(true).filter(function (x) { return x.id === String(body.id || ""); })[0], idx = g ? g.players.indexOf(me.who) : -1;
+    if (!g || g.type !== "pp" || g.status !== "active" || idx < 0) return { error: "That game isn't in progress." };
+    var sc = pongScore_(g);
+    if (sc[0] + sc[1] !== Number(body.n)) return { score: sc, late: true }; // already counted
+    if (sc[1 - idx] + 1 >= PONG_TO) return null;
+    sc[1 - idx]++;
+    CACHE.put("pong_" + g.id, JSON.stringify(sc), 21600);
+    return { score: sc, by: idx };
+  }
+  function pongMove_(g, idx, move) {
+    var sc = pongScore_(g);
+    if (sc[0] + sc[1] !== Number(move.miss) || sc[1 - idx] + 1 < PONG_TO) return { error: "That point was already counted." };
+    sc[1 - idx]++;
+    g.state.score = sc;
+    CACHE.remove("pong_" + g.id);
+    finishGame_(g, 1 - idx);
+    return null;
   }
 
   // ---------- ⌨️🏁 Live Typing Race ----------
