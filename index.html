@@ -3352,7 +3352,7 @@
   const SCRIPT_VERSION = "2026-12-23-mines";
   // every game the admin can turn on and off (defined up here: the saved board is read before the rest of the page runs)
   var ALL_GAMES = ["catcher", "word", "dive", "typing", "mines", "snake", "whack", "dodger", "chess", "bs", "race", "ttt", "c4", "rps", "pp"];
-  const PAGE_BUILD = "20261223-235433"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
+  const PAGE_BUILD = "20261224-020101"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
 
   // ===== Shared update logic (identical copy in index.html and worker/src/server.js) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -8865,14 +8865,17 @@
   }
   function ch3Horse(out) { // the knight's head: a side view, puffed out on both sides around a line through the neck and nose
     const edge = ch3Curve([[.18, .16], [.2, .28], [.165, .4], [.105, .5], [.15, .525], [.225, .49], [.3, .485], [.345, .53], [.335, .605], [.255, .69], [.18, .785], [.135, .87], [.1, 1], [.035, .905], [-.055, .87], [-.14, .78], [-.2, .64], [-.225, .47], [-.225, .3], [-.215, .16]], 6, true);
-    const spine = ch3Curve([[-.02, .16, .19], [-.03, .36, .15], [-.03, .56, .125], [.03, .72, .112], [.14, .66, .1], [.27, .565, .068]], 14, false), R = 9, N = edge.length, v = [], nn = [];
-    let core = edge.map(e => spine.reduce((b, s) => { const d = Math.hypot(e[0] - s[0], e[1] - s[1]); return d < b[0] ? [d, s] : b; }, [9])[1]);
-    for (let k = 0; k < 5; k++) core = core.map((c, i) => c.map((x, j) => (core[(i + N - 1) % N][j] + 2 * x + core[(i + 1) % N][j]) / 4));
+    const spine = ch3Curve([[-.02, .16, .19], [-.03, .36, .15], [-.03, .56, .125], [.03, .72, .112], [.14, .66, .1], [.27, .565, .068]], 14, false), R = 9, N = edge.length, v = [], nn = [], mod = (i) => (i + N) % N;
+    // where along that line each edge point leads. Smooth the place on the line, never the point itself: points pulled off the line leave a hole.
+    let to = edge.map(e => spine.reduce((b, s, k) => { const d = Math.hypot(e[0] - s[0], e[1] - s[1]); return d < b[0] ? [d, k] : b; }, [9])[1]);
+    for (let k = 0; k < 25; k++) to = to.map((c, i) => (to[mod(i - 1)] + 2 * c + to[mod(i + 1)]) / 4);
+    to = to.map(Math.round);
     for (const side of [1, -1]) {
       const base = v.length;
-      for (let r = 0; r <= R; r++) for (let i = 0; i < N; i++) { const s = r / R, e = edge[i], c = core[i]; v.push([e[0] + (c[0] - e[0]) * s, e[1] + (c[1] - e[1]) * s, side * c[2] * Math.sqrt(1 - (1 - s) * (1 - s))]); nn.push([0, 0, 0]); }
-      const tri = [];
-      for (let r = 0; r < R; r++) for (let i = 0; i < N; i++) { const j = (i + 1) % N, a = base + r * N + i, b = base + r * N + j, c = a + N, d = b + N; tri.push([a, b, d], [a, d, c]); }
+      for (let r = 0; r < R; r++) for (let i = 0; i < N; i++) { const s = r / R, e = edge[i], c = spine[to[i]]; v.push([e[0] + (c[0] - e[0]) * s, e[1] + (c[1] - e[1]) * s, side * c[2] * Math.sqrt(1 - (1 - s) * (1 - s))]); nn.push([0, 0, 0]); }
+      const mid = v.length, tri = []; spine.forEach(c => { v.push([c[0], c[1], side * c[2]]); nn.push([0, 0, 0]); }); // both edges share these points, so they always meet
+      for (let r = 0; r < R - 1; r++) for (let i = 0; i < N; i++) { const j = mod(i + 1), a = base + r * N + i, b = base + r * N + j, c = a + N, d = b + N; tri.push([a, b, d], [a, d, c]); }
+      for (let i = 0; i < N; i++) { const j = mod(i + 1), a = base + (R - 1) * N, d = Math.sign(to[j] - to[i]); tri.push([a + i, a + j, mid + to[j]]); for (let k = to[i]; k !== to[j]; k += d) tri.push([a + i, mid + k, mid + k + d]); }
       tri.forEach(t => { const [a, b, c] = t.map(i => v[i]), p = b.map((x, k) => x - a[k]), q = c.map((x, k) => x - a[k]), m = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]]; if (m[2] * side < 0) m.forEach((x, k) => { m[k] = -x; }); t.forEach(i => m.forEach((x, k) => { nn[i][k] += x; })); });
       for (let i = 0; i < N; i++) nn[base + i][2] = 0; // the two halves meet smoothly
       tri.forEach(t => t.forEach(i => { const l = Math.hypot(...nn[i]) || 1; out.push(...v[i], nn[i][0] / l, nn[i][1] / l, nn[i][2] / l); }));
