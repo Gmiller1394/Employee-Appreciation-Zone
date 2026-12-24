@@ -3349,10 +3349,10 @@
 
   const KEY = "employee-appreciation-zone-v1";
   // Must match SCRIPT_VERSION in worker/src/server.js. If it doesn't, admins see a warning to redeploy.
-  const SCRIPT_VERSION = "2026-12-24-dive";
+  const SCRIPT_VERSION = "2026-12-24-news";
   // every game the admin can turn on and off (defined up here: the saved board is read before the rest of the page runs)
   var ALL_GAMES = ["catcher", "word", "dive", "typing", "mines", "snake", "whack", "dodger", "chess", "bs", "race", "ttt", "c4", "rps", "pp"];
-  const PAGE_BUILD = "20261224-145021"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
+  const PAGE_BUILD = "20261224-151332"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
 
   // ===== Shared update logic (identical copy in index.html and worker/src/server.js) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -4510,6 +4510,7 @@
     renderUserbar();
     if (res.state && !pending) { awardsReady = true; boardLoaded = true; adopt(res.state); renderEmployees(); }
     if (me && me.mustChange) showPinForm(true);
+    clearTimeout(newsTimer); newsTimer = setTimeout(checkNews, 50); // (a moment later, so it can wait for the clock-in animation)
   }
 
   // Signed out (or session expired): forget everything this browser cached and show the login card.
@@ -12766,7 +12767,7 @@
       if (h < 5) foundEgg("owl");
       if (mon) foundEgg("monday");
       if (aprilFools()) foundEgg("april");
-      eggWaiting.forEach(k => { eggWaiting.delete(k); foundEgg(k); });
+      [...eggWaiting].forEach(k => { eggWaiting.delete(k); foundEgg(k); }); // (a copy: foundEgg can put one back, and looping over the live set would never end)
     }
   }
   // 🔦 Pull the lamp chain: lights out / back on (this browser remembers it for the evening)
@@ -13609,16 +13610,37 @@
     if (l.chat) openChat(l.chat); else if (l.tab) showTab(l.tab);
   });
   // 📣 What's new: the admin writes an announcement on their profile; it pops up once for each person, live or at their next visit.
-  // "Seen" is remembered per person in this browser. If the page is in the background and they allowed it, a desktop alert goes out too.
+  // The server remembers who has seen it (newsSeen_ in server.js), and marks it the moment it pops up, so it shows once per
+  // person: not again after a refresh, a new login or on another device. This browser keeps a note too, in case the server
+  // can't be reached. If the page is in the background and they allowed it, a desktop alert goes out, and the pop-up waits.
   const newsSeenKey = () => KEY + "-news-" + (me && me.id);
-  let newsShowing = null;
+  let newsShowing = null, newsAsking = false, newsAlerted = "", newsTimer = null;
   function latestNews() { const n = state.settings && state.settings.news; return Array.isArray(n) && n.length ? n[0] : null; }
-  function checkNews() {
-    const n = latestNews(); if (!n || !me || me.admin || !API_URL || newsShowing === n.id) return;
-    let seen = ""; try { seen = localStorage.getItem(newsSeenKey()) || ""; } catch (e) {}
-    if (seen === n.id) return;
-    if (!seen && Date.now() - n.t > 14 * 864e5) { try { localStorage.setItem(newsSeenKey(), n.id); } catch (e) {} return; } // old news for a new browser
-    if (!$("#awayPanel").hidden || document.querySelector(".modal:not([hidden]):not(#newsPanel)")) { setTimeout(checkNews, 1500); return; } // one pop-up at a time
+  // Runs after an answer from the server (never from the saved copy of the board, which doesn't know what you've seen).
+  async function checkNews() {
+    clearTimeout(newsTimer);
+    const n = latestNews(); if (!n || !me || me.admin || me.mustChange || newsAsking || newsShowing === n.id) return;
+    const who = me.id, seenKey = newsSeenKey(), onServer = typeof me.news === "string"; // (a server from before this has no "news")
+    let seen = ""; try { seen = localStorage.getItem(seenKey) || ""; } catch (e) {}
+    if (onServer ? me.news === n.id : seen === n.id) return;
+    const skip = seen === n.id || (!seen && !me.news && Date.now() - n.t > 14 * 864e5); // seen here already, or old news for a new person
+    if (!skip) {
+      if (document.hidden) { newsAlert(n); return; } // it pops up when they come back to the page
+      if (!$("#splash").hidden || !$("#punchFx").hidden || document.querySelector(".modal:not([hidden]):not(#newsPanel)")) { newsTimer = setTimeout(checkNews, 1500); return; } // one pop-up at a time
+    }
+    let first = true;
+    if (onServer) {
+      newsAsking = true;
+      try { const r = await api({ type: "news", id: n.id }); if (r.error === "login") return; if (!r.error) first = !!r.first; } catch (e) {} // no answer: better shown than missed
+      finally { newsAsking = false; }
+      if (!me || me.id !== who) return;
+      me.news = n.id;
+    }
+    try { localStorage.setItem(seenKey, n.id); } catch (e) {}
+    if (first && !skip) showNews(n);
+    if (latestNews() !== n) checkNews(); // another one came in meanwhile
+  }
+  function showNews(n) {
     newsShowing = n.id;
     $("#newsTitle").textContent = n.title;
     $("#newsBody").innerHTML = esc(n.body);
@@ -13626,11 +13648,14 @@
     $("#newsAlerts").hidden = !("Notification" in window) || Notification.permission !== "default";
     const card = $("#newsPanel .news-card"); card.classList.remove("news-pop"); void card.offsetWidth; card.classList.add("news-pop");
     $("#newsPanel").hidden = false;
-    if (document.hidden && "Notification" in window && Notification.permission === "granted") {
-      try { const a = new Notification("📣 " + n.title, { body: n.body.slice(0, 180), tag: "zone-news-" + n.id }); a.onclick = () => { window.focus(); a.close(); }; } catch (e) {}
-    }
   }
-  const closeNews = () => { const n = latestNews(); if (n) { try { localStorage.setItem(newsSeenKey(), n.id); } catch (e) {} } newsShowing = null; $("#newsPanel").hidden = true; };
+  function newsAlert(n) {
+    if (newsAlerted === n.id || !("Notification" in window) || Notification.permission !== "granted") return;
+    newsAlerted = n.id;
+    try { const a = new Notification("📣 " + n.title, { body: n.body.slice(0, 180), tag: "zone-news-" + n.id }); a.onclick = () => { window.focus(); a.close(); }; } catch (e) {}
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && boardLoaded && me && "news" in me) checkNews(); });
+  const closeNews = () => { newsShowing = null; $("#newsPanel").hidden = true; };
   $("#newsClose").addEventListener("click", closeNews);
   $("#newsOk").addEventListener("click", closeNews);
   $("#newsPanel").addEventListener("click", (ev) => { if (ev.target.id === "newsPanel") closeNews(); });
@@ -13919,7 +13944,7 @@
   // logged out: show the login screen in the site's theme right away
   if (API_URL && !token) setTimeout(warmUp, 300);
 
-  function renderAll() { if (me || !API_URL) applyTheme(effectiveTheme()); renderRates(); renderPromo(); renderStarRule(); renderSpotlight(); renderEmployees(); renderShouts(); renderPong(); renderMtg(); renderPulls(); renderStats(); renderFeed(); if (gamesTabOpen()) renderArcade(); renderProfile(); renderEggs(); renderGameCap(); checkRips(); checkBeer(); renderMice(); renderPlant(); staplerNews(); renderReview(); checkNews(); if (me && me.admin) renderNewsAdmin(); }
+  function renderAll() { if (me || !API_URL) applyTheme(effectiveTheme()); renderRates(); renderPromo(); renderStarRule(); renderSpotlight(); renderEmployees(); renderShouts(); renderPong(); renderMtg(); renderPulls(); renderStats(); renderFeed(); if (gamesTabOpen()) renderArcade(); renderProfile(); renderEggs(); renderGameCap(); checkRips(); checkBeer(); renderMice(); renderPlant(); staplerNews(); renderReview(); if (me && me.admin) renderNewsAdmin(); }
   renderMtgRows();
   renderAll();
   if (API_URL) {
