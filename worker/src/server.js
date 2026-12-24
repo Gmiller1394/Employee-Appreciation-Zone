@@ -42,7 +42,7 @@ export function makeServer(G) {
   };
 
   // Bump this together with SCRIPT_VERSION in index.html. The page warns admins when they don't match.
-  var SCRIPT_VERSION = "2026-12-24-dive";
+  var SCRIPT_VERSION = "2026-12-24-news";
 
   var SESSION_DAYS = 30;
   var CACHE_SECONDS = 21600; // how long short-lived values like a cached account last (6 hours)
@@ -104,6 +104,7 @@ export function makeServer(G) {
         case "inbox": return json_(inbox_(me, body));
         case "achv": return json_(achv_(me, body));
         case "year": return json_(year_(me, body));
+        case "news": return json_(newsSeen_(me, body));
         case "hot": return json_(hot_(me, body));
       }
       return json_({ error: "bad request" });
@@ -155,7 +156,7 @@ export function makeServer(G) {
       applyOp(state, action);
       saveState_(state);
       if (action.op === "reset") resetExtras_(action.parts, state);
-      if (action.op === "removeEmployee") { PROPS.deleteProperty("acct_" + action.id); CACHE.remove("acctc_" + action.id); }
+      if (action.op === "removeEmployee") { PROPS.deleteProperty("acct_" + action.id); PROPS.deleteProperty("news_" + action.id); CACHE.remove("acctc_" + action.id); }
       return reply_(me, state);
     } finally {
       HOLDING_LOCK_ = false;
@@ -491,9 +492,18 @@ export function makeServer(G) {
     var name = displayName_(me, state);
     if (!name) return { error: "busy" };
     var out = { version: SCRIPT_VERSION, state: state, online: online_(state, me), arcade: arcadeCounts_(me.who, loadGames_(true)), chat: chatUnread_(me.who),
-      me: { id: me.who, name: name, admin: me.admin, stars: !!me.stars, mustChange: me.mustChange } };
+      me: { id: me.who, name: name, admin: me.admin, stars: !!me.stars, mustChange: me.mustChange, news: me.admin ? "" : PROPS.getProperty("news_" + me.who) || "" } };
     hi5Notes_(me.who, out);
     return out;
+  }
+
+  // 📣 The page asks this right before it pops up the latest What's New. Only the first ask per person gets a yes, whatever
+  // device it comes from, so nobody sees the same one twice. (Saved as news_<who> in the meta table.)
+  function newsSeen_(me, body) {
+    var list = loadState_(true).settings.news, id = Array.isArray(list) && list[0] ? list[0].id : "", key = "news_" + me.who;
+    var first = !me.admin && !!id && body.id === id && PROPS.getProperty(key) !== id;
+    if (first) PROPS.setProperty(key, id);
+    return { version: SCRIPT_VERSION, first: first };
   }
 
   // ✨ When did this person last look at the site? (for "While you were away"). Kept in the fast cache,
