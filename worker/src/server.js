@@ -42,7 +42,7 @@ export function makeServer(G) {
   };
 
   // Bump this together with SCRIPT_VERSION in index.html. The page warns admins when they don't match.
-  var SCRIPT_VERSION = "2026-12-24-news";
+  var SCRIPT_VERSION = "2026-12-29-monthly";
 
   var SESSION_DAYS = 30;
   var CACHE_SECONDS = 21600; // how long short-lived values like a cached account last (6 hours)
@@ -86,7 +86,7 @@ export function makeServer(G) {
       switch (body.type) {
         case "sync":
           if (body.visit) logVisit_(me, body.device); // first refresh after the page opens = one visit
-          weeklyChamps_();
+          monthlyChamps_();
           var away = body.away ? seenGet_(me.who) : null;
           seenTouch_(me.who); checkIn_(me.who); hotAnnounce_(); // 🔥 after 5:00 PM the first refresh posts the Hot Take results
           staplerCheck_(); // 🔴 puts the stapler on someone's desk, and hands out last month's Milton Award
@@ -1194,7 +1194,7 @@ export function makeServer(G) {
     var off = s && s.settings && s.settings.gamesOff;
     return Array.isArray(off) ? off : ["ttt", "c4", "rps"];
   }
-  // 🎮 Limit on stars from games (arcade wins and weekly champs): per day and per week, 0 = no limit (shared with the page)
+  // 🎮 Limit on stars from games (arcade wins and monthly champs): per day and per week, 0 = no limit (shared with the page)
   function cleanCap(c) {
     c = c && typeof c === "object" ? c : {};
     var n = function (v) { v = Math.floor(Number(v) || 0); return v > 0 && v <= 50 ? v : 0; };
@@ -1371,35 +1371,35 @@ export function makeServer(G) {
     return parts.join(", ");
   }
 
-  // 🕹️ Weekly arcade champs: the first visit of a new week gives last week's winner of each solo game a gold star.
+  // 🕹️ Monthly arcade champs: the first visit of a new month gives last month's winner of each solo game a gold star. (Weekly leads pay nothing.)
   var SOLO_NAMES = { catcher: "Beer Catcher", typing: "Typing Race", word: "Daily Word", mines: "Minesweeper",
     snake: "Stapler Snake", whack: "Whack-a-Meeting", dodger: "Reply-All Dodger", dive: "Deep Dive" };
   function minesChamp_(c) { // "812 points: Large Hard in 93.4 seconds"
     var d = c.d || {}, ms = d.ms || 36000000 / c.score;
     return c.score + " points: " + minesBoard(d.size, d.level).name + " in " + Math.round(ms / 100) / 10 + " seconds";
   }
-  function weeklyChamps_() {
-    var week = weekStart_(dayKey_(Date.now()));
+  function monthlyChamps_() {
+    var month = dayKey_(Date.now()).slice(0, 7);
     var cur = loadState_(true).settings.champs;
-    if (cur && cur.week === week) return; // already handed out this week (the usual case: no lock, no Sheet read)
+    if (cur && cur.month === month) return; // already handed out this month (the usual case: no lock, no Sheet read)
     var lock = LOCK;
     if (!lock.tryLock(5000)) return; // busy: the next visit will do it
     HOLDING_LOCK_ = true;
     try {
       var s = loadState_();
-      if (s.settings.champs && s.settings.champs.week === week) return;
-      var last = dayShift_(week, -7), alive = {}, list = [];
+      if (s.settings.champs && s.settings.champs.month === month) return;
+      var last = dayShift_(month + "-01", -1).slice(0, 7), alive = {}, list = [];
       s.employees.forEach(function (e) { alive[e.id] = e; });
-      var rows = loadScores_().filter(function (x) { return alive[x.emp] && x.day >= last && x.day < week; });
+      var rows = loadScores_().filter(function (x) { return alive[x.emp] && x.day.slice(0, 7) === last; });
       var off = gamesOffList(s);
       ["catcher", "typing", "word", "dive", "mines", "snake", "whack", "dodger"].filter(function (k) { return off.indexOf(k) < 0; }).forEach(function (g) {
         var by = {};
         rows.filter(function (x) { return x.game === g; }).forEach(function (x) {
           var b = by[x.emp];
-          if (g === "word" || g === "dive") { b = by[x.emp] = b || { emp: x.emp, score: 0, t: x.t }; b.score += x.score; } // the week's points add up
-          else if (!b || x.score > b.score) by[x.emp] = { emp: x.emp, score: x.score, t: x.t, d: x.d };      // best single run
+          if (g === "word" || g === "dive") { b = by[x.emp] = b || { emp: x.emp, score: 0, t: x.t }; b.score += x.score; } // the month's points add up
+          else if (!b || scoreCmp_(x, b) < 0) by[x.emp] = { game: g, emp: x.emp, score: x.score, t: x.t, d: x.d };      // best single run
         });
-        var top = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.score - a.score || a.t - b.t; })[0];
+        var top = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return scoreCmp_(a, b) || a.t - b.t; })[0];
         if (top && top.score > 0) {
           var won = { game: g, emp: top.emp, score: top.score };
           if (g === "mines") won.d = top.d; // which board, and the time
@@ -1407,7 +1407,7 @@ export function makeServer(G) {
         }
       });
       list.forEach(function (c) {
-        var e = alive[c.emp], what = SOLO_NAMES[c.game] + " champ of the week (" + (c.game === "mines" ? minesChamp_(c) : c.score + (c.game === "typing" ? " WPM" : " points")) + ")";
+        var e = alive[c.emp], what = SOLO_NAMES[c.game] + " champ of the month (" + (c.game === "mines" ? minesChamp_(c) : c.score + (c.game === "typing" ? " WPM" : " points")) + ")";
         if (!gameStar_(s, e.id)) { // over the game star limit: the title, but no star
           c.capped = true;
           s.feed.unshift({ t: Date.now(), by: "The Arcade", msg: "🕹️ " + e.name + " is " + what + "! No star this time: they've hit the game star limit (" + capNote_(s) + ")." });
@@ -1417,13 +1417,18 @@ export function makeServer(G) {
         s.feed.unshift({ t: Date.now(), by: "The Arcade", msg: "⭐ " + e.name + " earned a gold star as " + what + "! 🕹️" });
       });
       s.feed = s.feed.slice(0, 200);
-      s.settings.champs = { week: week, from: last, list: list };
+      s.settings.champs = { month: month, from: last, list: list };
       saveState_(s);
     } finally {
       HOLDING_LOCK_ = false;
       lock.releaseLock();
     }
   }
+
+  // Which score is better? Less than 0 = a. Typing Race: the same speed with fewer typos wins.
+  function scoreAcc_(x) { return x.game === "typing" ? Number(x.d && x.d.acc) || 0 : 0; }
+  function scoreCmp_(a, b) { return b.score - a.score || scoreAcc_(b) - scoreAcc_(a); }
+  function scoreTop_(list) { return list.reduce(function (m, x) { return !m || scoreCmp_(x, m) < 0 ? x : m; }, null); }
 
   // Saves a score and says whether it's a personal or office record.
   function recordScore_(who, game, score, detail, employees) {
@@ -1432,47 +1437,46 @@ export function makeServer(G) {
     try {
       var rows = loadScores_(), now = Date.now(), today = dayKey_(now);
       var mine = rows.filter(function (x) { return x.game === game && x.emp === who; });
-      var prevBest = mine.reduce(function (m, x) { return Math.max(m, x.score); }, -1);
-      var officeBest = rows.filter(function (x) { return x.game === game; }).reduce(function (m, x) { return Math.max(m, x.score); }, -1);
+      var prevBest = scoreTop_(mine), officeBest = scoreTop_(rows.filter(function (x) { return x.game === game; }));
       var todays = mine.filter(function (x) { return x.day === today; })[0];
       var row = { id: Utilities.getUuid().replace(/-/g, "").slice(0, 12), t: now, day: today, game: game, emp: who, score: score, d: detail };
       if (!todays) rows.push(row);
-      else if (game !== "word" && game !== "dive" && score > todays.score) rows[rows.indexOf(todays)] = row;
+      else if (game !== "word" && game !== "dive" && scoreCmp_(row, todays) < 0) rows[rows.indexOf(todays)] = row;
 
       // Trim old days, but keep every person's all-time best for each game, and all Daily Word days (for streaks and totals).
       var cutoff = dayShift_(today, -SOLO_KEEP_DAYS), keep = {};
       rows.forEach(function (x) {
         var k = x.game + "|" + x.emp;
-        if (!keep[k] || x.score > keep[k].score) keep[k] = x;
+        if (!keep[k] || scoreCmp_(x, keep[k]) < 0) keep[k] = x;
       });
       rows = rows.filter(function (x) { return x.game === "word" || x.game === "dive" || x.day >= cutoff || keep[x.game + "|" + x.emp] === x; });
       saveScores_(rows, employees);
-      return { personalBest: game !== "word" && score > prevBest && prevBest >= 0, first: prevBest < 0,
-        officeRecord: game !== "word" && score > officeBest && officeBest >= 0 };
+      return { personalBest: game !== "word" && !!prevBest && scoreCmp_(row, prevBest) < 0, first: !prevBest,
+        officeRecord: game !== "word" && !!officeBest && scoreCmp_(row, officeBest) < 0 };
     } finally {
       HOLDING_LOCK_ = false;
       lock.releaseLock();
     }
   }
 
-  // Top 10 for today, this week and all time, plus your own numbers.
+  // Top 10 for today, this week, this month and all time, plus your own numbers.
   function soloBoards_(who, employees) {
     var alive = {};
     employees.forEach(function (e) { alive[e.id] = true; });
     var rows = loadScores_(true).filter(function (x) { return alive[x.emp]; });
-    var today = dayKey_(Date.now()), week = weekStart_(today), out = {};
+    var today = dayKey_(Date.now()), week = weekStart_(today), month = today.slice(0, 7) + "-01", out = {};
     var top = function (list) {
       var best = {};
-      list.forEach(function (x) { if (!best[x.emp] || x.score > best[x.emp].score) best[x.emp] = x; });
+      list.forEach(function (x) { if (!best[x.emp] || scoreCmp_(x, best[x.emp]) < 0) best[x.emp] = x; });
       return Object.keys(best).map(function (k) { return best[k]; })
-        .sort(function (a, b) { return b.score - a.score || a.t - b.t; }).slice(0, 10)
+        .sort(function (a, b) { return scoreCmp_(a, b) || a.t - b.t; }).slice(0, 10)
         .map(function (x) { return { id: x.emp, score: x.score, d: x.d, day: x.day }; });
     };
     ["catcher", "typing", "mines", "snake", "whack", "dodger"].forEach(function (g) {
       var r = rows.filter(function (x) { return x.game === g; }), mine = r.filter(function (x) { return x.emp === who; });
       var best = function (l) { return l.reduce(function (m, x) { return Math.max(m, x.score); }, 0); };
-      out[g] = { today: top(r.filter(function (x) { return x.day === today; })), week: top(r.filter(function (x) { return x.day >= week; })), all: top(r),
-        mine: { top: g === "mines" ? top(mine)[0] || null : undefined, best: best(mine), today: best(mine.filter(function (x) { return x.day === today; })), played: mine.length > 0 } };
+      out[g] = { today: top(r.filter(function (x) { return x.day === today; })), week: top(r.filter(function (x) { return x.day >= week; })), month: top(r.filter(function (x) { return x.day >= month; })), all: top(r),
+        mine: { top: g === "mines" || g === "typing" ? top(mine)[0] || null : undefined, best: best(mine), today: best(mine.filter(function (x) { return x.day === today; })), played: mine.length > 0 } };
     });
 
     // Daily Word: today ranks by guesses then speed; the week and all time add up points (6 for one guess … 1 for six).
@@ -1494,7 +1498,7 @@ export function makeServer(G) {
     w.forEach(function (x) { if (x.emp === who && x.d.won) myWins[x.day] = true; });
     var streak = 0, day = myWins[today] ? today : dayShift_(today, -1);
     while (myWins[day]) { streak++; day = dayShift_(day, -1); }
-    out.word = { today: todayRows, week: total(w.filter(function (x) { return x.day >= week; })), all: total(w),
+    out.word = { today: todayRows, week: total(w.filter(function (x) { return x.day >= week; })), month: total(w.filter(function (x) { return x.day >= month; })), all: total(w),
       mine: { streak: streak, played: w.filter(function (x) { return x.emp === who; }).length, won: Object.keys(myWins).length } };
     // 🤿 Deep Dive: today ranks by points; the week and all time add up every dive.
     var dv = rows.filter(function (x) { return x.game === "dive"; });
@@ -1506,7 +1510,7 @@ export function makeServer(G) {
     var dmine = dv.filter(function (x) { return x.emp === who; });
     out.dive = { today: dv.filter(function (x) { return x.day === today; }).sort(function (a, b) { return b.score - a.score || a.t - b.t; }).slice(0, 10)
         .map(function (x) { return { id: x.emp, score: x.score, d: x.d }; }),
-      week: dsum(dv.filter(function (x) { return x.day >= week; })), all: dsum(dv),
+      week: dsum(dv.filter(function (x) { return x.day >= week; })), month: dsum(dv.filter(function (x) { return x.day >= month; })), all: dsum(dv),
       mine: { best: dmine.reduce(function (m, x) { return Math.max(m, x.score); }, 0), played: dmine.length,
         today: (dmine.filter(function (x) { return x.day === today; })[0] || {}).score || 0 } };
     return out;
@@ -3625,5 +3629,5 @@ export function makeServer(G) {
     return n;
   }
 
-  return { account_, achv_, admin_, applyOp, arcadeCounts_, arcadeReply_, battleshipMove_, beerFor, beerInfo, c4Line_, cApplyBoard, cAttacked, cColor, cColorOf, cKey, cLegal, cMove, cPseudo, cSqName, cachePut_, cached_, capNote_, chatUnread_, chat_, checkIn_, chessMove_, chessNew, cleanCap, cleanName, cleanPromo, cleanRewards, cleanupSessions_, dayKey_, dayShift_, defaultPromo, displayName_, diveAdvance_, diveBag_, diveCatchUp_, diveDay_, diveEdits_, diveMatch_, diveNorm, divePrompt_, diveSave_, diveState_, diveView_, dive_, doGet, doPost, endSession_, exportAll_, finishGame_, forgetCopies_, gameStar_, gamesOffList, games_, hash_, hi5Notes_, hi5_, hotAnnounce_, hotCounts_, hotNextDay_, hotNow_, hotQ_, hotView_, hotVotes_, hot_, inbox_, json_, liveChat_, loadChat_, loadGames_, loadScores_, loadState_, logTraffic_, logVisit_, login_, mgrStyle, minesLayout, monthKey, moveGame_, nameProblem, newGameState_, newStamp_, normMatch, online_, op_, packsOn, payOut_, permissionProblem_, pinMatches_, promo, pruneChat_, pruneTraffic_, raceMove_, raceProg_, raceProgress_, readChat_, readGames_, readScores_, readSheet_, readState_, recordScore_, reply_, resetExtras_, rewards, rouletteOn, sameText_, saveAccount_, saveChat_, saveGames_, saveScores_, saveState_, seenGet_, seenTouch_, sessKey_, session_, setPinHash_, setPin_, soloBoards_, solo_, stampOf_, starGiver_, tallyMonth, trafficLogin_, trafficReport_, tttLine_, validFleet_, viewGame_, weekStart_, weeklyChamps_, wordGuess_, wordMarks_, wordOfDay_, wordState_, wordView_, writeSheet_, SCRIPT_VERSION: SCRIPT_VERSION, SHEETS: SHEETS, TEXT_COLS: TEXT_COLS };
+  return { account_, achv_, admin_, applyOp, arcadeCounts_, arcadeReply_, battleshipMove_, beerFor, beerInfo, c4Line_, cApplyBoard, cAttacked, cColor, cColorOf, cKey, cLegal, cMove, cPseudo, cSqName, cachePut_, cached_, capNote_, chatUnread_, chat_, checkIn_, chessMove_, chessNew, cleanCap, cleanName, cleanPromo, cleanRewards, cleanupSessions_, dayKey_, dayShift_, defaultPromo, displayName_, diveAdvance_, diveBag_, diveCatchUp_, diveDay_, diveEdits_, diveMatch_, diveNorm, divePrompt_, diveSave_, diveState_, diveView_, dive_, doGet, doPost, endSession_, exportAll_, finishGame_, forgetCopies_, gameStar_, gamesOffList, games_, hash_, hi5Notes_, hi5_, hotAnnounce_, hotCounts_, hotNextDay_, hotNow_, hotQ_, hotView_, hotVotes_, hot_, inbox_, json_, liveChat_, loadChat_, loadGames_, loadScores_, loadState_, logTraffic_, logVisit_, login_, mgrStyle, minesLayout, monthKey, moveGame_, nameProblem, newGameState_, newStamp_, normMatch, online_, op_, packsOn, payOut_, permissionProblem_, pinMatches_, promo, pruneChat_, pruneTraffic_, raceMove_, raceProg_, raceProgress_, readChat_, readGames_, readScores_, readSheet_, readState_, recordScore_, reply_, resetExtras_, rewards, rouletteOn, sameText_, saveAccount_, saveChat_, saveGames_, saveScores_, saveState_, seenGet_, seenTouch_, sessKey_, session_, setPinHash_, setPin_, soloBoards_, solo_, stampOf_, starGiver_, tallyMonth, trafficLogin_, trafficReport_, tttLine_, validFleet_, viewGame_, weekStart_, monthlyChamps_, wordGuess_, wordMarks_, wordOfDay_, wordState_, wordView_, writeSheet_, SCRIPT_VERSION: SCRIPT_VERSION, SHEETS: SHEETS, TEXT_COLS: TEXT_COLS };
 }

@@ -634,6 +634,7 @@
   .glist li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 6px; border-bottom: 1px dashed #e5d7b9; font-size: 14px; }
   .glist li.open { cursor: pointer; }
   .glist li.open:hover, .glist li.viewing { background: #fff4c2; }
+  .glist .gwhen { display: block; color: var(--muted); font-size: 12px; } .glist .gwhen .on { color: var(--green); font-weight: bold; }
   .glist .acts { display: flex; gap: 4px; flex-shrink: 0; }
   .glist .btn { padding: 5px 10px; font-size: 13px; }
   .turn-yes { color: var(--green); font-weight: bold; }
@@ -3265,7 +3266,7 @@
         </div>
       </div>
       <div class="pf-mgr" id="capEdit" hidden>
-        <div><b>🎮 Game star limit (everyone)</b><small>One setting for the whole office: the most gold stars any one person can win from games (arcade wins and weekly champs). Any manager or the admin can change it.</small></div>
+        <div><b>🎮 Game star limit (everyone)</b><small>One setting for the whole office: the most gold stars any one person can win from games (arcade wins and monthly champs). Any manager or the admin can change it.</small></div>
         <div class="cap-pick">
           <label>Per day <select id="capDay" aria-label="Most game stars per day"></select></label>
           <label>Per week <select id="capWeek" aria-label="Most game stars per week"></select></label>
@@ -3349,10 +3350,10 @@
 
   const KEY = "employee-appreciation-zone-v1";
   // Must match SCRIPT_VERSION in worker/src/server.js. If it doesn't, admins see a warning to redeploy.
-  const SCRIPT_VERSION = "2026-12-24-news";
+  const SCRIPT_VERSION = "2026-12-29-monthly";
   // every game the admin can turn on and off (defined up here: the saved board is read before the rest of the page runs)
   var ALL_GAMES = ["catcher", "word", "dive", "typing", "mines", "snake", "whack", "dodger", "chess", "bs", "race", "ttt", "c4", "rps", "pp"];
-  const PAGE_BUILD = "20261224-151332"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
+  const PAGE_BUILD = "20261230-023207"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
 
   // ===== Shared update logic (identical copy in index.html and worker/src/server.js) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -5067,6 +5068,7 @@
     const box = $("#topright");
     if (!API_URL || !me) { box.hidden = true; $("#onlinePop").hidden = true; return; }
     box.hidden = false;
+    paintAsks(); // 🕹️ who's online also shows on game requests
     const nameOf = (id) => id === "admin" ? "Admin" : (byId(id) || {}).name;
     const people = online.map(id => ({ id, name: nameOf(id) })).filter(p => p.name)
       .sort((a, b) => (b.id === me.id) - (a.id === me.id) || a.name.localeCompare(b.name));
@@ -6267,7 +6269,7 @@
   const AWARD_INFO = {
     "Employee of the Month": ["stars", "Most points earned last month."],
     "Lifetime Achievement": ["stars", "Most lifetime points on the board."],
-    "Arcade Champ of the Week": ["arcade", "Won last week's leaderboard in a solo game. Comes with a gold star."],
+    "Arcade Champ of the Month": ["arcade", "Won last month's leaderboard in a solo game. Comes with a gold star."],
     "Most Appreciated This Week": ["stars", "Most stars in the last 7 days."],
     "Dragon Sitting on a Hoard": ["stars", "Most unspent gold stars."],
     "Still Waiting for Recognition": ["stars", "Fewest lifetime points. Their time will come."],
@@ -6384,9 +6386,9 @@
     add("🏆", "Employee of the Month", eotm, eotm && `${plural(eotm.v, "point")} in ${monthName(pk)}. Parking spot not included.`);
     const legend = topBy(lifetime);
     add("🏅", "Lifetime Achievement", legend, legend && `${plural(legend.v, "lifetime point")}. A legend in their own lunchtime.`);
-    const champs = ((state.settings && state.settings.champs && state.settings.champs.list) || []).filter(c => byId(c.emp));
+    const champs = ((state.settings && state.settings.champs && state.settings.champs.month && state.settings.champs.list) || []).filter(c => byId(c.emp));
     const champIds = [...new Set(champs.map(c => c.emp))];
-    add("🕹️", "Arcade Champ of the Week", champIds.length ? { who: champIds.map(byId), v: champs.length } : null,
+    add("🕹️", "Arcade Champ of the Month", champIds.length ? { who: champIds.map(byId), v: champs.length } : null,
       champs.map(c => `${SOLO_LABEL[c.game] || c.game} (${c.game === "mines" ? `${c.score} pts, ${minesWhat(c)}` : c.score + (c.game === "typing" ? " WPM" : " pts")})`).join(" · ") + ". Gold star delivered.");
     const hot = topBy(recentPraise);
     add("📣", "Most Appreciated This Week", hot, hot && `${plural(hot.v, "star")} in the last 7 days. Suspicious.`);
@@ -6572,9 +6574,26 @@
   // 🐭 the office total, then everyone who's caught one, ranked, each with a job title they did not ask for
   function mouseTitle(n, first) {
     if (first) return "👑 Head of Pest Relations";
-    return n >= 50 ? "🐈 Basically the office cat" : n >= 25 ? "🧹 Unpaid Facilities intern" : n >= 10 ? "🧀 Licensed Cheese Wrangler"
+    return n >= 250 ? "🗿 Feared in the walls" : n >= 150 ? "📜 Named in mouse folklore" : n >= 100 ? "🎖️ Decorated Mouse Veteran" : n >= 75 ? "🧀 VP of Cheese Operations" : n >= 50 ? "🐈 Basically the office cat" : n >= 25 ? "🧹 Unpaid Facilities intern" : n >= 10 ? "🧀 Licensed Cheese Wrangler"
       : n >= 5 ? "🪤 Mouse Whisperer (in training)" : n >= 2 ? "🐾 Squeak Hunter" : "🍀 Got lucky once";
   }
+  // Something new to say with every catch, and it gets worse as the office total climbs. [from this many, sayings]
+  const MICE_QUIPS = [
+    [1, ["Keep an eye on the floor.", "One is a visitor. Two is a lease.", "Probably nothing. Go back to work.", "The snack drawer has been moved to a secure location."]],
+    [10, ["Facilities has been notified.", "Facilities has been notified again. They sounded tired.", "The mice have started using the good conference room.", "Someone put a tiny chair in the break room. Nobody is talking about it.", "HR would like to know who has been naming them."]],
+    [50, ["Facilities is now openly concerned.", "There are more mice than parking spots.", "The mice have a group chat. We are not in it.", "One of them was wearing a lanyard.", "The cheese budget is now bigger than the training budget.", "Legal has asked us to call them “unscheduled visitors.”"]],
+    [100, ["At this point the mice have unionized.", "The mice have requested dental.", "They sent a representative. He made some good points.", "One of them has been approving expense reports. Nobody noticed.", "The mice now outnumber the pens that work.", "The exterminator came, looked around, and joined them."]],
+    [250, ["Technically, we work for them now.", "The mice have opened a second location.", "The mice did our performance reviews. Nobody meets expectations.", "The org chart has been updated. Look down.", "They've asked us to keep it down after 5.", "Our lease has been transferred. The new landlord is very small."]],
+    [500, ["The building was theirs first. We found the paperwork.", "The mice are going public in the spring.", "Scientists have asked to study us. Not the mice. Us.", "We have run out of traps, cheese and dignity.", "A mouse retired today. There was cake. You weren't invited.", "This is no longer a pest problem. This is a merger."]],
+    [1000, ["One thousand mice. Nobody has done any work since the first one.", "The mice have put up a plaque in our honor. It's very small.", "Future generations will ask what you did here. You did this.", "Facilities has moved away and left no forwarding address.", "There is no office. There is only mouse."]]
+  ];
+  const miceQuip = (n) => { const q = (MICE_QUIPS.filter(x => n >= x[0]).pop() || MICE_QUIPS[0])[1]; return q[n % q.length]; }; // by the count, so everyone reads the same one
+  // What the pop-up says when you catch one: a milestone, or the next of these
+  const CATCH_MILES = { 10: "Double digits. Put it on your résumé.", 25: "That's a hobby now.", 50: "The mice have a photo of you on their wall.", 69: "Nice.", 75: "You have a type.", 100: "One hundred. Please go outside.",
+    150: "Your badge now opens the crawl space.", 200: "Your job title is legally in question.", 250: "They tell their children about you.", 404: "Mouse found.", 500: "Five hundred. Your real job has been filled." };
+  const CATCH_QUIPS = ["Facilities has been notified.", "He had a family. And a tiny briefcase.", "It was two days from retirement.", "He was only here for the interview.", "That one was in accounting. Payroll may be late.", "It says it knows you.",
+    "Your inbox remains uncaught.", "Please don't expense it.", "Your mouse finger is in excellent shape.", "He asked to speak to a manager.", "Technically that was the wireless mouse.", "Witnesses describe you as “very focused.”", "HR would like a word. So would the mouse.", "He'll be back. They always come back."];
+  const catchQuip = (n) => CATCH_MILES[n] || CATCH_QUIPS[n % CATCH_QUIPS.length];
   function renderMice() {
     const box = $("#miceBoard"); if (!box) return;
     const all = state.employees.map(e => ({ e, n: miceCount(e.id), r: rareMice(e.id) }));
@@ -6591,7 +6610,7 @@
     }).join("");
     const html = total
       ? `<div class="mice-big"><b>${total}</b><span>${total === 1 ? "mouse" : "mice"} caught around the office</span></div>
-        <p class="mice-quip">${total >= 100 ? "🪤 At this point the mice have unionized." : total >= 50 ? "🪤 Facilities is now openly concerned." : total >= 10 ? "🪤 Facilities has been notified." : "🪤 Keep an eye on the floor."}</p>
+        <p class="mice-quip">🪤 ${miceQuip(total)}</p>
         <div class="bars mouse-board">${rows}</div>
         ${zero.length ? `<p class="mice-quip">🧀 Still waiting on their first catch: ${esc(zero.join(", "))}. The mice thank you for your service.</p>` : ""}`
       : `<div class="empty-state">No mice caught yet. They're out there. 🐭</div>`;
@@ -7564,6 +7583,13 @@
   let arcade = { games: [], results: [], counts: { invites: 0, myTurn: 0 } };
   let gamePick = "chess", viewGame = null, lastCounts = null, gameBusy = false;
   const pname = (id) => id ? ((byId(id) || {}).name || "?") : "anyone";
+  // How long a game request has been waiting, and whether the person asking is here right now.
+  const askText = (g) => `Asked ${ago(g.created)}` + (g.players[0] === me.id ? "" : online.includes(g.players[0]) ? ' · <span class="on">● Online now</span>' : " · Not online");
+  const askWhen = (g) => g.created ? `<small class="gwhen" data-ask="${esc(g.id)}" title="${esc(new Date(g.created).toLocaleString())}">${askText(g)}</small>` : "";
+  function paintAsks() { // only the small lines, so nothing else on the tab is disturbed
+    if (me) document.querySelectorAll("#myGames [data-ask]").forEach(el => { const g = arcade.games.find(x => x.id === el.dataset.ask); if (g) el.innerHTML = askText(g); });
+  }
+  setInterval(paintAsks, 30000);
   const gamesTabOpen = () => $("#panel-games").classList.contains("active");
   const myIdx = (g) => me ? g.players.indexOf(me.id) : -1;
   const isMyTurn = (g) => {
@@ -7663,7 +7689,8 @@
       picks.innerHTML = multiOn.map(k => `<button class="game-pick ${k === gamePick ? "active" : ""}" data-game="${k}"><span class="gi">${GAME_INFO[k].icon}</span>
         <b>${GAME_INFO[k].name}</b><small>${GAME_TAGS[k]}</small></button>`).join("");
     }
-    $("#chCard").hidden = !multiOn.length; $("#ppPractice").hidden = !gameOn("pp"); if (!gameOn("pp")) ppCpu = false;
+    $("#chCard").hidden = !multiOn.length; $("#ppPractice").hidden = gamePick !== "pp"; // (gamePick is always a game that's on)
+    if (!gameOn("pp")) ppCpu = false;
 
     // challenge form
     const sel = $("#chOpp"), v = sel.value;
@@ -7677,13 +7704,13 @@
     sorted.forEach(g => {
       const info = GAME_INFO[g.type], i = myIdx(g), star = g.stake ? " ⭐" : "";
       if (g.status === "pending" && g.players[1] === me.id)
-        rows.push(`<li><span>📬 <b>${esc(pname(g.players[0]))}</b> challenged you to ${info.name}${star}</span>
+        rows.push(`<li><span>📬 <b>${esc(pname(g.players[0]))}</b> challenged you to ${info.name}${star}${askWhen(g)}</span>
           <span class="acts"><button class="btn green" data-gacc="${g.id}">Accept</button><button class="btn ghost" data-gdec="${g.id}">Decline</button></span></li>`);
       else if (g.status === "pending" && i === 0)
-        rows.push(`<li><span>⏳ ${info.name}${star}: waiting for <b>${esc(pname(g.players[1]))}</b></span>
+        rows.push(`<li><span>⏳ ${info.name}${star}: waiting for <b>${esc(pname(g.players[1]))}</b>${askWhen(g)}</span>
           <span class="acts"><button class="btn ghost" data-gdec="${g.id}">Cancel</button></span></li>`);
       else if (g.status === "pending" && !g.players[1])
-        rows.push(`<li><span>📢 <b>${esc(pname(g.players[0]))}</b> wants to play ${info.name}${star} with anyone</span>
+        rows.push(`<li><span>📢 <b>${esc(pname(g.players[0]))}</b> wants to play ${info.name}${star} with anyone${askWhen(g)}</span>
           <span class="acts"><button class="btn green" data-gacc="${g.id}">Play</button></span></li>`);
       else if (g.status === "active") {
         const opp = g.players[1 - i], mine = isMyTurn(g);
@@ -9257,6 +9284,7 @@
     gamePick = b.dataset.game;
     $("#gamePicks").querySelectorAll("button").forEach(x => x.classList.toggle("active", x === b));
     $("#gamePicks").dataset.k = "";
+    $("#ppPractice").hidden = gamePick !== "pp"; // 🤖 practice only goes with Online Ping Pong
   });
   $("#chSend").addEventListener("click", async () => {
     const opp = $("#chOpp").value, btn = $("#chSend");
@@ -9274,7 +9302,7 @@
     var off = s && s.settings && s.settings.gamesOff;
     return Array.isArray(off) ? off : ["ttt", "c4", "rps"];
   }
-  // 🎮 Limit on stars from games (arcade wins and weekly champs): per day and per week, 0 = no limit (shared with the page)
+  // 🎮 Limit on stars from games (arcade wins and monthly champs): per day and per week, 0 = no limit (shared with the page)
   function cleanCap(c) {
     c = c && typeof c === "object" ? c : {};
     var n = function (v) { v = Math.floor(Number(v) || 0); return v > 0 && v <= 50 ? v : 0; };
@@ -9336,7 +9364,7 @@
   // "Large Hard in 1:33". Wins from before there was a choice don't say which board: they were all medium, normal.
   const minesWhat = (x) => { const d = x.d || {}; return `${minesBoard(d.size, d.level).name} in ${minesTime(d.ms || 36000000 / x.score)}`; };
   let solo = null, soloBoards = null, soloPeriod = "today", soloStop = null, soloError = "";
-  const PERIODS = [["today", "Today"], ["week", "This week"], ["all", "All time"]];
+  const PERIODS = [["today", "Today"], ["week", "This week"], ["month", "This month"], ["all", "All time"]];
   const MEDALS = ["🥇", "🥈", "🥉"];
   const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
 
@@ -9427,11 +9455,11 @@
     const m = b.mine;
     $("#soloMine").innerHTML = solo === "dive"
       ? (m.played ? `Your best dive: <b>${m.best} pts</b> · today: <b>${m.today || "—"}</b> · ${m.played} dive${m.played === 1 ? "" : "s"}` : "You haven't taken the plunge yet.")
-        + "<br><small>Week and all-time boards add up every dive.</small>"
+        + "<br><small>Week, month and all-time boards add up every dive.</small>"
       : solo === "word"
       ? `🔥 Your streak: <b>${m.streak}</b> · Solved <b>${m.won}</b> of ${m.played}<br><small>Points: 6 for one guess, down to 1 for six.</small>`
       : solo === "mines" ? (m.played ? `Your best: <b>${m.best} pts</b>${m.top ? ` (${minesWhat(m.top)})` : ""} · today: <b>${m.today || "—"}</b><br><small>Only wins count. Faster clears and harder boards score more points.</small>` : "You haven't cleared a board yet.")
-      : m.played ? `Your best: <b>${m.best} ${info.unit}</b> · today: <b>${m.today || "—"}</b>` : "You haven't played yet.";
+      : m.played ? `Your best: <b>${m.best} ${info.unit}</b>${solo === "typing" && m.top ? ` (${m.top.d.acc}%)` : ""} · today: <b>${m.today || "—"}</b>` : "You haven't played yet.";
   }
 
   function soloResult(res, label) {
@@ -11063,7 +11091,7 @@
     const [rating, stars] = life === 0 ? ["Pending Further Observation", 2] : x.rank === 1 ? ratings[3] : frac <= 1 / 3 ? ratings[2] : frac <= 2 / 3 ? ratings[1] : ratings[0];
     const goals = shuffle([
       `Earn ${G.cost - (e.gold % G.cost)} more gold ${G.cost - (e.gold % G.cost) === 1 ? "star" : "stars"} to unlock the next ${G.icon} ${G.name}.`,
-      "Win the weekly arcade title. Gold star included.", "Give at least three shout-outs.", "Log a card pull worth $20 or more.",
+      "Win the monthly arcade title. Gold star included.", "Give at least three shout-outs.", "Log a card pull worth $20 or more.",
       "Become Employee of the Month. Parking spot still not included.", "Learn where the office plants are kept, and water them."]).slice(0, 2);
     const comment = seedPick(rnd, ["Would hire again, probably.", "Great at meetings that could have been emails.", "We are proud to have them on the team and legally required to say so.",
       "A real self-starter, once the coffee kicks in.", "Brings a lot to the table. Mostly snacks.", "Synergy levels are within acceptable range."]);
@@ -12029,7 +12057,7 @@
       toast(kind === "plat" ? (got.p > had.p ? `💎 You caught the PLATINUM MOUSE! +1 platinum star. Facilities wants to know how.` : "💎 You caught the PLATINUM MOUSE! (One platinum star a week from mice, and you've had yours.)") :
         kind === "gold" ? (got.g > had.g ? "🏆 You caught the GOLDEN MOUSE! +1 gold star. Facilities is speechless." : "🏆 You caught the GOLDEN MOUSE! (Mice give one gold star every other day, and you've had yours.)") :
         m.classList.contains("ghost") ? `👻 You caught a ghost mouse! It still counts${n > 1 ? `: that's mouse #${n}` : ""}. Facilities is calling a priest.`
-        : n > 1 ? `🐭 Gotcha! That's mouse #${n}. Facilities has been notified.` : "🐭 Gotcha! Facilities has been notified.");
+        : n > 1 ? `🐭 Gotcha! That's mouse #${n}. ${catchQuip(n)}` : "🐭 Gotcha! Facilities has been notified.");
       foundEgg("mouse"); if (kind) foundEgg(kind === "plat" ? "platmouse" : "goldmouse");
       setTimeout(() => m.remove(), 1500);
     }, { once: true });
