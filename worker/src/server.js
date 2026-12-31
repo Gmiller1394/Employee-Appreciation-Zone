@@ -42,7 +42,7 @@ export function makeServer(G) {
   };
 
   // Bump this together with SCRIPT_VERSION in index.html. The page warns admins when they don't match.
-  var SCRIPT_VERSION = "2026-12-29-monthly";
+  var SCRIPT_VERSION = "2026-12-30-typing";
 
   var SESSION_DAYS = 30;
   var CACHE_SECONDS = 21600; // how long short-lived values like a cached account last (6 hours)
@@ -446,6 +446,8 @@ export function makeServer(G) {
         break;
       case "traffic":
         return { version: SCRIPT_VERSION, traffic: trafficReport_(state) };
+      case "scores":
+      case "removeScore": return adminScores_(body, state); // 🧹 take a cheated solo score off the leaderboards
       case "export": return exportAll_(); // 💾 a full backup: every tab, plus logins (PINs only as salted hashes)
       case "setTempPin": {
         if (!emp) return { error: "That person isn't on the board." };
@@ -485,6 +487,27 @@ export function makeServer(G) {
       return { id: e.id, status: x.hash ? (x.temp ? "temp" : "active") : "none", stars: !!(x.stars || x.admin), lastLogin: x.lastLogin || 0 };
     });
     return { accounts: accounts, online: online_(state, { admin: true }) };
+  }
+
+  // 🧹 The best 30 saved scores of one solo game (each person's best per day), and removing one of them.
+  // Daily Word and Deep Dive aren't here: they're one game a day, checked guess by guess.
+  function adminScores_(body, state) {
+    var game = String(body.game || "");
+    if (!SOLO_RATE[game] && game !== "typing" && game !== "mines") return { error: "Unknown game" };
+    var alive = {};
+    state.employees.forEach(function (e) { alive[e.id] = true; });
+    if (body.cmd === "removeScore") {
+      var lock = LOCK;
+      lock.waitLock(20000); HOLDING_LOCK_ = true;
+      try {
+        var rows = loadScores_(), left = rows.filter(function (x) { return !(x.id === String(body.score || "") && x.game === game); });
+        if (left.length === rows.length) return { error: "That score is already gone." };
+        saveScores_(left, state.employees);
+      } finally { HOLDING_LOCK_ = false; lock.releaseLock(); }
+    }
+    var list = loadScores_(true).filter(function (x) { return x.game === game && alive[x.emp]; })
+      .sort(function (a, b) { return scoreCmp_(a, b) || a.t - b.t; }).slice(0, 30);
+    return { version: SCRIPT_VERSION, game: game, scores: list };
   }
 
   // ---------- Helpers ----------
@@ -1337,12 +1360,16 @@ export function makeServer(G) {
       if (typed.length < text.length) return { error: "Finish the whole passage to get a score." };
       var right = 0;
       for (var i = 0; i < text.length; i++) if (typed.charAt(i) === text.charAt(i)) right++;
-      // Use the page's timer (it skips the countdown), but only if it fits inside the server's clock.
+      // Use the page's timer (it starts when the 2.4-second countdown ends), but keep it close to the server's clock.
+      // The 8 seconds cover the countdown and a slow connection.
       var ms = Number(body.ms) || serverMs;
-      if (ms > serverMs + 1000 || ms < serverMs - 30000) ms = serverMs;
+      if (ms > serverMs + 1000) ms = serverMs;
+      ms = Math.max(ms, serverMs - 8000);
       ms = Math.max(ms, 1000);
       var wpm = (right / 5) / (ms / 60000), acc = right / text.length;
       if (wpm > 220) return { error: "That's faster than the world record, so it wasn't recorded. 🤖" };
+      var robot = typingRobot_(body.gaps, body.holds);
+      if (robot) return { error: robot };
       score = Math.round(wpm);
       detail = { acc: Math.round(acc * 100), sec: Math.round(ms / 1000) };
     }
@@ -1350,6 +1377,24 @@ export function makeServer(G) {
     out.result.score = score; out.result.detail = detail;
     out.boards = soloBoards_(me.who, state.employees);
     return out;
+  }
+
+  // 🤖 Typing Race and Live Typing Race: was it typed by a macro (like AutoHotkey)? The page sends the milliseconds between letters (gaps) and, from a
+  // computer, how long each key was held down (holds). People are uneven and hold a key for around 100 ms; a macro keeps
+  // perfect time, or lets go the instant it presses. Returns what to tell them, or "" if it looks like a person.
+  function typingRobot_(gaps, holds) {
+    var clean = function (a) {
+      return (Array.isArray(a) ? a.slice(0, 3000) : []).map(Number).filter(function (n) { return n >= 0 && n < 6e5; }).sort(function (x, y) { return x - y; });
+    };
+    var g = clean(gaps), h = clean(holds);
+    if (g.length < 10) return "That round came without its keystrokes, so it doesn't count. Refresh the page and try again.";
+    // Leave out the fastest and slowest tenth, so one pause doesn't hide a steady beat. Then: how much do the rest vary?
+    var cut = Math.floor(g.length / 10), mid = g.slice(cut, g.length - cut);
+    var avg = mid.reduce(function (s, n) { return s + n; }, 0) / mid.length;
+    var sd = Math.sqrt(mid.reduce(function (s, n) { return s + (n - avg) * (n - avg); }, 0) / mid.length);
+    var steady = sd < avg * 0.12;                                         // people: about 0.2 and up
+    var tapped = h.length >= 20 && h[Math.floor(h.length * 0.7)] < 15;    // at least 7 in 10 keys held for under 15 ms
+    return steady || tapped ? "Nobody types that perfectly. It looks like a macro, so it doesn't count. HR has been notified. 🤖" : "";
   }
 
   // 🎮 Can this person still win a star from a game today / this week? If so, count it. (Only the server calls this.)
@@ -3385,6 +3430,8 @@ export function makeServer(G) {
     var acc = right / text.length, ms = Math.max(1000, now - s.start), wpm = Math.round((right / 5) / (ms / 60000));
     if (acc < 0.9) return { error: "Too many typos (" + Math.round(acc * 100) + "% right). Fix a few to cross the finish line!" };
     if (wpm > 220) return { error: "That's faster than the world record, so it wasn't counted. 🤖" };
+    var robot = typingRobot_(move.gaps, move.holds); // the race goes on: the other player can still win it
+    if (robot) return { error: robot };
     s.wpm[idx] = wpm; s.acc[idx] = Math.round(acc * 100); s.ms = ms;
     finishGame_(g, idx);
     return null;

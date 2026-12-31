@@ -1192,23 +1192,22 @@
   .achv-log time { flex: none; font-size: 12px; color: var(--muted); white-space: nowrap; }
   @media (max-width: 520px) { .achv-log li { flex-wrap: wrap; } .achv-log time { width: 100%; padding-left: 56px; } }
   /* 🍻 Beer Roulette & Beer Wall */
-  .bcan { --c: #e5b13e; position: relative; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: 58px; height: 96px;
-    border-radius: 9px / 7px; vertical-align: bottom; box-shadow: 0 6px 10px rgba(0,0,0,.3);
-    background: linear-gradient(90deg, rgba(0,0,0,.35), rgba(255,255,255,.38) 26%, rgba(255,255,255,0) 50%, rgba(0,0,0,.2) 78%, rgba(0,0,0,.45)), var(--c); }
-  .bcan::before, .bcan::after { content: ""; position: absolute; left: 5px; right: 5px; border-radius: 50%; background: linear-gradient(90deg, #7d7d7d, #f2f2f2 40%, #9a9a9a); }
-  .bcan::before { top: -4px; height: 8px; }
-  .bcan::after { bottom: -3px; height: 6px; }
-  .bcan-lbl { width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.9); display: grid; place-items: center; font-size: 21px; line-height: 1;
-    box-shadow: inset 0 0 0 2px rgba(0,0,0,.12); }
-  .bcan-nm { font: 800 7px/1.1 system-ui, sans-serif; color: #fff; text-transform: uppercase; text-align: center; margin-top: 5px; padding: 0 4px; max-height: 2.3em; overflow: hidden;
-    text-shadow: 0 1px 2px rgba(0,0,0,.75); }
-  .bcan.t3 { box-shadow: 0 0 10px 2px rgba(80,160,255,.55), 0 6px 10px rgba(0,0,0,.3); }
-  .bcan.t4 { box-shadow: 0 0 14px 4px rgba(190,120,255,.7), 0 6px 10px rgba(0,0,0,.3); }
-  .bcan.t5 { box-shadow: 0 0 18px 6px rgba(255,210,90,.85), 0 6px 10px rgba(0,0,0,.3);
-    background: linear-gradient(90deg, rgba(0,0,0,.4), rgba(255,255,255,.3) 26%, rgba(255,255,255,0) 50%, rgba(0,0,0,.4)),
-      linear-gradient(#151515 0 22%, #d4af37 22% 26%, #151515 26% 74%, #d4af37 74% 78%, #151515 78%); }
-  .bcan.t5 .bcan-lbl { background: #d4af37; }
-  .bcan.ghost { opacity: .45; box-shadow: none; filter: grayscale(1); }
+  .bcan { --c: #e5b13e; position: relative; isolation: isolate; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: 58px; height: 96px;
+    box-sizing: border-box; padding-top: 7px; vertical-align: bottom; }
+  .bcan-art { position: absolute; left: 0; top: 0; width: 58px; height: 96px; overflow: visible; z-index: -1; } /* the drawing: canArt() */
+  .bcan-lbl { position: relative; width: 36px; height: 36px; border-radius: 50%; background: radial-gradient(circle at 38% 30%, #fff, #f6efdf 60%, #d9ccb0); display: grid; place-items: center; font-size: 20px; line-height: 1;
+    box-shadow: 0 0 0 1.5px rgba(0,0,0,.28), 0 0 0 3px #e9d9a8, 0 0 0 3.8px rgba(0,0,0,.3), inset -3px -2px 5px rgba(0,0,0,.16); }
+  .bcan-nm { position: relative; font: 800 7px/1.1 system-ui, sans-serif; color: #fff; text-transform: uppercase; text-align: center; margin-top: 6px; padding: 0 3px; max-height: 2.3em; overflow: hidden;
+    text-shadow: 0 1px 2px rgba(0,0,0,.85), 0 0 2px rgba(0,0,0,.6); }
+  .bcan::after { content: ""; position: absolute; left: 0; right: 0; top: 15px; bottom: 9px; pointer-events: none; /* light on the whole can, label included, so it looks printed on */
+    background: linear-gradient(90deg, transparent 13%, rgba(255,255,255,.42) 18%, rgba(255,255,255,.12) 27%, transparent 34%, transparent 62%, rgba(0,0,0,.2) 90%, transparent 100%); }
+  .bcan.t3::before, .bcan.t4::before, .bcan.t5::before { content: ""; position: absolute; inset: 2px 3px 4px; z-index: -2; border-radius: 16px; box-shadow: 0 0 15px 6px var(--glow); }
+  .bcan.t3 { --glow: rgba(80,160,255,.6); }
+  .bcan.t4 { --glow: rgba(190,120,255,.75); }
+  .bcan.t5 { --glow: rgba(255,210,90,.95); --cc: #1b1917; }
+  .bcan.t5 .bcan-lbl { background: radial-gradient(circle at 38% 30%, #fff0b0, #d4af37 60%, #94701a); }
+  .bcan.ghost { opacity: .45; filter: grayscale(1); }
+  .bcan.ghost::before { display: none; }
   .bcan.ghost .bcan-lbl { color: #8a8072; font-weight: bold; font-size: 18px; }
   .bcan.big { transform: scale(1.45); margin: 26px 30px; }
   .reel { position: relative; overflow: hidden; height: 150px; margin: 8px auto 0; max-width: 640px; border-radius: 12px;
@@ -1711,7 +1710,7 @@
   @media (max-width: 420px) { .wd-row { grid-template-columns: repeat(5, 46px); } .wd-tile { width: 46px; height: 46px; font-size: 23px; } .wd-kr { gap: 4px; } }
   /* Typing Race */
   .tr-text { font: 19px/1.6 Georgia, serif; background: #fff; border: 2px solid #e5d7b9; border-radius: 6px; padding: 12px 14px; min-height: 110px;
-    white-space: pre-wrap; overflow-wrap: anywhere; }
+    white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: none; user-select: none; } /* no copying the passage into a macro */
   .tr { min-width: 0; }
   #gameView { min-width: 0; }
   .tr-text .ok { color: #2f9e5b; }
@@ -2502,6 +2501,13 @@
   .na-past { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
   .na-past li { display: flex; gap: 10px; justify-content: space-between; font-size: 14px; border-top: 1px solid var(--line, #ddd); padding-top: 6px; }
   .na-past time { color: var(--muted); white-space: nowrap; }
+  .sca-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+  .sca-bar .note { margin: 0; flex: 1 1 220px; }
+  .sca-list { max-height: 330px; overflow-y: auto; }
+  .sca-row { display: flex; gap: 10px; align-items: center; border-top: 1px solid var(--line, #ddd); padding: 6px 0; font-size: 14px; }
+  .sca-row > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .sca-row small { display: block; color: var(--muted); }
+  .sca-row .btn { padding: 5px 10px; font-size: 13px; }
   .away-card h2 { margin: 0 34px 2px 0; }
   .away-card .note { margin: 0 0 10px; }
   .away-mine { display: flex; gap: 10px; align-items: center; background: #fff3cf; border: 1px solid #f0d98a; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; font-size: 22px; }
@@ -3350,10 +3356,10 @@
 
   const KEY = "employee-appreciation-zone-v1";
   // Must match SCRIPT_VERSION in worker/src/server.js. If it doesn't, admins see a warning to redeploy.
-  const SCRIPT_VERSION = "2026-12-29-monthly";
+  const SCRIPT_VERSION = "2026-12-30-typing";
   // every game the admin can turn on and off (defined up here: the saved board is read before the rest of the page runs)
   var ALL_GAMES = ["catcher", "word", "dive", "typing", "mines", "snake", "whack", "dodger", "chess", "bs", "race", "ttt", "c4", "rps", "pp"];
-  const PAGE_BUILD = "20261230-023207"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
+  const PAGE_BUILD = "20261231-022927"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
 
   // ===== Shared update logic (identical copy in index.html and worker/src/server.js) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -6011,6 +6017,8 @@
           <div class="card" id="deskAdmin"></div>
           <h3 class="section-title">🎮 Games <small style="font-size:13px; font-weight:normal">Turn games on and off for everyone. Games already in progress can still be finished.</small></h3>
           <div class="card" id="gamesAdmin"></div>
+          <h3 class="section-title">🧹 Solo Scores <small style="font-size:13px; font-weight:normal">Take a cheated score off the leaderboards.</small></h3>
+          <div class="card" id="scoresAdmin"></div>
           <h3 class="section-title">💾 Your Data <small style="font-size:13px; font-weight:normal">Backups, a spreadsheet copy, and moving the site to another server.</small></h3>
           <div class="card" id="dataAdmin"></div>
           <h3 class="section-title">🥚 Easter Eggs <small style="font-size:13px; font-weight:normal">Hidden surprises, how to trigger them, and who's found each one. Only you can see this.</small></h3>
@@ -6018,7 +6026,7 @@
         if (trafficData) renderTraffic(trafficData);
         if (inboxItems) renderInbox();
       }
-      renderEggAdmin(); renderGamesAdmin(); renderFeaturesAdmin(); renderDeskAdmin(); renderDataAdmin(); renderNewsAdmin();
+      renderEggAdmin(); renderGamesAdmin(); renderScoresAdmin(); renderFeaturesAdmin(); renderDeskAdmin(); renderDataAdmin(); renderNewsAdmin();
       if (!inboxItems || Date.now() - inboxAt > 60000) loadInbox();
       if (!trafficData || Date.now() - trafficAt > 60000) loadTraffic();
       return;
@@ -7004,7 +7012,32 @@
   const beerList = () => BEERS.map(b => beerInfo(state.settings, b[0]));
   const beerOf = (k) => beerInfo(state.settings, k);
   const BEER_TIER = ["", "Common", "Uncommon", "Rare", "Epic", "Legendary"];
-  const canHTML = (b, extra = "") => `<span class="bcan t${b[2]} ${extra}" style="--c:${b[3]}"><span class="bcan-lbl">${b[4]}</span><span class="bcan-nm">${esc(b[1])}</span></span>`;
+  // The can: metal lid with a pull tab, tapered neck, printed bands that curve around it, and condensation. The rarer the beer, the
+  // fancier the print. Its color is --c (--cc wins, for the black legendary cans); the gradients are shared by every can (#canDefs).
+  document.body.insertAdjacentHTML("beforeend", `<svg id="canDefs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <linearGradient id="canMetal"><stop offset="0" stop-color="#6c7075"/><stop offset=".2" stop-color="#f7f9fb"/><stop offset=".38" stop-color="#b4b9be"/><stop offset=".6" stop-color="#e3e6e9"/><stop offset=".85" stop-color="#868b91"/><stop offset="1" stop-color="#565a5f"/></linearGradient>
+    <linearGradient id="canLid" x2=".3" y2="1"><stop offset="0" stop-color="#7f858b"/><stop offset=".55" stop-color="#c9ced3"/><stop offset="1" stop-color="#f4f6f8"/></linearGradient>
+    <linearGradient id="canRound"><stop offset="0" stop-color="#000" stop-opacity=".58"/><stop offset=".12" stop-color="#000" stop-opacity=".2"/><stop offset=".25" stop-color="#fff" stop-opacity=".3"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".72" stop-color="#000" stop-opacity=".18"/><stop offset=".94" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity=".36"/></linearGradient>
+    <linearGradient id="canGold"><stop offset="0" stop-color="#7a5a12"/><stop offset=".22" stop-color="#fff0ae"/><stop offset=".5" stop-color="#d4af37"/><stop offset="1" stop-color="#6e500f"/></linearGradient>
+    <radialGradient id="canFloor"><stop offset="0" stop-color="#000" stop-opacity=".5"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+    <clipPath id="canClip"><path d="M8 5 C8 10 1 11 1 18 V84 C1 88 6 89 7 92 Q29 99 51 92 C52 89 57 88 57 84 V18 C57 11 50 10 50 5 Z"/></clipPath></defs></svg>`);
+  const canArt = (tier) => {
+    const band = (y, h, fill, o = 1) => `<path d="M0 ${y} Q29 ${y + 7} 58 ${y} V${y + h} Q29 ${y + h + 7} 0 ${y + h} Z" fill="${fill}" opacity="${o}"/>`; // curves around the can
+    const print = tier >= 5 ? band(17, 2.5, "url(#canGold)") + band(21.5, 1, "url(#canGold)") + band(76, 1, "url(#canGold)") + band(79, 2.5, "url(#canGold)")
+      : tier === 4 ? band(17, 4, "#fff", .85) + band(18.2, 1.6, "url(#canGold)") + band(77, 4, "#fff", .85) + band(78.2, 1.6, "url(#canGold)") + '<path d="M29 24 L62 88 H-4 Z" fill="#fff" opacity=".13"/>'
+      : tier === 3 ? band(17, 3, "#fff", .85) + band(22, 1, "#fff", .7) + band(78, 3, "#fff", .85) + '<path d="M-4 66 L30 22 H46 L-4 86 Z" fill="#fff" opacity=".16"/>'
+      : tier === 2 ? band(17, 2, "#fff", .8) + band(20.5, 1, "#fff", .55) + band(78, 2, "#fff", .8)
+      : band(17, 2, "#fff", .6) + band(78, 2, "#fff", .6);
+    const drops = [[6, 33, 1.3], [5, 58, 1.5], [10, 62, .9], [50, 29, 1.2], [53, 56, 1.7], [49, 61, 1], [44, 26, .9], [12, 28, 1]].map(([x, y, r]) =>
+      `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 1.3}" fill="#fff" opacity=".32"/><circle cx="${x - r * .3}" cy="${y - r * .4}" r="${r * .38}" fill="#fff" opacity=".95"/>`).join("");
+    return `<svg class="bcan-art" viewBox="0 0 58 96" aria-hidden="true"><ellipse cx="31" cy="94" rx="33" ry="6" fill="url(#canFloor)"/>
+      <g clip-path="url(#canClip)"><rect width="58" height="99" fill="url(#canMetal)"/><path d="M0 13 Q29 20 58 13 V84 Q29 91 0 84 Z" style="fill:var(--cc, var(--c))"/>${print}
+        <rect width="58" height="99" fill="url(#canRound)"/><path d="M0 12.4 Q29 19.4 58 12.4" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width=".8"/><path d="M0 84.6 Q29 91.6 58 84.6" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1"/>${drops}</g>
+      <ellipse cx="29" cy="3.6" rx="22" ry="5.6" fill="url(#canMetal)" stroke="#4d5156" stroke-width=".6"/><ellipse cx="29" cy="3.6" rx="19" ry="4.2" fill="url(#canLid)" stroke="#6d7277" stroke-width=".6"/>
+      <ellipse cx="29" cy="5.5" rx="6" ry="1.5" fill="#8d9298" stroke="#6d7277" stroke-width=".4"/><path d="M24.5 2.2 C24.5 .4 33.5 .4 33.5 2.2 L32.4 4.6 C31.6 5.4 26.4 5.4 25.6 4.6 Z" fill="#eef1f3" stroke="#5a5e63" stroke-width=".6"/><ellipse cx="29" cy="2.1" rx="2.5" ry=".75" fill="#6d7277"/><circle cx="29" cy="4" r=".6" fill="#6d7277"/></svg>`;
+  };
+  const CAN_ART = [0, 1, 2, 3, 4, 5].map(canArt);
+  const canHTML = (b, extra = "") => `<span class="bcan t${b[2]} ${extra}" style="--c:${b[3]}">${CAN_ART[b[2]] || CAN_ART[1]}<span class="bcan-lbl">${b[4]}</span><span class="bcan-nm">${esc(b[1])}</span></span>`;
   function checkBeer() {
     if (!beerWanted || beerSpin) return;
     if (Date.now() - beerWanted.at > 30000) { beerWanted = null; return; } // never heard back (older server)
@@ -8098,6 +8131,26 @@
     if (pp.phase === "fly" && pp.rally > 3) { c.fillStyle = "rgba(0,0,0,.45)"; c.font = `bold ${W * .026}px Arial, sans-serif`; c.textAlign = "center"; c.fillText(`Rally ${pp.rally + 1}`, W / 2, H * .3); }
   }
 
+  // The rhythm of someone typing: time between letters, and how long each key was held. Both typing games send it with the
+  // finished passage, and the server uses it to spot macros (typingRobot_). Phone keyboards don't report real key holds,
+  // so those are only sent from a computer.
+  function typingRhythm(input, going) {
+    const r = { gaps: [], holds: [], reset() { r.gaps = []; r.holds = []; down = {}; lastAt = 0; } };
+    let down = {}, lastAt = 0;
+    const realKeys = matchMedia("(hover: hover) and (pointer: fine)").matches;
+    input.addEventListener("keydown", (ev) => { if (going() && realKeys && !ev.repeat && ev.key.length === 1) down[ev.code || ev.key] = ev.timeStamp; });
+    input.addEventListener("keyup", (ev) => {
+      const k = ev.code || ev.key;
+      if (going() && down[k] != null) { r.holds.push(Math.round(ev.timeStamp - down[k])); delete down[k]; }
+    });
+    input.addEventListener("input", (ev) => {
+      if (!going()) return;
+      if (lastAt) r.gaps.push(Math.round(ev.timeStamp - lastAt));
+      lastAt = ev.timeStamp;
+    });
+    return r;
+  }
+
   // ---------- ⌨️🏁 Live Typing Race (client) ----------
   let rc = null; // { id, text, startAt, timers… }
   function raceStop() {
@@ -8125,6 +8178,7 @@
       </div>
       <div class="game-btns"><button class="btn ghost" data-gres>🏳️ Resign</button><button class="btn ghost" data-gclose>Close</button></div>`;
     const input = $("#rcInput");
+    rc.rhythm = typingRhythm(input, () => rc && rc.id === g.id && rc.started && !rc.finishing); // before the listener below, so the last letter counts
     rc.cd = setInterval(() => {
       const left = rc.startAt - performance.now();
       if (left > 0) { $("#rcCount").textContent = Math.ceil(left / 1000); return; }
@@ -8183,10 +8237,10 @@
     const acc = right / text.length;
     if (acc < 0.9) { $("#rcMsg").textContent = `Too many typos (${Math.round(acc * 100)}% right). Fix a few to cross the finish line!`; return; }
     rc.finishing = true; $("#rcInput").disabled = true; $("#rcMsg").textContent = "🏁 Crossing the finish line…";
-    const id = rc.id;
-    const res = await arcadeCall({ cmd: "move", id, move: { typed } });
+    const id = rc.id, { gaps, holds } = rc.rhythm;
+    const res = await arcadeCall({ cmd: "move", id, move: { typed, gaps, holds } });
     if (!res) { // too slow (they already won), or a typo check
-      if (rc && rc.id === id) { rc.finishing = false; $("#rcInput").disabled = false; }
+      if (rc && rc.id === id) { rc.finishing = false; $("#rcInput").disabled = false; $("#rcMsg").textContent = "🚫 That finish didn't count."; }
       arcadeCall({ cmd: "get", id });
     }
   }
@@ -9783,13 +9837,13 @@
   function buildTyping() {
     $("#soloStage").innerHTML = `<div class="tr">
       <div class="tr-text" id="trText"><span class="tr-wait">Press <b>Start</b> and a random passage appears after a 3-second countdown.
-        Type it exactly, with capitals and punctuation. The clock starts on your first key. Mistakes cost you speed.</span></div>
+        Type it exactly, with capitals and punctuation. The clock starts the moment the countdown ends. Mistakes cost you speed.</span></div>
       <textarea id="trInput" rows="2" disabled spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" placeholder="Type here…" aria-label="Type the passage"></textarea>
       <div class="tr-bar"><span>⚡ <b id="trWpm">0</b> WPM</span><span>🎯 <b id="trAcc">100</b>%</span><span>⏱ <b id="trTime">0.0</b>s</span>
         <button class="btn red" id="trStart">Start</button></div>
       <div class="tr-msg" id="trMsg" aria-live="polite"></div></div>`;
     let text = "", run = null, t0 = 0, timer = 0, done = true, cd = 0;
-    const input = $("#trInput");
+    const input = $("#trInput"), rhythm = typingRhythm(input, () => !done);
     function paint() {
       const typed = input.value;
       let right = 0, html = "";
@@ -9811,7 +9865,7 @@
       btn.disabled = true; $("#trMsg").textContent = "";
       const res = await soloCall({ cmd: "start", game: "typing" });
       if (!res || !res.text) { btn.disabled = false; return; }
-      text = res.text; run = res.run; done = false; t0 = 0; input.value = ""; $("#trText").style.height = "";
+      text = res.text; run = res.run; done = false; t0 = 0; rhythm.reset(); input.value = ""; $("#trText").style.height = "";
       let n = 3;
       $("#trText").innerHTML = `<span class="tr-count">${n}</span>`;
       clearInterval(cd);
@@ -9820,7 +9874,8 @@
         if (n > 0) { $("#trText").innerHTML = `<span class="tr-count">${n}</span>`; return; }
         clearInterval(cd);
         const box = $("#trText");
-        box.style.height = ""; input.disabled = false; input.focus(); paint();
+        box.style.height = ""; input.disabled = false; input.focus();
+        t0 = performance.now(); timer = setInterval(paint, 200); paint(); // the clock starts now, not on the first key
         box.style.height = box.offsetHeight + "px"; // keep the box the same size for the whole race
       }, 800);
     }
@@ -9829,13 +9884,12 @@
       const ms = Math.round(performance.now() - t0), right = paint();
       const btn = $("#trStart"); btn.textContent = "Race again"; btn.disabled = false;
       $("#trMsg").textContent = "Saving…";
-      const res = await soloCall({ cmd: "finish", game: "typing", run, typed: input.value, ms });
+      const res = await soloCall({ cmd: "finish", game: "typing", run, typed: input.value, ms, gaps: rhythm.gaps, holds: rhythm.holds });
       if (!res || !res.result) { $("#trMsg").textContent = "Not saved: " + (soloError || "something went wrong."); return; }
       $("#trMsg").innerHTML = esc(soloResult(res, `⌨️ ${res.result.score} WPM at ${res.result.detail.acc}% accuracy.`));
     }
     input.addEventListener("input", () => {
       if (done) return;
-      if (!t0 && input.value) { t0 = performance.now(); timer = setInterval(paint, 200); }
       if (input.value.length > text.length) input.value = input.value.slice(0, text.length);
       paint();
       if (input.value.length >= text.length) finish();
@@ -13489,6 +13543,46 @@
     commit({ op: "setGamesOff", off });
     toast(c.checked ? `🎮 ${name} is on.` : `🎮 ${name} is off.`);
     c.blur(); renderGamesAdmin();
+  });
+
+  // ---------- 🧹 Admin: remove a solo score ----------
+  let scaGame = "typing", scaList = null;
+  const SCA_GAMES = ["typing", "catcher", "mines", "snake", "whack", "dodger"];
+  const scaWhat = (x) => scaGame === "typing" ? `${x.score} WPM, ${x.d.acc}%` : `${x.score} pts` + (scaGame === "mines" ? ` (${minesWhat(x)})` : "");
+  function renderScoresAdmin() {
+    const box = $("#scoresAdmin"); if (!box || !me || !me.admin || box.firstChild) return; // built once, then only the list changes
+    box.innerHTML = `<div class="sca-bar"><select id="scaPick" aria-label="Game">${SCA_GAMES.map(k => `<option value="${k}"${k === scaGame ? " selected" : ""}>${SOLO_INFO[k].icon} ${SOLO_INFO[k].name}</option>`).join("")}</select>
+      <span class="note">The 30 best scores. Only each person's best per day is kept, so removing one brings back their next best day.</span></div><div class="sca-list" id="scaRows"></div>`;
+    scaCall({ cmd: "scores" });
+  }
+  function paintScores() {
+    const box = $("#scaRows"); if (!box) return;
+    box.innerHTML = !scaList ? '<div class="empty-state">Loading…</div>' : scaList.map(x => `<div class="sca-row"><span><b>${esc(pname(x.emp))}</b> · ${esc(scaWhat(x))}<small>${esc(fmt(x.t))}</small></span>
+      <button type="button" class="btn ghost" data-scadel="${esc(x.id)}">🗑️ Remove</button></div>`).join("") || '<div class="empty-state">No scores yet.</div>';
+  }
+  async function scaCall(body) {
+    const game = scaGame;
+    if (body.cmd === "scores") { scaList = null; paintScores(); }
+    let res;
+    try { res = await api({ type: "admin", game, ...body }); } catch (e) { res = { error: "Can't reach the server." }; }
+    if (res.error === "login") { lostLogin("Please clock in again."); return false; }
+    if (game !== scaGame) return false; // they picked another game meanwhile
+    if (!res.scores) {
+      const why = res.error === "bad request" ? "This needs the latest server. Deploy it first." : res.error || "Something went wrong.";
+      toast(why); if (!scaList && $("#scaRows")) $("#scaRows").innerHTML = `<div class="empty-state">${esc(why)}</div>`;
+      return false;
+    }
+    scaList = res.scores; paintScores();
+    return true;
+  }
+  document.addEventListener("change", (ev) => { if (ev.target.id === "scaPick") { scaGame = ev.target.value; scaCall({ cmd: "scores" }); } });
+  document.addEventListener("click", async (ev) => {
+    const b = ev.target.closest("[data-scadel]"); if (!b || !me || !me.admin) return;
+    const x = (scaList || []).find(s => s.id === b.dataset.scadel); if (!x) return;
+    if (!confirm(`Remove ${pname(x.emp)}'s ${SOLO_INFO[scaGame].name} score (${scaWhat(x)})? This can't be undone.`)) return;
+    b.disabled = true;
+    if (await scaCall({ cmd: "removeScore", score: x.id })) toast("🧹 Score removed. It has been shredded.");
+    else b.disabled = false;
   });
 
   // ---------- 🎮 Game star limit ----------
