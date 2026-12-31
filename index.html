@@ -1428,7 +1428,17 @@
   .ch3-tools { position: absolute; right: 10px; top: 10px; display: flex; gap: 6px; z-index: 3; }
   .ch3-tools button, .chess-view button { font: 600 12.5px/1 "Trebuchet MS", sans-serif; padding: 8px 12px; border-radius: 99px; cursor: pointer; color: #f6e7c8; background: rgba(40,24,17,.78); border: 1px solid rgba(236,201,135,.45); }
   .ch3-tools button:hover, .chess-view button:hover { background: #55301f; } .ch3-tools [hidden] { display: none; }
-  .chess-view { text-align: right; margin-top: 6px; }
+  .chess-view { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; margin-top: 6px; }
+  .chess-view button { margin-left: auto; }
+  .chess-name { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px 5px 9px; border-radius: 99px; background: rgba(40,24,17,.86); border: 1px solid rgba(236,201,135,.45); color: #f6e7c8; font: 600 14px/1.2 "Trebuchet MS", sans-serif; pointer-events: none; white-space: nowrap; }
+  .chess-name[hidden] { display: none; } .chess-name .cp { font-size: 16px; display: grid; place-items: center; width: 26px; height: 26px; margin: -1px 0; border-radius: 50%; background: #c9a272; }
+  .ch3 .chess-name { position: absolute; left: 10px; top: 10px; z-index: 3; }
+  .chess-wrap { position: relative; }
+  .chess-warn { position: absolute; inset: 0; z-index: 6; display: grid; place-items: start center; padding: 110px 14px 0; border-radius: 12px; background: rgba(23,14,11,.55); }
+  .chess-warn > div { max-width: 340px; padding: 16px 18px; border-radius: 12px; background: #fff6dc; color: #2b2118; text-align: center; box-shadow: 0 12px 30px rgba(0,0,0,.5); }
+  .chess-warn b { display: block; font-size: 18px; } .chess-warn p { margin: 6px 0 12px; font-size: 14px; line-height: 1.4; }
+  .chess-warn .btn { margin: 4px; }
+  .chess-why { margin: 8px 0 0; padding: 9px 12px; border-radius: 8px; background: #fff6dc; border: 1px solid #e5d7b9; color: #4a3508; font-size: 14px; line-height: 1.45; }
   .ch3-tag { position: absolute; left: 0; top: 0; visibility: hidden; transform: translate(-50%, calc(-100% - 9px)); pointer-events: none; white-space: nowrap; padding: 7px 12px; border-radius: 9px; background: #e8532b; color: #fff; font-size: 13.5px; line-height: 1.1; box-shadow: 0 4px 10px rgba(0,0,0,.4); z-index: 2; }
   .ch3-tag i { font-family: Georgia, serif; margin-left: 6px; }
   .ch3-tag::after { content: ""; position: absolute; left: calc(50% + var(--tip, 0px)); top: 100%; margin-left: -7px; border: 7px solid transparent; border-top-color: #e8532b; border-bottom: 0; }
@@ -3359,7 +3369,7 @@
   const SCRIPT_VERSION = "2026-12-30-typing";
   // every game the admin can turn on and off (defined up here: the saved board is read before the rest of the page runs)
   var ALL_GAMES = ["catcher", "word", "dive", "typing", "mines", "snake", "whack", "dodger", "chess", "bs", "race", "ttt", "c4", "rps", "pp"];
-  const PAGE_BUILD = "20261231-022927"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
+  const PAGE_BUILD = "20261231-174226"; // stamped with the save time whenever the page is saved; open pages compare it to the live copy
 
   // ===== Shared update logic (identical copy in index.html and worker/src/server.js) =====
   // Every change is sent as a small "op" so two people clicking at once don't overwrite each other.
@@ -7854,7 +7864,7 @@
         ${g.status === "active" ? '<button class="btn ghost" data-gres>🏳️ Resign</button>' : !gameOn(g.type) ? "" : `<button class="btn red" data-grematch>🔁 Rematch</button>`}
         <button class="btn ghost" data-gclose>Close</button>
       </div>`;
-    if (g.type === "chess") ch3Mount(g, i);
+    if (g.type === "chess") { ch3Mount(g, i); paintChessName(); }
     if (g.type === "bs" && sb3On()) sb3Mount(g, i);
     if (held) { const k = box.querySelector(held); if (k) k.focus({ preventScroll: true }); } // keep a keyboard player's place
   }
@@ -8890,6 +8900,34 @@
       <radialGradient id="c4G2" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#ffee9a"/><stop offset=".5" stop-color="#f7c524"/><stop offset="1" stop-color="#c98a06"/></radialGradient></defs></svg>`;
     document.body.appendChild(d);
   })();
+  // The name of the piece you point at (or tap, or have picked up), shown in a corner of the board
+  const CHESS_NAMES = { k: "King", q: "Queen", r: "Rook", b: "Bishop", n: "Knight", p: "Pawn" };
+  const chessName = (p) => `${cColor(p) === "w" ? "White" : "Black"} ${CHESS_NAMES[p.toLowerCase()]}`;
+  let chessWarn = null; // { gameId, move }: a move that would end the game in a stalemate, waiting for "Play it anyway"
+  function tryChess(g, move) {
+    const c = cColorOf(g.state, myIdx(g)), legal = cLegal(g.state, c), m = legal.find(x => x.from === move.from && x.to === move.to && (x.promo || "") === (move.promo || ""));
+    if (!m || cMove(g.state, m, legal).result !== "stalemate") { makeMove(move); return; }
+    chessWarn = { gameId: g.id, move }; renderGameView();
+    const b = $('#gameView [data-cwarn=""]'); if (b) { b.scrollIntoView({ block: "nearest" }); b.focus({ preventScroll: true }); }
+  }
+  let chessPeek = -1; // the square being pointed at
+  function paintChessName() {
+    const el = $("#gameView .chess-name"), g = viewGame; if (!el || !g || g.type !== "chess") return;
+    const b = g.state.board, p = b[chessPeek] && b[chessPeek] !== "." ? b[chessPeek] : chessSel ? b[chessSel.sq] : ".";
+    if (el.dataset.p === p) return;
+    el.dataset.p = p; el.hidden = p === "."; el.innerHTML = p === "." ? "" : `${chessPiece(p)}<span>${chessName(p)}</span>`;
+  }
+  function peekChess(sq) { if (sq !== chessPeek) { chessPeek = sq; paintChessName(); } }
+  $("#gameView").addEventListener("pointerover", (ev) => { const b = ev.target.closest("[data-csq]"); if (b) peekChess(+b.dataset.csq); });
+  $("#gameView").addEventListener("pointerout", (ev) => { if (ev.pointerType !== "touch" && (ev.target.className === "ch3-cv" || ev.target.closest("[data-csq]"))) peekChess(-1); }); // (a tapped piece keeps its name up)
+  // Why a game ended in a draw, for anyone who doesn't have the rule book handy
+  const CHESS_WHY = {
+    "stalemate": (loser) => `<b>Stalemate:</b> ${loser} had no legal move left, but the king wasn't in check, and chess calls that a draw no matter who has more pieces. To win, the king has to be in check with no way out. When you're far ahead, make sure the other king still has a square to go to, or that your move gives check.`,
+    "threefold repetition": () => "<b>Threefold repetition:</b> the same position came up three times with the same player to move, so the game is a draw.",
+    "the 50-move rule": () => "<b>The 50-move rule:</b> 50 moves each went by without a capture or a pawn move, so the game is a draw.",
+    "insufficient material": () => "<b>Not enough pieces:</b> neither side has enough left to force a checkmate, so the game is a draw.",
+    "the move limit": () => "<b>The move limit:</b> this game reached 300 moves each. Facilities needs the board back."
+  };
   let chessSel = null;   // { gameId, sq }: the piece you've picked up
   let chessPromo = null; // { gameId, from, to }: waiting for you to choose a promotion piece
   const chessPiece = (p) => p === "." ? "" : `<span class="cp ${cColor(p)}" role="img" aria-label="${cColor(p) === "w" ? "White" : "Black"} ${{ k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" }[p.toLowerCase()]}">${cpSVG(p.toLowerCase(), cColor(p))}</span>`;
@@ -9187,10 +9225,10 @@
         const b = $("#gameView [data-cturn]"); if (b) b.hidden = false; ch3Go(); return;
       }
       if (ev.pointerType === "touch") return;
-      const sq = ch3Pick(ev), key = $(`#gameView .ch3-keys [data-csq="${sq}"]`), can = !!key && /\b(mine|tgt|cap)\b/.test(key.className);
+      const sq = ch3Pick(ev), key = $(`#gameView .ch3-keys [data-csq="${sq}"]`); peekChess(sq); const can = !!key && /\b(mine|tgt|cap)\b/.test(key.className);
       ch3.cv.style.cursor = can ? "pointer" : "grab"; const h = can ? sq : -1; if (h !== ch3.hover) { ch3.hover = h; ch3Go(); }
     });
-    const up = (ev) => { if (!d || ev.pointerId !== d.id) return; const tap = !d.moved && ev.type === "pointerup"; d = null; if (!tap || !ch3) return; const sq = ch3Pick(ev), key = $(`#gameView .ch3-keys [data-csq="${sq}"]`); if (key) chessClick(key); else if (chessSel) { chessSel = null; renderGameView(); } };
+    const up = (ev) => { if (!d || ev.pointerId !== d.id) return; const tap = !d.moved && ev.type === "pointerup"; d = null; if (!tap || !ch3) return; const sq = ch3Pick(ev), key = $(`#gameView .ch3-keys [data-csq="${sq}"]`); peekChess(sq); if (key) chessClick(key); else if (chessSel) { chessSel = null; renderGameView(); } };
     box.addEventListener("pointerup", up); box.addEventListener("pointercancel", up);
     window.addEventListener("resize", ch3Go);
   })();
@@ -9201,6 +9239,7 @@
     const canMove = !done && s.turn === i && !gameBusy;
     const legal = canMove ? cLegal(s, mine) : [];
     if (chessSel && (chessSel.gameId !== g.id || !canMove)) chessSel = null;
+    if (chessWarn && (chessWarn.gameId !== g.id || !canMove)) chessWarn = null;
     const targets = chessSel ? legal.filter(m => m.from === chessSel.sq) : [];
     const kingSq = s.check ? s.board.indexOf(s.check === "w" ? "K" : "k") : -1;
     let cells = "";
@@ -9214,7 +9253,7 @@
       if (tgt) cls += p !== "." || tgt.flag === "ep" ? " cap" : " tgt";
       if (canMove && cColor(p) === mine && legal.some(m => m.from === sq)) cls += " mine";
       const labels = (r === 7 ? `<i class="fl">${"abcdefgh"[col]}</i>` : "") + (f === 0 ? `<i class="rl">${8 - row}</i>` : "");
-      cells += `<button class="${cls}" data-csq="${sq}" aria-label="${cSqName(sq)}">${chessPiece(p)}${labels}</button>`;
+      cells += `<button class="${cls}" data-csq="${sq}" aria-label="${cSqName(sq)}${p === "." ? "" : ", " + chessName(p)}">${chessPiece(p)}${labels}</button>`;
     }
     // captured pieces (what's missing from each side)
     const count = {};
@@ -9231,14 +9270,19 @@
          <button class="btn ghost" data-cpromo="" aria-label="Cancel">✕</button></div>` : "";
     const colorName = (c) => c === "w" ? "White" : "Black";
     const lastBy = s.last && !done && s.turn === i && !chessSel && s.moves.length ? s.moves[s.moves.length - 1] : ""; // what they just played
+    const nameTag = '<div class="chess-name" hidden></div>', why = done && g.winner === "draw" && Object.prototype.hasOwnProperty.call(CHESS_WHY, s.result) ? CHESS_WHY[s.result] : null;
     const grid = `<div class="chess ${canMove ? "live" : ""}${deep ? " ch3-keys" : ""}">${cells}</div>`;
     return `<div class="chess-wrap${deep ? " wide" : ""}">
       <div class="chess-side"><span>${esc(pname(g.players[1 - i]))} · ${colorName(mine === "w" ? "b" : "w")}</span><span class="caps">${taken(mine)}</span></div>
       ${deep ? `<div class="ch3">${grid}${lastBy ? `<div class="ch3-tag" data-sq="${s.last.to}"><b>${esc(lastBy)}</b><i>${esc(pname(g.players[1 - i]).split(/\s+/)[0])}</i></div>` : ""}
-        <div class="ch3-tools"><button type="button" data-cturn hidden>Reset view</button><button type="button" data-cflat="1">Flat board</button></div></div>` : grid}
+        ${nameTag}<div class="ch3-tools"><button type="button" data-cturn hidden>Reset view</button><button type="button" data-cflat="1">Flat board</button></div></div>` : grid}
       <div class="chess-side"><span><b>You</b> · ${colorName(mine)}</span><span class="caps">${taken(mine === "w" ? "b" : "w")}</span></div>
-      ${!deep && !ch3Broken ? `<div class="chess-view"><button type="button" data-cflat="">3D board</button></div>` : ""}
+      ${deep ? "" : `<div class="chess-view">${nameTag}${ch3Broken ? "" : '<button type="button" data-cflat="">3D board</button>'}</div>`}
+      ${why ? `<p class="chess-why">${why(s.turn === i ? "you" : esc(pname(g.players[1 - i])))}</p>` : ""}
       ${promo}
+      ${chessWarn ? `<div class="chess-warn" role="alertdialog" aria-label="This move ends the game in a tie"><div><b>🤝 This ends the game in a tie</b>
+        <p>${esc(pname(g.players[1 - i]))} would have no legal move, but wouldn't be in check. That's a stalemate, and nobody wins.</p>
+        <button type="button" class="btn green" data-cwarn="">Pick another move</button><button type="button" class="btn ghost" data-cwarn="1">Play it anyway</button></div></div>` : ""}
       <ol class="chess-moves">${list || '<li class="note" style="margin:0">No moves yet. White goes first.</li>'}</ol>
     </div>`;
   }
@@ -9249,7 +9293,12 @@
     if (t.dataset.cpromo != null) {
       const pr = t.dataset.cpromo, c = chessPromo;
       chessPromo = null;
-      if (pr && c) makeMove({ from: c.from, to: c.to, promo: pr }); else renderGameView();
+      if (pr && c) tryChess(g, { from: c.from, to: c.to, promo: pr }); else renderGameView();
+      return true;
+    }
+    if (t.dataset.cwarn != null) {
+      const w = chessWarn; chessWarn = null;
+      if (t.dataset.cwarn && w && w.gameId === g.id) makeMove(w.move); else renderGameView();
       return true;
     }
     if (t.dataset.cflat != null) {
@@ -9267,7 +9316,7 @@
       if (ms.length) {
         const from = chessSel.sq; chessSel = null;
         if (ms.length > 1) { chessPromo = { gameId: g.id, from, to: sq }; renderGameView(); }
-        else makeMove({ from, to: sq, promo: ms[0].promo });
+        else tryChess(g, { from, to: sq, promo: ms[0].promo });
         return true;
       }
     }
@@ -9290,6 +9339,7 @@
       const legal = cLegal(g.state, cColorOf(g.state, i));
       const m = legal.find(x => x.from === move.from && x.to === move.to && (x.promo || "") === (move.promo || ""));
       if (m) g.state = cMove(g.state, m, legal);
+      chessPeek = -1;
     }
     if (g.type === "race" && move.ready) g.state.ready[i] = true;
     if (g.type !== "rps" && g.type !== "chess" && g.type !== "race" && !(g.type === "bs" && move.fleet)) g.state.turn = 1 - i;
